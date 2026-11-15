@@ -802,7 +802,7 @@ export const HomePage: React.FC = () => {
                 to="/gallery"
                 className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#0078D4] hover:text-[#106EBE] self-start sm:self-auto"
               >
-                <span>View Full Gallery</span>
+                <span>View Our Gallery</span>
                 <Camera className="w-4 h-4" />
               </Link>
             </div>
@@ -851,9 +851,7 @@ export const HomePage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn direction="up">
             <div className="text-center max-w-2xl mx-auto mb-14">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                VALUE PROPOSITION
-              </span>
+             
               <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">
                 Find Your People. Build Your Future.
               </h2>
@@ -945,7 +943,7 @@ export const HomePage: React.FC = () => {
                   className="inline-flex items-center gap-2 bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-sm px-6 py-3.5 rounded-xl shadow-lg transition-all"
                 >
                   <Calendar className="w-4 h-4" />
-                  <span>Explore Events</span>
+                  <span>Explore Our Events</span>
                 </Link>
               </motion.div>
               <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
@@ -960,7 +958,7 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="text-xs text-slate-400 pt-4">
-              Open to all undergraduate disciplines at Uva Wellassa University • Badulla, Sri Lanka
+              Open for all undergratuates in Uva Wellassa Uniersity.
             </div>
           </FadeIn>
         </div>

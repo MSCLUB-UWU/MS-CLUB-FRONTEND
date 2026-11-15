@@ -89,10 +89,7 @@ export const Footer: React.FC = () => {
               </motion.a>
             </div>
 
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Official Student Ambassador Community
-            </div>
+            
           </div>
 
           {/* Col 3: Quick Navigation */}
@@ -143,9 +140,7 @@ export const Footer: React.FC = () => {
               <li>
                 <Link to="/hackathons" className="text-slate-400 hover:text-white transition-colors flex items-center gap-1.5">
                   <span>Annual Hackathon</span>
-                  <span className="text-[10px] bg-cyan-950 text-cyan-400 border border-cyan-800 px-1.5 py-0.2 rounded font-mono">
-                    2026
-                  </span>
+                  
                 </Link>
               </li>
               <li>
