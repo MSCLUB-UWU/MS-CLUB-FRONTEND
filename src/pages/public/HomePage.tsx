@@ -69,7 +69,7 @@ export const HomePage: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2.5">
                   <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-[#0078D4] text-xs font-semibold shadow-2xs">
                     <span className="w-2 h-2 rounded-full bg-[#0078D4] animate-pulse" />
-                    <span>OFFICIAL MICROSOFT STUDENT CLUB • UWU</span>
+                    <span className="font-bold">OFFICIAL MICROSOFT STUDENT CLUB UWU </span>
                   </div>
                 </div>
               </FadeIn>
@@ -155,7 +155,7 @@ export const HomePage: React.FC = () => {
               <Float duration={6} distance={8}>
                 <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-slate-200/90 bg-white transition-all duration-300 hover:shadow-3xl group">
                   <img
-                    src="/hero-ui.png"
+                    src="https://imgs.search.brave.com/8_kFfzMp4O3oZDPRQ-h9BOWpPBnS7DWzNdLzGFYiI-Q/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly90NC5m/dGNkbi5uZXQvanBn/LzE3LzEzLzEwLzQz/LzM2MF9GXzE3MTMx/MDQzNjdfcE1MUlBW/ZzEyQnZDS2xiNTJZ/OFM1T1pxbWNKT1lJ/NTYuanBn"
                     alt="Microsoft Student Club UWU - Empowering Students to Build What's Next"
                     className="w-full h-auto object-cover rounded-3xl transition-transform duration-300 group-hover:scale-[1.01]"
                   />
@@ -167,14 +167,15 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 2. FEATURED HACKATHON SECTION (Dark Contrast) */}
+      {/*
       <section className="relative bg-[#061324] text-white py-16 sm:py-24 overflow-hidden border-y border-slate-800">
-        {/* Subtle background glow */}
+        
         <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-600/15 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-cyan-500/15 blur-3xl pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          {/* Header */}
-          <FadeIn direction="up">
+        
+          {/*<FadeIn direction="up">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
               <div>
                 <div className="flex items-center gap-2.5 mb-3">
@@ -200,27 +201,34 @@ export const HomePage: React.FC = () => {
                 <span>Registration Open — 12 Days Left</span>
               </div>
             </div>
-          </FadeIn>
+          </FadeIn> 
 
-          {/* Hackathon Container Box */}
+          
+          
           <ScaleIn delay={0.1}>
+            
             <div className="bg-[#0B172B] rounded-3xl border border-slate-700/80 p-6 sm:p-10 shadow-2xl relative overflow-hidden">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                {/* Left Details */}
+              
+                
                 <div className="lg:col-span-7 space-y-6">
                   <div>
+                  {/*
                     <span className="inline-block text-[11px] font-mono font-bold uppercase tracking-widest text-amber-400 bg-amber-950/60 border border-amber-600/40 px-3 py-1 rounded-lg mb-2">
                       {FEATURED_HACKATHON.name}
                     </span>
+                  
+                    
                     <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
                       Cloud &amp; AI National Hackathon
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
                       <strong className="text-cyan-300">Theme:</strong> Intelligent Solutions for Sustainable Impact &amp; Smart Agro-Tech. Develop high-impact prototypes utilizing Azure Cognitive Services, IoT Hubs, and Power Platform.
-                    </p>
+                    </p> 
                   </div>
 
-                  {/* 4 Metadata Chips */}
+                  
+                  
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
                       <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
@@ -253,15 +261,18 @@ export const HomePage: React.FC = () => {
                       </div>
                       <div className="font-bold text-amber-300 mt-1">LKR 350,000</div>
                     </div>
-                  </div>
+                  </div> 
 
-                  {/* Buttons */}
+                  
                   <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                    
                     <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                      {/*
                       <Link
                         to={`/hackathons/${FEATURED_HACKATHON.id}`}
                         className="inline-flex items-center gap-2 bg-[#50E6FF] hover:bg-[#32d4f0] text-slate-950 font-extrabold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-lg transition-transform"
                       >
+                        {/*
                         <span>View Hackathon Details</span>
                         <ArrowRight className="w-4 h-4 text-slate-950" />
                       </Link>
@@ -284,10 +295,12 @@ export const HomePage: React.FC = () => {
                       </Link>
                     </motion.div>
                   </div>
-                </div>
+                </div> 
 
-                {/* Right Countdown & Banner */}
+                
+                
                 <div className="lg:col-span-5 space-y-4">
+                  {/*
                   <div className="bg-[#07101E] border border-cyan-500/40 rounded-2xl p-5 shadow-inner">
                     <div className="flex items-center justify-between text-xs font-bold text-slate-300 mb-3 uppercase tracking-wider">
                       <span>REGISTRATION CLOSES IN</span>
@@ -300,20 +313,26 @@ export const HomePage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Hackathon Sponsor & Community Card */}
+                  
+                  {/*
                   <div className="rounded-2xl overflow-hidden relative border border-slate-700/80 shadow-md">
+                    
                     <img
                       src="/hackathon-preview.png"
                       alt="Organized by MS Club UWU with Industry Sponsors"
                       className="w-full h-auto object-cover"
                     />
                   </div>
+                  
                 </div>
+              
               </div>
             </div>
           </ScaleIn>
         </div>
+        
       </section>
+      */}
 
       {/* 3. CLUB INTRODUCTION ("A Community Built for Curious Minds") */}
       <section className="py-16 sm:py-24 bg-white border-b border-slate-200">
