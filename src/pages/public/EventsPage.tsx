@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Lenis from 'lenis';
 import {
   Search,
   Filter,
@@ -23,21 +24,146 @@ import {
   Video,
   Image as ImageIcon,
 } from 'lucide-react';
-import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
+import {
+  motion,
+  AnimatePresence,
+  useScroll,
+  useSpring,
+  useTransform,
+  useMotionValue,
+  useMotionTemplate,
+  useReducedMotion,
+  Variants,
+  Transition,
+} from 'framer-motion';
 import { EVENTS_DATA, PAST_EVENTS } from '../../data/eventsData';
 import { EventRegistrationModal } from '../../components/forms/EventRegistrationModal';
 import { EventItem } from '../../types';
 import { TechBanner } from '../../components/common/TechVisual';
-import { TiltCard } from '../../components/common/TiltCard';
 import {
   FadeIn,
   StaggerContainer,
   StaggerItem,
-  ScaleIn,
   AnimatedCounter,
 } from '../../components/common/MotionWrapper';
 
-/* ---------- Display helpers (keep data intact, format for Figma) ---------- */
+/* ---------- Motion primitives ---------- */
+
+const pressSpring: Transition = { type: 'spring', stiffness: 400, damping: 17 };
+const cardSpring: Transition = { type: 'spring', stiffness: 260, damping: 20 };
+const tiltSpring = { stiffness: 260, damping: 20, mass: 0.6 };
+
+const wordContainer: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.07, delayChildren: 0.15 } },
+};
+
+const wordItem: Variants = {
+  hidden: { opacity: 0, y: 36, rotateX: -50 },
+  show: { opacity: 1, y: 0, rotateX: 0, transition: cardSpring },
+};
+
+const useCursorGlow = () => {
+  const mx = useMotionValue(-400);
+  const my = useMotionValue(-400);
+  const nx = useMotionValue(0.5);
+  const ny = useMotionValue(0.5);
+
+  const onMove = (e: React.MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    mx.set(x);
+    my.set(y);
+    nx.set(x / r.width);
+    ny.set(y / r.height);
+  };
+
+  const onLeave = () => {
+    mx.set(-400);
+    my.set(-400);
+    nx.set(0.5);
+    ny.set(0.5);
+  };
+
+  return { mx, my, nx, ny, onMove, onLeave };
+};
+
+interface InteractiveCardProps {
+  children: React.ReactNode;
+  className?: string;
+  innerClassName?: string;
+  maxTilt?: number;
+  index?: number;
+  glow?: string;
+  spotlight?: string;
+  disableReveal?: boolean;
+}
+
+const InteractiveCard: React.FC<InteractiveCardProps> = ({
+  children,
+  className = 'bg-slate-200/90',
+  innerClassName = 'bg-white',
+  maxTilt = 6,
+  index = 0,
+  glow = 'rgba(0,120,212,0.95)',
+  spotlight = 'rgba(0,120,212,0.10)',
+  disableReveal = false,
+}) => {
+  const reduceMotion = useReducedMotion();
+  const { mx, my, nx, ny, onMove, onLeave } = useCursorGlow();
+
+  const sx = useSpring(nx, tiltSpring);
+  const sy = useSpring(ny, tiltSpring);
+  const rotateX = useTransform(sy, [0, 1], reduceMotion ? [0, 0] : [maxTilt, -maxTilt]);
+  const rotateY = useTransform(sx, [0, 1], reduceMotion ? [0, 0] : [-maxTilt, maxTilt]);
+
+  const borderBg = useMotionTemplate`radial-gradient(260px circle at ${mx}px ${my}px, ${glow}, transparent 70%)`;
+  const innerBg = useMotionTemplate`radial-gradient(380px circle at ${mx}px ${my}px, ${spotlight}, transparent 65%)`;
+
+  const cardInner = (
+    <motion.div
+      onMouseMove={onMove}
+      onMouseLeave={onLeave}
+      whileHover={{ y: -5 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+      style={{ rotateX, rotateY, transformPerspective: 900 }}
+      className={`group relative h-full rounded-2xl p-px will-change-transform transition-shadow duration-300 hover:shadow-xl hover:shadow-blue-950/10 ${className}`}
+    >
+      <motion.div
+        aria-hidden
+        style={{ background: borderBg }}
+        className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+      />
+      <div className={`relative h-full overflow-hidden rounded-[15px] ${innerClassName}`}>
+        {children}
+        <motion.div
+          aria-hidden
+          style={{ background: innerBg }}
+          className="pointer-events-none absolute inset-0 z-30 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        />
+      </div>
+    </motion.div>
+  );
+
+  if (disableReveal) {
+    return <div className="h-full">{cardInner}</div>;
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 36 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ ...cardSpring, delay: (index % 3) * 0.06 }}
+      className="h-full"
+    >
+      {cardInner}
+    </motion.div>
+  );
+};
+
+/* ---------- Display helpers ---------- */
 
 const MARKERS = {
   square: 'bg-[#0078D4] rounded-[2px]',
@@ -105,6 +231,307 @@ const LinkIcon: React.FC<{ label: string }> = ({ label }) => {
   return <Icon className="w-3.5 h-3.5" />;
 };
 
+const getStatusBadgeStyle = (status: string) => {
+  switch (status) {
+    case 'Filling Fast':
+      return 'bg-amber-500 text-white shadow-amber-500/30';
+    case 'Upcoming':
+      return 'bg-slate-800 text-slate-100 border border-slate-600/60';
+    default:
+      return 'bg-emerald-500 text-white shadow-emerald-500/30';
+  }
+};
+
+const getMetaBadge = (
+  evt: EventItem
+): { label: string; icon: React.ElementType; className: string } => {
+  if (evt.category === 'Competitions') {
+    return { label: 'LKR 150K+ Prize Pool', icon: Trophy, className: 'text-amber-600' };
+  }
+  if (evt.category === 'Certification Jam') {
+    return { label: 'Free Practice Pass', icon: Ticket, className: 'text-[#0078D4]' };
+  }
+  if (evt.category === 'Bootcamp Series') {
+    return { label: '3 Coding Sprints', icon: Code2, className: 'text-slate-600' };
+  }
+  if (evt.category === 'Tech Talk & Panel') {
+    return {
+      label: 'Unlimited Online + 150 Onsite',
+      icon: Users,
+      className: 'text-emerald-600',
+    };
+  }
+  if (evt.category === 'Workshop' && evt.status === 'Upcoming') {
+    return { label: 'Bring Own Device', icon: Laptop, className: 'text-slate-600' };
+  }
+  const spotsLeft = Math.max(0, evt.capacity - evt.bookedSeats);
+  return { label: `${spotsLeft} seats left`, icon: Users, className: 'text-amber-600' };
+};
+
+/* ---------- Alternating Center-Spine Moving Timeline ---------- */
+
+interface UpcomingAlternatingTimelineProps {
+  events: EventItem[];
+  onSelectReg: (evt: EventItem) => void;
+}
+
+const UpcomingAlternatingTimeline: React.FC<UpcomingAlternatingTimelineProps> = ({
+  events,
+  onSelectReg,
+}) => {
+  const timelineRef = useRef<HTMLDivElement>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: timelineRef,
+    offset: ['start 75%', 'end 65%'],
+  });
+
+  const smoothLineProgress = useSpring(scrollYProgress, {
+    stiffness: 160,
+    damping: 26,
+    restDelta: 0.001,
+  });
+
+  return (
+    <div ref={timelineRef} className="relative">
+      {/* Desktop Center Vertical Track Line */}
+      <div
+        aria-hidden
+        className="hidden lg:block absolute left-1/2 -translate-x-1/2 top-4 bottom-4 w-[3px] rounded-full bg-slate-200/90"
+      />
+
+      {/* Desktop Center Scroll-Linked Glowing Moving Line */}
+      <motion.div
+        aria-hidden
+        style={{ scaleY: smoothLineProgress }}
+        className="hidden lg:block absolute left-1/2 -translate-x-1/2 top-4 bottom-4 w-[3px] rounded-full bg-gradient-to-b from-[#0078D4] via-cyan-400 to-[#7FBA00] origin-top shadow-[0_0_14px_rgba(0,120,212,0.55)]"
+      />
+
+      {/* Mobile Left Vertical Track Line */}
+      <div
+        aria-hidden
+        className="lg:hidden absolute left-[15px] top-4 bottom-4 w-[3px] rounded-full bg-slate-200/90"
+      />
+      <motion.div
+        aria-hidden
+        style={{ scaleY: smoothLineProgress }}
+        className="lg:hidden absolute left-[15px] top-4 bottom-4 w-[3px] rounded-full bg-gradient-to-b from-[#0078D4] via-cyan-400 to-[#7FBA00] origin-top"
+      />
+
+      <div className="space-y-10 lg:space-y-14">
+        {events.map((evt, index) => {
+          const isEven = index % 2 === 0;
+          const badge = getMetaBadge(evt);
+          const VenueIcon = getVenueIcon(evt.venue);
+          const pill = isPreRegister(evt) ? 'Opens Soon' : evt.status;
+          const leadInstructor = evt.instructors?.[0];
+
+          return (
+            <div
+              key={evt.id}
+              className="relative grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-0 items-center pl-10 lg:pl-0"
+            >
+              {/* Mobile Timeline Dot */}
+              <motion.div
+                initial={{ scale: 0.6, opacity: 0.4 }}
+                whileInView={{ scale: 1, opacity: 1 }}
+                viewport={{ once: false, amount: 0.5 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+                className="lg:hidden absolute left-[6px] top-7 z-20 w-5 h-5 rounded-full bg-white border-[3px] border-[#0078D4] shadow-sm flex items-center justify-center"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0078D4]" />
+              </motion.div>
+
+              {/* EVENT CARD SLOT (Alternates Left on Even, Right on Odd) */}
+              <motion.div
+                initial={{ opacity: 0, x: isEven ? -28 : 28 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={cardSpring}
+                className={`lg:col-span-5 ${isEven ? 'lg:order-1' : 'lg:order-3'}`}
+              >
+                <InteractiveCard index={index} maxTilt={4} disableReveal>
+                  {/* Figma Multi-Color Top Accent */}
+                  <div className="absolute top-0 inset-x-0 h-[3px] z-40 bg-gradient-to-r from-[#0078D4] via-[#50E6FF] to-[#7FBA00]" />
+
+                  <div className="flex flex-col h-full bg-white">
+                    {/* Crisp Banner Image */}
+                    <div className="h-44 overflow-hidden relative bg-slate-900 shrink-0">
+                      <img
+                        src={evt.bannerImage}
+                        alt={evt.title}
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.style.visibility = 'hidden';
+                        }}
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+
+                      <div className="absolute top-3 left-3 z-20">
+                        <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-white text-slate-800 shadow-sm">
+                          {evt.category}
+                        </span>
+                      </div>
+
+                      <div className="absolute top-3 right-3 z-20">
+                        <span
+                          className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-md ${getStatusBadgeStyle(
+                            evt.status
+                          )}`}
+                        >
+                          {(evt.status === 'Open' || evt.status === 'Filling Fast') && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                          )}
+                          {pill}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Crisp Card Content */}
+                    <div className="p-5 flex-1 flex flex-col justify-between gap-4 bg-white">
+                      <div>
+                        <div className="text-[11px] text-[#0078D4] font-semibold flex items-center gap-1.5 mb-2">
+                          <Calendar className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {shortDate(evt.date)} • {getTimeLabel(evt)}
+                          </span>
+                        </div>
+                        <h3 className="font-extrabold text-base text-[#0B1426] group-hover:text-[#0078D4] transition-colors leading-snug">
+                          {evt.title}
+                        </h3>
+                        <p className="text-xs text-slate-600 mt-2 line-clamp-2 leading-relaxed">
+                          {evt.shortDescription}
+                        </p>
+                      </div>
+
+                      <div className="space-y-3.5 pt-3 border-t border-slate-100">
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="text-slate-600 font-medium flex items-center gap-1 truncate max-w-[52%]">
+                            <VenueIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span className="truncate">{shortVenue(evt.venue)}</span>
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 font-bold shrink-0 ${badge.className}`}
+                          >
+                            <badge.icon className="w-3.5 h-3.5" />
+                            {badge.label}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <motion.button
+                            whileHover={{ scale: 1.03 }}
+                            whileTap={{ scale: 0.97 }}
+                            transition={pressSpring}
+                            onClick={() => onSelectReg(evt)}
+                            className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-colors shadow-sm hover:shadow-lg ${
+                              isPreRegister(evt)
+                                ? 'bg-[#0B1426] hover:bg-slate-800 text-white hover:shadow-slate-900/25'
+                                : 'bg-[#0078D4] hover:bg-[#106EBE] text-white hover:shadow-blue-500/30'
+                            }`}
+                          >
+                            {isPreRegister(evt) ? 'Pre-Register Interest' : 'Register Now'}
+                          </motion.button>
+
+                          <motion.div
+                            whileHover={{ rotate: 8, scale: 1.1 }}
+                            whileTap={{ scale: 0.92 }}
+                            transition={pressSpring}
+                          >
+                            <Link
+                              to={`/events/${evt.slug}`}
+                              title="View Event Details"
+                              className="block p-2.5 rounded-xl border border-slate-200 hover:border-[#0078D4] hover:bg-blue-50/60 text-slate-600 hover:text-[#0078D4] transition-colors"
+                            >
+                              <Info className="w-4 h-4" />
+                            </Link>
+                          </motion.div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </InteractiveCard>
+              </motion.div>
+
+              {/* CENTER SPINE NODE + CONNECTOR ARMS (Desktop Only) */}
+              <div className="hidden lg:flex lg:col-span-2 lg:order-2 items-center justify-center relative">
+                {/* Horizontal Connector Arm pointing toward the card */}
+                <div
+                  aria-hidden
+                  className={`absolute top-1/2 -translate-y-1/2 h-[2px] w-1/2 bg-gradient-to-r ${
+                    isEven
+                      ? 'left-0 from-[#0078D4]/40 to-[#0078D4]'
+                      : 'right-0 from-[#0078D4] to-[#0078D4]/40'
+                  }`}
+                />
+
+                {/* Numbered Node Badge on the Center Moving Line */}
+                <motion.div
+                  initial={{ scale: 0.75, opacity: 0.6 }}
+                  whileInView={{ scale: 1, opacity: 1 }}
+                  viewport={{ once: false, amount: 0.6 }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+                  className="relative z-20 w-11 h-11 rounded-full bg-[#0B1426] text-white font-mono text-xs font-extrabold flex items-center justify-center border-4 border-white shadow-lg ring-2 ring-[#0078D4]/40"
+                >
+                  {String(index + 1).padStart(2, '0')}
+                </motion.div>
+              </div>
+
+              {/* OPPOSITE SIDE SESSION CONTEXT & TOPIC CALLOUT (Balances Left/Right Space) */}
+              <motion.div
+                initial={{ opacity: 0, x: isEven ? 24 : -24 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ ...cardSpring, delay: 0.08 }}
+                className={`hidden lg:flex lg:col-span-5 flex-col justify-center ${
+                  isEven
+                    ? 'lg:order-3 pl-8 text-left items-start'
+                    : 'lg:order-1 pr-8 text-right items-end'
+                }`}
+              >
+                <div className="relative max-w-sm space-y-2.5 p-5 rounded-2xl bg-white/80 border border-slate-200/80 shadow-sm">
+                  {/* Subtle Watermark Number */}
+                  <div
+                    className={`flex items-center gap-2 ${
+                      isEven ? 'justify-start' : 'justify-end'
+                    }`}
+                  >
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0078D4] border border-blue-100">
+                      Session {String(index + 1).padStart(2, '0')} • {evt.category}
+                    </span>
+                  </div>
+
+                  <div className="text-lg font-extrabold text-[#0B1426] leading-snug">
+                    {evt.date}
+                  </div>
+
+                  <div className="text-xs font-semibold text-slate-500">
+                    {evt.time} • {shortVenue(evt.venue)}
+                  </div>
+
+                  {leadInstructor && (
+                    <div
+                      className={`pt-2 border-t border-slate-100 text-xs text-slate-600 flex items-center gap-2 ${
+                        isEven ? 'justify-start' : 'justify-end'
+                      }`}
+                    >
+                      <Users className="w-3.5 h-3.5 text-[#0078D4] shrink-0" />
+                      <span>
+                        Led by <strong className="text-slate-800">{leadInstructor.name}</strong> (
+                        {shortRole(leadInstructor.role)})
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 /* ---------- Page ---------- */
 
 export const EventsPage: React.FC = () => {
@@ -114,8 +541,52 @@ export const EventsPage: React.FC = () => {
   const [selectedEventForReg, setSelectedEventForReg] = useState<EventItem | null>(null);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
+  const reduceMotion = useReducedMotion();
+
+  /* Lenis smooth inertia scroll */
+  useEffect(() => {
+    if (reduceMotion) return;
+    const lenis = new Lenis({
+      duration: 1.25,
+      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
+  }, [reduceMotion]);
+
+  /* Page scroll progress */
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 120, damping: 30, restDelta: 0.001 });
+
+  /* Hero cursor spotlight */
+  const heroGlow = useCursorGlow();
+  const heroX = useSpring(heroGlow.mx, { stiffness: 120, damping: 20 });
+  const heroY = useSpring(heroGlow.my, { stiffness: 120, damping: 20 });
+  const heroSpot = useMotionTemplate`radial-gradient(520px circle at ${heroX}px ${heroY}px, rgba(0,120,212,0.14), transparent 65%)`;
+
+  /* Scroll-linked flagship card */
+  const flagRef = useRef<HTMLElement>(null);
+  const { scrollYProgress: flagProgress } = useScroll({
+    target: flagRef,
+    offset: ['start end', 'start 0.35'],
+  });
+  const flagSmooth = useSpring(flagProgress, { stiffness: 140, damping: 26, mass: 0.6 });
+  const flagScale = useTransform(flagSmooth, [0, 1], [0.95, 1]);
+  const flagY = useTransform(flagSmooth, [0, 1], [40, 0]);
+  const flagRotateX = useTransform(flagSmooth, [0, 1], [8, 0]);
+  const flagOpacity = useTransform(flagSmooth, [0, 0.6], [0.2, 1]);
+
+  const flagGlow = useCursorGlow();
+  const flagSpot = useMotionTemplate`radial-gradient(420px circle at ${flagGlow.mx}px ${flagGlow.my}px, rgba(80,230,255,0.08), transparent 65%)`;
 
   const categories = [
     { label: 'All Events', count: 18, key: 'All' },
@@ -148,43 +619,6 @@ export const EventsPage: React.FC = () => {
     (evt) => !(selectedCategory === 'All' && evt.id === flagshipEvent.id)
   );
 
-  const getStatusBadgeStyle = (status: string) => {
-    switch (status) {
-      case 'Filling Fast':
-        return 'bg-amber-500 text-white shadow-amber-500/30';
-      case 'Upcoming':
-        return 'bg-slate-800/90 text-slate-100 border border-slate-600/60';
-      default:
-        return 'bg-emerald-500 text-white shadow-emerald-500/30';
-    }
-  };
-
-  const getMetaBadge = (
-    evt: EventItem
-  ): { label: string; icon: React.ElementType; className: string } => {
-    if (evt.category === 'Competitions') {
-      return { label: 'LKR 150K+ Prize Pool', icon: Trophy, className: 'text-amber-600' };
-    }
-    if (evt.category === 'Certification Jam') {
-      return { label: 'Free Practice Pass', icon: Ticket, className: 'text-[#0078D4]' };
-    }
-    if (evt.category === 'Bootcamp Series') {
-      return { label: '3 Coding Sprints', icon: Code2, className: 'text-slate-600' };
-    }
-    if (evt.category === 'Tech Talk & Panel') {
-      return {
-        label: 'Unlimited Online + 150 Onsite',
-        icon: Users,
-        className: 'text-emerald-600',
-      };
-    }
-    if (evt.category === 'Workshop' && evt.status === 'Upcoming') {
-      return { label: 'Bring Own Device', icon: Laptop, className: 'text-slate-600' };
-    }
-    const spotsLeft = Math.max(0, evt.capacity - evt.bookedSeats);
-    return { label: `${spotsLeft} seats left`, icon: Users, className: 'text-amber-600' };
-  };
-
   const faqs = [
     {
       q: 'Are MS Club UWU events free for non-computing students?',
@@ -204,8 +638,11 @@ export const EventsPage: React.FC = () => {
     },
   ];
 
+  const heroWordsA = ['Level', 'Up', 'Your', 'Skills', 'With'];
+  const heroWordsB = ['Tech', 'Experiences'];
+
   return (
-    <div className="min-h-screen bg-[#FAFAFC] overflow-x-hidden">
+    <div className="min-h-screen bg-[#FAFAFC] overflow-x-clip">
       {/* Scroll progress bar */}
       <motion.div
         style={{ scaleX }}
@@ -213,16 +650,33 @@ export const EventsPage: React.FC = () => {
       />
 
       {/* 1. HERO */}
-      <section className="relative pt-12 sm:pt-16 pb-12 bg-gradient-to-b from-blue-50/60 via-white to-[#FAFAFC] overflow-hidden">
+      <section
+        onMouseMove={heroGlow.onMove}
+        onMouseLeave={heroGlow.onLeave}
+        className="relative pt-12 sm:pt-16 pb-12 bg-gradient-to-b from-blue-50/60 via-white to-[#FAFAFC] overflow-hidden"
+      >
+        {/* Mouse-tracking spotlight */}
         <motion.div
-          animate={{ x: [0, 40, 0], y: [0, 16, 0] }}
+          aria-hidden
+          style={{ background: heroSpot }}
+          className="pointer-events-none absolute inset-0"
+        />
+
+        {/* Floating ambient orbs */}
+        <motion.div
+          animate={{ x: [0, 50, -10, 0], y: [0, 22, 36, 0], scale: [1, 1.12, 0.96, 1] }}
           transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
           className="pointer-events-none absolute -top-24 left-1/4 w-[420px] h-[320px] rounded-full bg-blue-400/20 blur-3xl"
         />
         <motion.div
-          animate={{ x: [0, -36, 0], y: [0, 20, 0] }}
-          transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
+          animate={{ x: [0, -44, 12, 0], y: [0, 26, -8, 0], scale: [1, 0.94, 1.1, 1] }}
+          transition={{ duration: 17, repeat: Infinity, ease: 'easeInOut' }}
           className="pointer-events-none absolute -top-16 right-1/4 w-[380px] h-[300px] rounded-full bg-amber-200/30 blur-3xl"
+        />
+        <motion.div
+          animate={{ x: [0, 30, -30, 0], y: [0, -20, 18, 0] }}
+          transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
+          className="pointer-events-none absolute top-32 left-1/2 w-[300px] h-[240px] rounded-full bg-cyan-300/15 blur-3xl"
         />
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.35]"
@@ -245,29 +699,44 @@ export const EventsPage: React.FC = () => {
             </div>
           </FadeIn>
 
-          <FadeIn direction="up" delay={0.1}>
-            <h1 className="max-w-4xl mx-auto text-3xl sm:text-5xl font-extrabold text-[#0B1426] tracking-tight leading-[1.15]">
-              Level Up Your Skills With{' '}
+          {/* Staggered spring word reveal */}
+          <motion.h1
+            variants={wordContainer}
+            initial="hidden"
+            animate="show"
+            style={{ perspective: 800 }}
+            className="max-w-4xl mx-auto text-3xl sm:text-5xl font-extrabold text-[#0B1426] tracking-tight leading-[1.15]"
+          >
+            {heroWordsA.map((w) => (
+              <motion.span key={w} variants={wordItem} className="inline-block origin-bottom mr-[0.25em]">
+                {w}
+              </motion.span>
+            ))}
+            <motion.span variants={wordItem} className="inline-block origin-bottom mr-[0.25em]">
               <motion.span
                 animate={{ backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'] }}
                 transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
                 style={{ backgroundSize: '200% auto' }}
-                className="bg-gradient-to-r from-[#0078D4] via-cyan-500 to-[#0078D4] bg-clip-text text-transparent"
+                className="inline-block bg-gradient-to-r from-[#0078D4] via-cyan-500 to-[#0078D4] bg-clip-text text-transparent"
               >
                 Hands-On
-              </motion.span>{' '}
-              Tech Experiences
-            </h1>
-          </FadeIn>
+              </motion.span>
+            </motion.span>
+            {heroWordsB.map((w) => (
+              <motion.span key={w} variants={wordItem} className="inline-block origin-bottom mr-[0.25em]">
+                {w}
+              </motion.span>
+            ))}
+          </motion.h1>
 
-          <FadeIn direction="up" delay={0.2}>
+          <FadeIn direction="up" delay={0.35}>
             <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
               Join free workshops, tech talks, bootcamps, and certification study jams hosted by industry experts and Microsoft Student Ambassadors. Open to all students — no login or account required.
             </p>
           </FadeIn>
 
           {/* Search */}
-          <FadeIn direction="up" delay={0.3}>
+          <FadeIn direction="up" delay={0.45}>
             <div className="max-w-2xl mx-auto pt-4">
               <div className="relative flex items-center group">
                 <Search className="w-5 h-5 text-slate-400 group-focus-within:text-[#0078D4] transition-colors absolute left-4" />
@@ -279,20 +748,26 @@ export const EventsPage: React.FC = () => {
                   className="w-full pl-12 pr-36 py-3.5 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-md text-sm shadow-card focus:outline-none focus:ring-2 focus:ring-[#0078D4] focus:border-transparent focus:shadow-glow-blue transition-all"
                 />
                 <div className="absolute right-2.5 flex items-center gap-1.5">
-                  {searchTerm && (
-                    <motion.button
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      whileTap={{ scale: 0.92 }}
-                      onClick={() => setSearchTerm('')}
-                      className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
-                    >
-                      Clear
-                    </motion.button>
-                  )}
+                  <AnimatePresence>
+                    {searchTerm && (
+                      <motion.button
+                        initial={{ opacity: 0, scale: 0.6 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.6 }}
+                        whileTap={{ scale: 0.92 }}
+                        transition={pressSpring}
+                        onClick={() => setSearchTerm('')}
+                        className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+                      >
+                        Clear
+                      </motion.button>
+                    )}
+                  </AnimatePresence>
                   <motion.button
                     type="button"
-                    whileTap={{ scale: 0.94 }}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.97 }}
+                    transition={pressSpring}
                     onClick={() => setOpenOnly((v) => !v)}
                     aria-pressed={openOnly}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
@@ -309,8 +784,8 @@ export const EventsPage: React.FC = () => {
             </div>
           </FadeIn>
 
-          {/* Category tabs */}
-          <FadeIn direction="up" delay={0.4}>
+          {/* Category tabs with spring layoutId pill */}
+          <FadeIn direction="up" delay={0.55}>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
               {categories.map((cat) => {
                 const isActive = selectedCategory === cat.key;
@@ -319,6 +794,7 @@ export const EventsPage: React.FC = () => {
                     key={cat.key}
                     whileHover={{ y: -2 }}
                     whileTap={{ scale: 0.95 }}
+                    transition={pressSpring}
                     onClick={() => setSelectedCategory(cat.key)}
                     className={`relative text-xs font-semibold px-4 py-2 rounded-full transition-colors ${
                       isActive
@@ -330,7 +806,7 @@ export const EventsPage: React.FC = () => {
                       <motion.div
                         layoutId="events-active-pill"
                         className="absolute inset-0 bg-[#0B1426] rounded-full shadow-lg shadow-slate-900/20"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        transition={{ type: 'spring', stiffness: 500, damping: 30, mass: 0.8 }}
                       />
                     )}
                     <span className="relative z-10">
@@ -344,23 +820,46 @@ export const EventsPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. FLAGSHIP */}
-      <section className="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <ScaleIn delay={0.1}>
-          <TiltCard
-            maxTilt={2.5}
-            className="bg-slate-800/80 rounded-3xl"
-            innerClassName="bg-[#0B1426] text-white rounded-[23px]"
-            glow="rgba(80,230,255,0.9)"
-            spotlight="rgba(80,230,255,0.07)"
-          >
+      {/* 2. FLAGSHIP (scroll-linked scale / perspective + shimmer border) */}
+      <section ref={flagRef} className="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.div
+          onMouseMove={flagGlow.onMove}
+          onMouseLeave={flagGlow.onLeave}
+          style={{
+            scale: flagScale,
+            y: flagY,
+            rotateX: flagRotateX,
+            opacity: flagOpacity,
+            transformPerspective: 1200,
+          }}
+          className="relative rounded-3xl p-px overflow-hidden bg-slate-800/80 shadow-2xl will-change-transform"
+        >
+          {/* Animated shimmer border */}
+          <motion.div
+            aria-hidden
+            animate={{ rotate: 360 }}
+            transition={{ duration: 7, repeat: Infinity, ease: 'linear' }}
+            style={{
+              x: '-50%',
+              y: '-50%',
+              background:
+                'conic-gradient(from 0deg, transparent 0deg, rgba(80,230,255,0.95) 40deg, rgba(0,120,212,0.95) 90deg, transparent 150deg)',
+            }}
+            className="pointer-events-none absolute left-1/2 top-1/2 w-[200%] aspect-square"
+          />
+
+          <div className="relative rounded-[23px] bg-[#0B1426] text-white overflow-hidden">
             <div className="relative p-6 sm:p-10">
               <motion.div
                 animate={{ scale: [1, 1.15, 1], opacity: [0.2, 0.32, 0.2] }}
                 transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
                 className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#0078D4] blur-3xl"
               />
-              <div className="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-cyan-500/10 blur-3xl" />
+              <motion.div
+                animate={{ x: [0, 24, 0], y: [0, -16, 0] }}
+                transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+                className="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-cyan-500/10 blur-3xl"
+              />
 
               <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-7 space-y-5">
@@ -438,15 +937,16 @@ export const EventsPage: React.FC = () => {
 
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <motion.button
-                      whileHover={{ scale: 1.04 }}
-                      whileTap={{ scale: 0.96 }}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.97 }}
+                      transition={pressSpring}
                       onClick={() => setSelectedEventForReg(flagshipEvent)}
-                      className="group/btn px-6 py-3 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] text-white font-bold text-sm shadow-lg shadow-blue-600/30 hover:shadow-glow-blue transition-all flex items-center gap-2"
+                      className="group/btn px-6 py-3 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] text-white font-bold text-sm shadow-lg shadow-blue-600/30 hover:shadow-glow-blue transition-colors flex items-center gap-2"
                     >
                       <span>Register for Free</span>
                       <ArrowRight className="w-4 h-4 transition-transform group-hover/btn:translate-x-1" />
                     </motion.button>
-                    <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                    <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} transition={pressSpring}>
                       <Link
                         to={`/events/${flagshipEvent.slug}`}
                         className="inline-block px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 backdrop-blur-md text-slate-100 font-semibold text-sm border border-white/15 transition-colors"
@@ -457,7 +957,11 @@ export const EventsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="lg:col-span-5 relative rounded-2xl overflow-hidden border border-white/10 min-h-[280px] shadow-2xl">
+                <motion.div
+                  whileHover={{ scale: 1.02 }}
+                  transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+                  className="lg:col-span-5 relative rounded-2xl overflow-hidden border border-white/10 min-h-[280px] shadow-2xl"
+                >
                   <TechBanner
                     title={flagshipEvent.title}
                     category={flagshipEvent.category}
@@ -471,36 +975,44 @@ export const EventsPage: React.FC = () => {
                       <span className="text-cyan-300">Azure Pass Included</span>
                     </div>
                   </div>
-                </div>
+                </motion.div>
               </div>
             </div>
-          </TiltCard>
-        </ScaleIn>
+
+            {/* Cursor spotlight surface */}
+            <motion.div
+              aria-hidden
+              style={{ background: flagSpot }}
+              className="pointer-events-none absolute inset-0 z-30"
+            />
+          </div>
+        </motion.div>
       </section>
 
-      {/* 3. UPCOMING GRID */}
-      <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* 3. UPCOMING ALTERNATING TIMELINE WITH MOVING CENTER LINE */}
+      <section className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <FadeIn direction="up">
-          <div className="flex items-end justify-between mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div className="space-y-1.5">
               <SectionLabel text="Calendar & Sessions" marker="square" />
               <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1426]">
                 Upcoming Scheduled Events
               </h2>
             </div>
-            <span className="text-xs text-slate-500 font-medium hidden sm:inline">
+            <span className="text-xs text-slate-500 font-medium">
               Showing <AnimatedCounter target={gridEvents.length} className="font-bold text-slate-700" /> curated sessions
             </span>
           </div>
         </FadeIn>
 
-        <AnimatePresence mode="popLayout">
+        <AnimatePresence mode="wait">
           {gridEvents.length === 0 ? (
             <motion.div
               key="empty"
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
+              transition={cardSpring}
               className="text-center py-16 bg-white rounded-3xl border border-slate-200"
             >
               <p className="text-slate-600 font-semibold">No matching events found.</p>
@@ -516,115 +1028,17 @@ export const EventsPage: React.FC = () => {
               </button>
             </motion.div>
           ) : (
-            <StaggerContainer
-              key={`${selectedCategory}-${openOnly}`}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            <motion.div
+              key={`${selectedCategory}-${openOnly}-${searchTerm}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
             >
-              {gridEvents.map((evt) => {
-                const badge = getMetaBadge(evt);
-                const VenueIcon = getVenueIcon(evt.venue);
-                const pill = isPreRegister(evt) ? 'Opens Soon' : evt.status;
-                return (
-                  <StaggerItem key={evt.id} className="h-full">
-                    <TiltCard>
-                      {/* Figma multi-color top accent */}
-                      <div className="absolute top-0 inset-x-0 h-[3px] z-40 bg-gradient-to-r from-[#0078D4] via-[#50E6FF] to-[#7FBA00]" />
-
-                      <div className="flex flex-col h-full">
-                        {/* Clean image header: only category + status pills */}
-                        <div className="h-44 overflow-hidden relative bg-slate-900 shrink-0">
-                          <img
-                            src={evt.bannerImage}
-                            alt={evt.title}
-                            loading="lazy"
-                            onError={(e) => {
-                              e.currentTarget.style.visibility = 'hidden';
-                            }}
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                          />
-
-                          <div className="absolute top-3 left-3 z-20">
-                            <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-white/80 text-slate-800 backdrop-blur-md border border-white/60 shadow-sm">
-                              {evt.category}
-                            </span>
-                          </div>
-
-                          <div className="absolute top-3 right-3 z-20">
-                            <span
-                              className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-md ${getStatusBadgeStyle(
-                                evt.status
-                              )}`}
-                            >
-                              {(evt.status === 'Open' || evt.status === 'Filling Fast') && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                              )}
-                              {pill}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                          <div>
-                            <div className="text-[11px] text-[#0078D4] font-semibold flex items-center gap-1.5 mb-2">
-                              <Calendar className="w-3.5 h-3.5 shrink-0" />
-                              <span>
-                                {shortDate(evt.date)} • {getTimeLabel(evt)}
-                              </span>
-                            </div>
-                            <h3 className="font-bold text-base text-[#0B1426] group-hover:text-[#0078D4] transition-colors leading-snug">
-                              {evt.title}
-                            </h3>
-                            <p className="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">
-                              {evt.shortDescription}
-                            </p>
-                          </div>
-
-                          <div className="space-y-3.5 pt-3 border-t border-slate-100">
-                            <div className="flex items-center justify-between gap-2 text-[11px]">
-                              <span className="text-slate-500 flex items-center gap-1 truncate max-w-[50%]">
-                                <VenueIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                <span className="truncate">{shortVenue(evt.venue)}</span>
-                              </span>
-                              <span
-                                className={`inline-flex items-center gap-1 font-bold shrink-0 ${badge.className}`}
-                              >
-                                <badge.icon className="w-3.5 h-3.5" />
-                                {badge.label}
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                              <motion.button
-                                whileHover={{ scale: 1.03 }}
-                                whileTap={{ scale: 0.96 }}
-                                onClick={() => setSelectedEventForReg(evt)}
-                                className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all shadow-sm hover:shadow-lg ${
-                                  isPreRegister(evt)
-                                    ? 'bg-[#0B1426] hover:bg-slate-800 text-white hover:shadow-slate-900/25'
-                                    : 'bg-[#0078D4] hover:bg-[#106EBE] text-white hover:shadow-blue-500/30'
-                                }`}
-                              >
-                                {isPreRegister(evt) ? 'Pre-Register Interest' : 'Register Now'}
-                              </motion.button>
-
-                              <motion.div whileHover={{ rotate: 8, scale: 1.08 }} whileTap={{ scale: 0.92 }}>
-                                <Link
-                                  to={`/events/${evt.slug}`}
-                                  title="View Event Details"
-                                  className="block p-2.5 rounded-xl border border-slate-200 hover:border-[#0078D4] hover:bg-blue-50/60 text-slate-600 hover:text-[#0078D4] transition-colors"
-                                >
-                                  <Info className="w-4 h-4" />
-                                </Link>
-                              </motion.div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </TiltCard>
-                  </StaggerItem>
-                );
-              })}
-            </StaggerContainer>
+              <UpcomingAlternatingTimeline
+                events={gridEvents}
+                onSelectReg={(evt) => setSelectedEventForReg(evt)}
+              />
+            </motion.div>
           )}
         </AnimatePresence>
       </section>
@@ -645,8 +1059,9 @@ export const EventsPage: React.FC = () => {
               </div>
 
               <motion.a
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.97 }}
+                transition={pressSpring}
                 href="https://github.com/MSCLUB-UWU"
                 target="_blank"
                 rel="noreferrer"
@@ -658,42 +1073,40 @@ export const EventsPage: React.FC = () => {
             </div>
           </FadeIn>
 
-          <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {PAST_EVENTS.map((item) => (
-              <StaggerItem key={item.title} className="h-full">
-                <TiltCard maxTilt={4}>
-                  <div className="p-5 flex flex-col justify-between gap-4 h-full">
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full">
-                          {item.date}
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 px-2.5 py-0.5 rounded-full text-[10px]">
-                          <CheckCircle2 className="w-3 h-3" />
-                          {item.attendees}
-                        </span>
-                      </div>
-                      <h3 className="font-bold text-base text-[#0B1426] group-hover:text-[#0078D4] transition-colors">
-                        {item.title}
-                      </h3>
-                      <p className="text-xs text-slate-600 mt-2 leading-relaxed">{item.description}</p>
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
-                      <span className="flex items-center gap-1.5 text-[#0078D4] hover:underline cursor-pointer">
-                        <LinkIcon label={item.linkType} />
-                        <span>{item.linkType}</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {PAST_EVENTS.map((item, index) => (
+              <InteractiveCard key={item.title} index={index} maxTilt={4}>
+                <div className="p-5 flex flex-col justify-between gap-4 h-full">
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full">
+                        {item.date}
                       </span>
-                      <span className="flex items-center gap-1.5 text-slate-500 hover:text-slate-800 cursor-pointer">
-                        <LinkIcon label={item.slideLink} />
-                        <span>{item.slideLink}</span>
+                      <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 px-2.5 py-0.5 rounded-full text-[10px]">
+                        <CheckCircle2 className="w-3 h-3" />
+                        {item.attendees}
                       </span>
                     </div>
+                    <h3 className="font-bold text-base text-[#0B1426] group-hover:text-[#0078D4] transition-colors">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-slate-600 mt-2 leading-relaxed">{item.description}</p>
                   </div>
-                </TiltCard>
-              </StaggerItem>
+
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+                    <span className="flex items-center gap-1.5 text-[#0078D4] hover:underline cursor-pointer">
+                      <LinkIcon label={item.linkType} />
+                      <span>{item.linkType}</span>
+                    </span>
+                    <span className="flex items-center gap-1.5 text-slate-500 hover:text-slate-800 cursor-pointer">
+                      <LinkIcon label={item.slideLink} />
+                      <span>{item.slideLink}</span>
+                    </span>
+                  </div>
+                </div>
+              </InteractiveCard>
             ))}
-          </StaggerContainer>
+          </div>
         </div>
       </section>
 
@@ -709,7 +1122,7 @@ export const EventsPage: React.FC = () => {
                   className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-gradient-to-tr from-[#0078D4]/15 to-cyan-300/20 blur-2xl"
                 />
                 <motion.div
-                  whileHover={{ rotate: [0, -8, 8, 0], scale: 1.08 }}
+                  whileHover={{ rotate: [0, -8, 8, 0], scale: 1.1 }}
                   transition={{ duration: 0.5 }}
                   className="relative w-12 h-12 rounded-2xl bg-[#0078D4] text-white flex items-center justify-center shadow-lg shadow-blue-500/30"
                 >
@@ -765,6 +1178,7 @@ export const EventsPage: React.FC = () => {
                     <motion.div
                       key={faq.q}
                       layout
+                      transition={{ type: 'spring', stiffness: 300, damping: 34 }}
                       className={`border rounded-2xl bg-white overflow-hidden transition-colors ${
                         isOpen
                           ? 'border-[#0078D4]/40 shadow-card-hover'
@@ -780,7 +1194,7 @@ export const EventsPage: React.FC = () => {
                         <span>{faq.q}</span>
                         <motion.span
                           animate={{ rotate: isOpen ? 180 : 0 }}
-                          transition={{ duration: 0.25 }}
+                          transition={{ type: 'spring', stiffness: 300, damping: 20 }}
                           className="shrink-0"
                         >
                           <ChevronDown className={`w-4 h-4 ${isOpen ? 'text-[#0078D4]' : 'text-slate-400'}`} />
@@ -792,7 +1206,10 @@ export const EventsPage: React.FC = () => {
                             initial={{ opacity: 0, height: 0 }}
                             animate={{ opacity: 1, height: 'auto' }}
                             exit={{ opacity: 0, height: 0 }}
-                            transition={{ duration: 0.25, ease: 'easeOut' }}
+                            transition={{
+                              height: { type: 'spring', stiffness: 300, damping: 34 },
+                              opacity: { duration: 0.2 },
+                            }}
                             className="overflow-hidden"
                           >
                             <div className="px-5 pb-5 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
