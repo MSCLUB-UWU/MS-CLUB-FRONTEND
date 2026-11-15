@@ -357,7 +357,7 @@ export const HomePage: React.FC = () => {
             <div className="lg:col-span-6 space-y-5">
               <FadeIn direction="left" delay={0.1}>
                 <div className="text-xs font-extrabold text-[#0078D4] tracking-wider uppercase">
-                  WHO WE ARE
+                  WHO WE ARE ?
                 </div>
                 <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-snug">
                   A Community Built for Curious Minds.
@@ -406,7 +406,7 @@ export const HomePage: React.FC = () => {
           <FadeIn direction="up">
             <div className="mb-8">
               <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                NEXT MAIN WORKSHOP
+                
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">
                 What's Happening Next?
@@ -422,15 +422,6 @@ export const HomePage: React.FC = () => {
                 <div className="space-y-4">
                   {/* Badges */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-blue-50 text-[#0078D4] border border-blue-200">
-                      Hands-on Technical Workshop
-                    </span>
-                    <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-                      No Login Required
-                    </span>
-                    <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      Open For All Undergraduates
-                    </span>
                   </div>
 
                   <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
@@ -469,7 +460,7 @@ export const HomePage: React.FC = () => {
                   <div>
                     <div className="flex justify-between text-xs text-slate-500 font-medium mb-1.5">
                       <span>Seat availability</span>
-                      <span className="font-bold text-[#0078D4]">71% Filled</span>
+                      
                     </div>
                     <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                       <motion.div
