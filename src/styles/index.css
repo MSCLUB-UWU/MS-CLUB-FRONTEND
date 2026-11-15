@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  body {
+    @apply text-slate-800 bg-[#FAFAFC] antialiased;
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+}
+
+/* Microsoft Quad Gradient & Accent */
+.ms-quad-bar {
+  background: linear-gradient(
+    90deg,
+    #F25022 0%,
+    #F25022 25%,
+    #7FBA00 25%,
+    #7FBA00 50%,
+    #00A4EF 50%,
+    #00A4EF 75%,
+    #FFB900 75%,
+    #FFB900 100%
+  );
+  height: 3px;
+  width: 100%;
+}
+
+.ms-quad-dots {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.ms-quad-dots span:nth-child(1) { background-color: #F25022; }
+.ms-quad-dots span:nth-child(2) { background-color: #7FBA00; }
+.ms-quad-dots span:nth-child(3) { background-color: #00A4EF; }
+.ms-quad-dots span:nth-child(4) { background-color: #FFB900; }
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Glassmorphism & Effects */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.dark-glass-panel {
+  background: rgba(11, 23, 43, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Code block highlight */
+.code-preview {
+  font-family: 'Fira Code', 'Cascadia Code', Consolas, monospace;
+}

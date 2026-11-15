@@ -1,0 +1,424 @@
+import React, { useState } from 'react';
+import {
+  Users,
+  Search,
+  Filter,
+  CheckCircle2,
+  Clock,
+  Download,
+  Mail,
+  QrCode,
+  Eye,
+  RefreshCw,
+  FileText,
+  Shield,
+  Send,
+  MoreVertical,
+} from 'lucide-react';
+import { INITIAL_REGISTRATIONS } from '../../data/registrationsData';
+import { useNotification } from '../../context/NotificationContext';
+import { RegistrationRecord } from '../../types';
+
+export const AdminRegistrationsPage: React.FC = () => {
+  const { showToast } = useNotification();
+  const [registrations, setRegistrations] = useState<RegistrationRecord[]>(INITIAL_REGISTRATIONS);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedStudent, setSelectedStudent] = useState<RegistrationRecord>(INITIAL_REGISTRATIONS[0]);
+  const [selectedFaculty, setSelectedFaculty] = useState('All');
+
+  const handleVerifyBatch = () => {
+    showToast({
+      type: 'success',
+      title: 'Batch Verified',
+      message: '28 student identities cross-checked against UWU Azure AD records.',
+    });
+  };
+
+  const handleBulkInvite = () => {
+    showToast({
+      type: 'info',
+      title: 'Teams Invites Dispatched',
+      message: 'MS Teams calendar invites dispatched to 284 verified student accounts.',
+    });
+  };
+
+  const handleTriggerWebhook = () => {
+    showToast({
+      type: 'success',
+      title: 'MS Teams Webhook Triggered',
+      message: 'Azure sandbox activation alert broadcasted to channel #hackathon-announcements.',
+    });
+  };
+
+  const filtered = registrations.filter((r) => {
+    const matchesSearch =
+      r.studentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      r.enrolmentId.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchesSearch;
+  });
+
+  return (
+    <div className="space-y-8 pb-12">
+      {/* 1. HEADER */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <div className="text-[11px] font-mono text-slate-500 flex items-center gap-2 mb-1">
+            <span className="text-[#0078D4] font-bold">UWU.CMS // ENROLMENT REPOSITORY</span>
+            <span>•</span>
+            <span className="text-emerald-600 font-semibold">Live Sync Enabled</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Participant & Squad Registrations
+          </h1>
+          <p className="text-xs text-slate-500 mt-1 max-w-2xl">
+            Audit, verify, approve, and export student attendance, workshop seat bookings, and hackathon multi-disciplinary squads across all faculties.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() =>
+              showToast({
+                type: 'info',
+                title: 'Export Complete',
+                message: 'UWU-Enrolment-Master-Export.xlsx generated.',
+              })
+            }
+            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs flex items-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export CSV / Excel</span>
+          </button>
+          <button
+            onClick={handleBulkInvite}
+            className="px-3.5 py-2 rounded-xl bg-blue-50 text-[#0078D4] hover:bg-blue-100 text-xs font-semibold flex items-center gap-1.5"
+          >
+            <Mail className="w-3.5 h-3.5" />
+            <span>Send Bulk Teams Invite</span>
+          </button>
+          <button
+            onClick={handleVerifyBatch}
+            className="px-4 py-2 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-bold shadow-xs flex items-center gap-1.5"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>Verify Batch (28)</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 2. 4 STAT CARDS */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] uppercase font-bold text-slate-400">Total Enrolled</span>
+            <Users className="w-4 h-4 text-slate-400" />
+          </div>
+          <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono">
+            2,450 <span className="text-xs text-emerald-600 font-sans font-bold">+18.4%</span>
+          </div>
+          <span className="text-[11px] text-slate-500 block">Unique undergraduate applicants</span>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] uppercase font-bold text-slate-400">Campus Domain Match</span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="text-2xl sm:text-3xl font-black text-emerald-600 font-mono">
+            96.4% <span className="text-xs text-slate-500 font-mono">@std.uwu.ac.lk</span>
+          </div>
+          <span className="text-[11px] text-slate-500 block">2,362 confirmed accounts</span>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] uppercase font-bold text-slate-400">Hackathon Squads</span>
+            <Shield className="w-4 h-4 text-cyan-600" />
+          </div>
+          <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono">
+            64 <span className="text-xs text-slate-400 font-sans">Squads</span>
+          </div>
+          <span className="text-[11px] text-slate-500 block">284 multi-disciplinary builders</span>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] uppercase font-bold text-slate-400">Waitlist Backlog</span>
+            <Clock className="w-4 h-4 text-amber-500" />
+          </div>
+          <div className="text-2xl sm:text-3xl font-black text-amber-500 font-mono">
+            42 <span className="text-xs text-slate-400 font-sans">Priority</span>
+          </div>
+          <span className="text-[11px] text-slate-500 block">Seat allocation upon cancellation</span>
+        </div>
+      </div>
+
+      {/* 3. SEARCH & CONTROLS */}
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="relative w-full sm:w-96">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search student name, Reg No, or email..."
+              className="w-full text-xs pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto text-xs">
+            <select className="px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium text-slate-700">
+              <option>INVENTRIX 2026 Hackathon</option>
+              <option>Azure OpenAI Series</option>
+              <option>DevOps with GitHub Actions</option>
+            </select>
+            <select className="px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium text-slate-700">
+              <option>All Faculties</option>
+              <option>Applied Sciences (FAS)</option>
+              <option>Technological Studies (FTS)</option>
+              <option>Management Studies (FMS)</option>
+            </select>
+            <button
+              onClick={() => showToast({ type: 'info', title: 'Refreshed', message: 'Syncing live telemetry...' })}
+              className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-500"
+              title="Refresh"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Selected Drawer / Inspection Alert Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-[#0078D4]">
+          <div className="flex items-center gap-2">
+            <input type="checkbox" defaultChecked className="rounded text-[#0078D4]" />
+            <span className="font-semibold">Select all 7 visible entries</span>
+            <span>•</span>
+            <span className="text-slate-600">
+              Inspecting student: <strong>{selectedStudent.studentName}</strong> ({selectedStudent.enrolmentId})
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => showToast({ type: 'info', title: 'Emails Prepared', message: 'Opening bulk email composer...' })}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-blue-200 hover:bg-blue-100/50 font-semibold"
+            >
+              <Mail className="w-3.5 h-3.5 text-[#0078D4]" />
+              <span>Email Selected</span>
+            </button>
+            <button
+              onClick={() => showToast({ type: 'success', title: 'QR Generated', message: 'Re-issued digital QR gate pass.' })}
+              className="px-2.5 py-1 rounded-lg bg-white border border-blue-200 hover:bg-blue-100/50 font-semibold"
+            >
+              Re-issue QR
+            </button>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs text-slate-700">
+            <thead className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50 border-y border-slate-100">
+              <tr>
+                <th className="py-3 px-4 w-8">
+                  <input type="checkbox" className="rounded" />
+                </th>
+                <th className="py-3 px-4">Student & Squad Credentials</th>
+                <th className="py-3 px-4">Target Track / Event</th>
+                <th className="py-3 px-4">Faculty / Institute</th>
+                <th className="py-3 px-4">Submission & Cloud Sandbox</th>
+                <th className="py-3 px-4">Check-In Status</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 font-medium">
+              {filtered.map((item) => (
+                <tr
+                  key={item.id}
+                  onClick={() => setSelectedStudent(item)}
+                  className={`hover:bg-slate-50/80 cursor-pointer transition-colors ${
+                    selectedStudent.id === item.id ? 'bg-blue-50/40' : ''
+                  }`}
+                >
+                  <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      checked={selectedStudent.id === item.id}
+                      onChange={() => setSelectedStudent(item)}
+                      className="rounded text-[#0078D4]"
+                    />
+                  </td>
+
+                  <td className="py-3 px-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-[#0078D4] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                        {item.studentName.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div>
+                        <div className="font-bold text-slate-900">{item.studentName}</div>
+                        <div className="text-[11px] text-slate-400 font-mono flex items-center gap-1.5">
+                          <span>{item.enrolmentId}</span>
+                          {item.id === 'REG-001' && (
+                            <span className="text-[10px] font-mono text-cyan-600 font-bold bg-cyan-50 px-1.5 rounded">
+                              Leader: Nexus
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td className="py-3 px-4">
+                    <span className="font-semibold text-slate-900 block">{item.eventTitle}</span>
+                    <span className="text-[10px] text-slate-400">AI Solutions Track</span>
+                  </td>
+
+                  <td className="py-3 px-4 text-slate-600">
+                    <div className="text-slate-900 font-semibold">{item.faculty}</div>
+                    <div className="text-[10px] text-slate-400">{item.department}</div>
+                  </td>
+
+                  <td className="py-3 px-4">
+                    <div className="text-[11px] text-slate-500">{item.timestamp}</div>
+                    {item.azureSandboxStatus && (
+                      <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 mt-1 inline-block">
+                        • {item.azureSandboxStatus}
+                      </span>
+                    )}
+                  </td>
+
+                  <td className="py-3 px-4">
+                    <span
+                      className={`text-[10px] font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 ${
+                        item.status === 'Checked-In'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : item.status === 'Approved'
+                          ? 'bg-blue-50 text-[#0078D4] border border-blue-200'
+                          : item.status === 'Waitlisted'
+                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                      {item.status}
+                    </span>
+                  </td>
+
+                  <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      onClick={() => setSelectedStudent(item)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* 4. SELECTED STUDENT INSPECTOR DRAWER CARD */}
+      {selectedStudent && (
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-md space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-[#0078D4] text-white flex items-center justify-center font-bold text-base shadow-sm">
+                {selectedStudent.studentName.slice(0, 2).toUpperCase()}
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-lg font-extrabold text-slate-900">
+                    {selectedStudent.studentName}
+                  </h3>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                    Verified
+                  </span>
+                </div>
+                <div className="text-xs text-slate-400 font-mono mt-0.5">
+                  {selectedStudent.enrolmentId}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() =>
+                  showToast({
+                    type: 'info',
+                    title: 'Badge Generated',
+                    message: `Downloaded Badge-PDF for ${selectedStudent.studentName}`,
+                  })
+                }
+                className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>Badge PDF</span>
+              </button>
+              <button
+                onClick={() =>
+                  showToast({
+                    type: 'success',
+                    title: 'Audit Complete',
+                    message: 'Admittance pass marked as checked-in and signed.',
+                  })
+                }
+                className="px-4 py-2 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Audit Pass</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Email Address</span>
+              <strong className="text-slate-900 mt-0.5 block">{selectedStudent.email}</strong>
+            </div>
+
+            <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Assigned Squad</span>
+              <strong className="text-[#0078D4] mt-0.5 block">Nexus Innovators (Team Leader)</strong>
+            </div>
+
+            <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Declared Tech Stack</span>
+              <strong className="text-slate-900 mt-0.5 block">Azure Cosmos DB, React, OpenAI</strong>
+            </div>
+
+            <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Ticket ID</span>
+              <strong className="text-emerald-700 mt-0.5 block font-mono">
+                UWU-INV25-045 • Check-In Recorded
+              </strong>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. MS TEAMS BOT WEBHOOK BANNER */}
+      <div className="bg-[#0B1426] text-white rounded-3xl p-6 border border-slate-800 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-cyan-400 flex items-center justify-center shrink-0">
+            <Send className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-xs font-mono font-bold text-cyan-300">MS TEAMS BOT WEBHOOK</div>
+            <p className="text-xs text-slate-300 mt-0.5">
+              Broadcast reminders for Azure sandbox resource group activation to all 284 confirmed attendees.
+            </p>
+          </div>
+        </div>
+        <button
+          onClick={handleTriggerWebhook}
+          className="px-4 py-2.5 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs shrink-0 shadow-md transition-all"
+        >
+          Trigger Webhook
+        </button>
+      </div>
+    </div>
+  );
+};

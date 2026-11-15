@@ -1,0 +1,423 @@
+import React, { useState } from 'react';
+import {
+  Image as ImageIcon,
+  Upload,
+  Search,
+  Filter,
+  CheckCircle2,
+  Trash2,
+  Copy,
+  ExternalLink,
+  RefreshCw,
+  FolderPlus,
+  Cloud,
+  Zap,
+  Plus,
+  Link2,
+} from 'lucide-react';
+import { GALLERY_DATA } from '../../data/galleryData';
+import { useNotification } from '../../context/NotificationContext';
+import { TechBanner } from '../../components/common/TechVisual';
+
+export const AdminGalleryPage: React.FC = () => {
+  const { showToast } = useNotification();
+  const [galleryItems, setGalleryItems] = useState(GALLERY_DATA);
+  const [selectedAsset, setSelectedAsset] = useState(GALLERY_DATA[0]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isUrlImporterOpen, setIsUrlImporterOpen] = useState(false);
+  const [newImageUrl, setNewImageUrl] = useState('');
+  const [newImageTitle, setNewImageTitle] = useState('');
+  const [newImageCategory, setNewImageCategory] = useState('Workshops & Labs');
+  const [altText, setAltText] = useState(
+    'Vector graphic representation of Microsoft Club Uva Wellassa University quad co-branding emblem.'
+  );
+
+  const handleAddFromUrl = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newImageUrl) return;
+    const newItem: any = {
+      id: `custom-img-${Date.now()}`,
+      title: newImageTitle || 'Custom Media Capture',
+      event: newImageTitle || 'MS Club UWU Event',
+      category: newImageCategory,
+      badge: 'URL ASSET',
+      date: 'Nov 15, 2026',
+      location: 'UWU Badulla Campus',
+      imageUrl: newImageUrl,
+      cameraGear: 'High-Res URL Stream',
+      resolution: '3840 x 2160 (4K)',
+      photographer: 'MS Club Media Team',
+    };
+    setGalleryItems([newItem, ...galleryItems]);
+    setSelectedAsset(newItem);
+    setNewImageUrl('');
+    setNewImageTitle('');
+    setIsUrlImporterOpen(false);
+    showToast({
+      type: 'success',
+      title: 'Image Added from URL',
+      message: `"${newItem.title}" added to gallery repository.`,
+    });
+  };
+
+  const handleCopyUrl = () => {
+    navigator.clipboard?.writeText?.(selectedAsset.imageUrl);
+    showToast({
+      type: 'success',
+      title: 'CDN URL Copied',
+      message: 'Direct Azure Blob Storage CDN URL copied to clipboard.',
+    });
+  };
+
+  const handleSaveTags = () => {
+    showToast({
+      type: 'success',
+      title: 'Asset Metadata Saved',
+      message: 'Alt text and associated event tags synchronized.',
+    });
+  };
+
+  return (
+    <div className="space-y-8 pb-12">
+      {/* 1. HEADER */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <div className="text-[11px] font-mono text-slate-500 flex items-center gap-2 mb-1">
+            <span className="text-[#0078D4] font-bold">UWU.CMS // ASSET ASYNC STORAGE</span>
+            <span>•</span>
+            <span className="text-cyan-600 font-semibold font-mono">
+              Azure Blob Container (Southeast Asia Hot Tier)
+            </span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Media Gallery & Asset Repository
+          </h1>
+          <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+            Manage high-resolution photography, workshop banners, speaker headshots, and sponsor vector assets distributed across Azure CDN edge endpoints.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() =>
+              showToast({
+                type: 'info',
+                title: 'CDN Cache Purged',
+                message: 'Edge nodes in Colombo and Singapore purged.',
+              })
+            }
+            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs flex items-center gap-1.5"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Purge CDN</span>
+          </button>
+          <button
+            onClick={() => setIsUrlImporterOpen(!isUrlImporterOpen)}
+            className="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#0078D4] text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors"
+          >
+            <Link2 className="w-3.5 h-3.5" />
+            <span>{isUrlImporterOpen ? 'Close Importer' : 'Add via URL'}</span>
+          </button>
+          <button
+            onClick={() =>
+              showToast({
+                type: 'info',
+                title: 'New Album Initialized',
+                message: 'Folder container created in Blob Storage.',
+              })
+            }
+            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs flex items-center gap-1.5"
+          >
+            <FolderPlus className="w-3.5 h-3.5" />
+            <span>New Album</span>
+          </button>
+          <button
+            onClick={() =>
+              showToast({
+                type: 'info',
+                title: 'Multi-part Ingestion Ready',
+                message: 'Select files to upload to Azure Blob Storage container.',
+              })
+            }
+            className="px-4 py-2 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-bold shadow-xs flex items-center gap-1.5"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>Upload Media</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 2. DRAG & DROP UPLOAD BANNER & URL INGESTION */}
+      {isUrlImporterOpen && (
+        <form onSubmit={handleAddFromUrl} className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-[#0078D4]/30 shadow-lg space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#0078D4] flex items-center justify-center">
+                <Link2 className="w-4 h-4" />
+              </div>
+              <h3 className="font-extrabold text-sm text-slate-900">Add Gallery Image via Web URL</h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsUrlImporterOpen(false)}
+              className="text-xs text-slate-400 hover:text-slate-600 font-semibold"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div className="md:col-span-6 space-y-1.5">
+              <label className="text-xs font-bold text-slate-700">Image Web URL (HTTPS / CDN / Unsplash / Drive)</label>
+              <input
+                type="url"
+                required
+                value={newImageUrl}
+                onChange={(e) => setNewImageUrl(e.target.value)}
+                placeholder="https://images.unsplash.com/photo-... or your image link"
+                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+              />
+            </div>
+            <div className="md:col-span-4 space-y-1.5">
+              <label className="text-xs font-bold text-slate-700">Image Title / Event Name</label>
+              <input
+                type="text"
+                value={newImageTitle}
+                onChange={(e) => setNewImageTitle(e.target.value)}
+                placeholder="e.g. Azure AI Workshop Keynote"
+                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+              />
+            </div>
+            <div className="md:col-span-2 space-y-1.5">
+              <label className="text-xs font-bold text-slate-700">Category</label>
+              <select
+                value={newImageCategory}
+                onChange={(e) => setNewImageCategory(e.target.value)}
+                className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-200 bg-white"
+              >
+                <option value="Workshops & Labs">Workshops</option>
+                <option value="Hackathons">Hackathons</option>
+                <option value="Executive & Community">Executive</option>
+                <option value="Global Summits">Summits</option>
+              </select>
+            </div>
+          </div>
+
+          {newImageUrl && (
+            <div className="flex items-center gap-4 p-3 bg-slate-50 rounded-2xl border border-slate-200">
+              <div className="w-20 h-14 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-slate-900">
+                <TechBanner title={newImageTitle || 'Live Preview'} category={newImageCategory} imageUrl={newImageUrl} size="sm" />
+              </div>
+              <div className="text-xs">
+                <p className="font-bold text-slate-800">Live URL Image Preview Verified</p>
+                <p className="text-[11px] text-emerald-600 font-semibold">Ready to register into MS Club asset index</p>
+              </div>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setIsUrlImporterOpen(false)}
+              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2 bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add to Gallery</span>
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* DRAG & DROP UPLOAD BANNER */}
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="flex items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-blue-50 text-[#0078D4] flex items-center justify-center shrink-0">
+            <Upload className="w-7 h-7" />
+          </div>
+          <div>
+            <h3 className="font-extrabold text-base text-slate-900">
+              Drag & drop event photography, vector assets, or banners
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Supports high-res PNG, SVG, JPG, WebP up to 25MB. Auto-optimized into WebP edge thumbnails via Azure Cognitive Media Services.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="text-[11px] font-mono text-cyan-700 bg-cyan-50 px-3 py-1 rounded-full font-semibold border border-cyan-200 flex items-center gap-1">
+            <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500/20" />
+            <span>Fast Multi-Part Edge Ingestion</span>
+          </span>
+          <button
+            onClick={() =>
+              showToast({
+                type: 'info',
+                title: 'File Explorer Opened',
+                message: 'Choose high-res assets from your drive.',
+              })
+            }
+            className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs"
+          >
+            Browse Files
+          </button>
+        </div>
+      </div>
+
+      {/* 3. 2-COLUMN MEDIA REPOSITORY & INSPECTOR */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left: Media Grid */}
+        <div className="lg:col-span-8 bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-900 bg-slate-100 px-3 py-1 rounded-full">
+                All Media (412)
+              </span>
+              <span className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">
+                Events & Workshops (186)
+              </span>
+              <span className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">
+                Hackathons (114)
+              </span>
+            </div>
+
+            <div className="relative w-full sm:w-60">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search by filename, tag..."
+                className="w-full text-xs pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50"
+              />
+            </div>
+          </div>
+
+          {/* Grid of assets */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {galleryItems
+              .filter(
+                (item) =>
+                  item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                  item.category.toLowerCase().includes(searchTerm.toLowerCase())
+              )
+              .map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => setSelectedAsset(item)}
+                  className={`group relative rounded-2xl overflow-hidden bg-slate-900 border cursor-pointer transition-all ${
+                    selectedAsset.id === item.id
+                      ? 'border-[#0078D4] ring-2 ring-blue-200 shadow-md'
+                      : 'border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="h-28 overflow-hidden bg-slate-900">
+                    <TechBanner
+                      title={item.title}
+                      category={item.category}
+                      imageUrl={item.imageUrl}
+                      size="sm"
+                    />
+                  </div>
+                  <div className="p-2.5 bg-white text-[11px]">
+                    <strong className="block text-slate-900 truncate">{item.title}</strong>
+                    <span className="text-[10px] text-slate-400 font-mono block mt-0.5">
+                      {item.imageUrl ? 'Custom URL' : item.resolution.split(' ')[0]}
+                    </span>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+
+        {/* Right: Asset Inspector */}
+        <div className="lg:col-span-4 bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-5">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 className="font-bold text-sm text-slate-900">Asset Inspector</h3>
+            <span className="text-[10px] font-mono text-[#0078D4] bg-blue-50 px-2 py-0.5 rounded font-bold">
+              ASSET PREVIEW
+            </span>
+          </div>
+
+          <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 h-44">
+            <TechBanner
+              title={selectedAsset.title}
+              category={selectedAsset.category}
+              imageUrl={selectedAsset.imageUrl}
+              size="md"
+            />
+          </div>
+
+          <div className="space-y-3.5 text-xs">
+            <div>
+              <div className="font-bold text-slate-900 text-sm">{selectedAsset.title}</div>
+              <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+                {selectedAsset.resolution} • {selectedAsset.date}
+              </div>
+            </div>
+
+            <div>
+              <label className="text-slate-500 block mb-1">Azure CDN Edge URL</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={`https://cdn.msclub.lk/assets/${selectedAsset.id}.webp`}
+                  className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 font-mono text-[10px] text-slate-600 truncate"
+                />
+                <button
+                  type="button"
+                  onClick={handleCopyUrl}
+                  className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600"
+                  title="Copy CDN URL"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-slate-500 block mb-1">Accessibility Alt Text (EN)</label>
+              <textarea
+                rows={3}
+                value={altText}
+                onChange={(e) => setAltText(e.target.value)}
+                className="w-full p-2.5 rounded-xl border border-slate-200 text-xs text-slate-800"
+              />
+            </div>
+
+            <div className="pt-2 flex gap-2">
+              <button
+                type="button"
+                onClick={handleSaveTags}
+                className="flex-1 py-2 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] text-white font-bold text-xs shadow-xs"
+              >
+                Save Tags
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  showToast({
+                    type: 'error',
+                    title: 'Asset Deleted',
+                    message: 'Removed asset from Azure Blob container.',
+                  })
+                }
+                className="p-2 rounded-xl border border-slate-200 hover:bg-rose-50 text-slate-500 hover:text-rose-600"
+                title="Delete asset"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
