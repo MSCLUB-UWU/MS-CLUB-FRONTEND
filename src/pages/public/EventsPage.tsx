@@ -52,6 +52,7 @@ import {
 const pressSpring: Transition = { type: 'spring', stiffness: 400, damping: 17 };
 const cardSpring: Transition = { type: 'spring', stiffness: 260, damping: 20 };
 const tiltSpring = { stiffness: 260, damping: 20, mass: 0.6 };
+const archiveTiltSpring = { stiffness: 220, damping: 22, mass: 0.7 };
 
 const wordContainer: Variants = {
   hidden: {},
@@ -159,6 +160,176 @@ const InteractiveCard: React.FC<InteractiveCardProps> = ({
       className="h-full"
     >
       {cardInner}
+    </motion.div>
+  );
+};
+
+/* ---------- 3D Spatial Depth Archive Card (Past Events) ---------- */
+
+interface PastEventItem {
+  title: string;
+  date: string;
+  attendees: string;
+  description: string;
+  linkType: string;
+  slideLink: string;
+}
+
+interface Archive3DCardProps {
+  item: PastEventItem;
+  index: number;
+}
+
+const Archive3DCard: React.FC<Archive3DCardProps> = ({ item, index }) => {
+  const reduceMotion = useReducedMotion();
+  const { mx, my, nx, ny, onMove, onLeave } = useCursorGlow();
+
+  const sx = useSpring(nx, archiveTiltSpring);
+  const sy = useSpring(ny, archiveTiltSpring);
+
+  // Deep 3D tilt angles
+  const rotateX = useTransform(sy, [0, 1], reduceMotion ? [0, 0] : [11, -11]);
+  const rotateY = useTransform(sx, [0, 1], reduceMotion ? [0, 0] : [-11, 11]);
+
+  // Moving specular foil & rim light
+  const glareBg = useMotionTemplate`radial-gradient(300px circle at ${mx}px ${my}px, rgba(255,255,255,0.85), rgba(80,230,255,0.18) 38%, transparent 72%)`;
+  const rimGlow = useMotionTemplate`radial-gradient(280px circle at ${mx}px ${my}px, rgba(0,120,212,0.9), rgba(127,186,0,0.65) 45%, transparent 75%)`;
+
+  // Subtle fan-out angle before locking cleanly into flat readable position
+  const initialFanY = index === 0 ? -14 : index === 2 ? 14 : 0;
+
+  return (
+    <motion.div
+      initial={
+        reduceMotion
+          ? { opacity: 0 }
+          : {
+              opacity: 0,
+              y: 55,
+              rotateX: 30,
+              rotateY: initialFanY,
+              scale: 0.92,
+            }
+      }
+      whileInView={{
+        opacity: 1,
+        y: 0,
+        rotateX: 0,
+        rotateY: 0,
+        scale: 1,
+      }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{
+        type: 'spring',
+        stiffness: 175,
+        damping: 20,
+        mass: 0.85,
+        delay: index * 0.12,
+      }}
+      style={{ perspective: 1200 }}
+      className="h-full"
+    >
+      <motion.div
+        onMouseMove={onMove}
+        onMouseLeave={onLeave}
+        whileHover={reduceMotion ? undefined : { y: -10, scale: 1.02 }}
+        transition={{ type: 'spring', stiffness: 280, damping: 20 }}
+        style={{
+          rotateX,
+          rotateY,
+          transformStyle: 'preserve-3d',
+        }}
+        className="group relative h-full rounded-2xl p-[1.5px] bg-gradient-to-br from-slate-200 via-slate-200/80 to-blue-200/70 shadow-[0_14px_34px_-12px_rgba(11,20,38,0.10)] hover:shadow-[0_28px_55px_-14px_rgba(0,120,212,0.25)] transition-shadow duration-300 will-change-transform"
+      >
+        {/* Dynamic 3D Edge Rim Light */}
+        <motion.div
+          aria-hidden
+          style={{ background: rimGlow }}
+          className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+        />
+
+        {/* Card Base Surface */}
+        <div
+          style={{ transformStyle: 'preserve-3d' }}
+          className="relative h-full rounded-[14.5px] bg-white p-6 flex flex-col justify-between gap-5"
+        >
+          {/* Clipped Background Grid & Specular Foil Glare */}
+          <div className="pointer-events-none absolute inset-0 rounded-[14.5px] overflow-hidden">
+            {/* Subtle top accent bar */}
+            <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-[#7FBA00] via-[#0078D4] to-cyan-400 opacity-75 group-hover:opacity-100 transition-opacity" />
+
+            {/* Subtle architectural dot matrix */}
+            <div
+              className="absolute inset-0 opacity-[0.22] group-hover:opacity-[0.38] transition-opacity duration-300"
+              style={{
+                backgroundImage: 'radial-gradient(circle at 1px 1px, #94a3b8 1px, transparent 0)',
+                backgroundSize: '18px 18px',
+                maskImage: 'radial-gradient(circle at 85% 15%, black 10%, transparent 68%)',
+                WebkitMaskImage: 'radial-gradient(circle at 85% 15%, black 10%, transparent 68%)',
+              }}
+            />
+
+            {/* Specular Holographic Light Reflection */}
+            <motion.div
+              style={{ background: glareBg }}
+              className="absolute inset-0 opacity-0 group-hover:opacity-70 mix-blend-soft-light transition-opacity duration-300"
+            />
+          </div>
+
+          {/* 3D Layer 1: Floating Top Badges (Highest Z-Elevation) */}
+          <div style={{ transformStyle: 'preserve-3d' }}>
+            <div
+              style={{ transform: reduceMotion ? undefined : 'translateZ(36px)' }}
+              className="flex items-center justify-between gap-2 mb-3.5 transition-transform duration-300"
+            >
+              <span className="text-[10px] font-bold text-slate-600 bg-slate-100/95 border border-slate-200/90 px-2.5 py-1 rounded-full shadow-xs">
+                {item.date}
+              </span>
+              <span className="inline-flex items-center gap-1 text-emerald-700 font-bold bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 rounded-full text-[10px] shadow-xs">
+                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                {item.attendees}
+              </span>
+            </div>
+
+            {/* 3D Layer 2: Crisp Title & Description (Mid Z-Elevation) */}
+            <div
+              style={{ transform: reduceMotion ? undefined : 'translateZ(20px)' }}
+              className="transition-transform duration-300"
+            >
+              <h3 className="font-extrabold text-base text-[#0B1426] group-hover:text-[#0078D4] transition-colors leading-snug">
+                {item.title}
+              </h3>
+              <p className="text-xs text-slate-600 mt-2.5 leading-relaxed">
+                {item.description}
+              </p>
+            </div>
+          </div>
+
+          {/* 3D Layer 3: Floating Bottom Action Bar */}
+          <div
+            style={{ transform: reduceMotion ? undefined : 'translateZ(28px)' }}
+            className="pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold transition-transform duration-300"
+          >
+            <motion.span
+              whileHover={{ x: 2 }}
+              className="inline-flex items-center gap-1.5 text-[#0078D4] hover:text-[#106EBE] cursor-pointer"
+            >
+              <span className="p-1 rounded-md bg-blue-50 text-[#0078D4] group-hover:bg-[#0078D4] group-hover:text-white transition-colors">
+                <LinkIcon label={item.linkType} />
+              </span>
+              <span className="group-hover:underline">{item.linkType}</span>
+            </motion.span>
+
+            <motion.span
+              whileHover={{ x: -2 }}
+              className="inline-flex items-center gap-1.5 text-slate-500 hover:text-[#0B1426] cursor-pointer transition-colors"
+            >
+              <LinkIcon label={item.slideLink} />
+              <span>{item.slideLink}</span>
+            </motion.span>
+          </div>
+        </div>
+      </motion.div>
     </motion.div>
   );
 };
@@ -393,7 +564,7 @@ const UpcomingAlternatingTimeline: React.FC<UpcomingAlternatingTimelineProps> = 
                         <div className="text-[11px] text-[#0078D4] font-semibold flex items-center gap-1.5 mb-2">
                           <Calendar className="w-3.5 h-3.5 shrink-0" />
                           <span>
-                            {shortDate(evt.date)} • {getTimeLabel(evt)}
+                            {shortDate(evt.date)} · {getTimeLabel(evt)}
                           </span>
                         </div>
                         <h3 className="font-extrabold text-base text-[#0B1426] group-hover:text-[#0078D4] transition-colors leading-snug">
@@ -490,14 +661,13 @@ const UpcomingAlternatingTimeline: React.FC<UpcomingAlternatingTimelineProps> = 
                 }`}
               >
                 <div className="relative max-w-sm space-y-2.5 p-5 rounded-2xl bg-white/80 border border-slate-200/80 shadow-sm">
-                  {/* Subtle Watermark Number */}
                   <div
                     className={`flex items-center gap-2 ${
                       isEven ? 'justify-start' : 'justify-end'
                     }`}
                   >
                     <span className="text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0078D4] border border-blue-100">
-                      Session {String(index + 1).padStart(2, '0')} • {evt.category}
+                      Session {String(index + 1).padStart(2, '0')} · {evt.category}
                     </span>
                   </div>
 
@@ -506,7 +676,7 @@ const UpcomingAlternatingTimeline: React.FC<UpcomingAlternatingTimelineProps> = 
                   </div>
 
                   <div className="text-xs font-semibold text-slate-500">
-                    {evt.time} • {shortVenue(evt.venue)}
+                    {evt.time} · {shortVenue(evt.venue)}
                   </div>
 
                   {leadInstructor && (
@@ -1043,11 +1213,11 @@ export const EventsPage: React.FC = () => {
         </AnimatePresence>
       </section>
 
-      {/* 4. PAST EVENTS */}
-      <section className="py-12 bg-slate-100/70 border-y border-slate-200">
+      {/* 4. PAST EVENTS (3D Spatial Depth Cards) */}
+      <section className="py-14 bg-slate-100/70 border-y border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn direction="up">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
               <div className="space-y-1.5">
                 <SectionLabel text="Knowledge Archive" marker="green" />
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1426]">
@@ -1073,38 +1243,9 @@ export const EventsPage: React.FC = () => {
             </div>
           </FadeIn>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
             {PAST_EVENTS.map((item, index) => (
-              <InteractiveCard key={item.title} index={index} maxTilt={4}>
-                <div className="p-5 flex flex-col justify-between gap-4 h-full">
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full">
-                        {item.date}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 px-2.5 py-0.5 rounded-full text-[10px]">
-                        <CheckCircle2 className="w-3 h-3" />
-                        {item.attendees}
-                      </span>
-                    </div>
-                    <h3 className="font-bold text-base text-[#0B1426] group-hover:text-[#0078D4] transition-colors">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-slate-600 mt-2 leading-relaxed">{item.description}</p>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
-                    <span className="flex items-center gap-1.5 text-[#0078D4] hover:underline cursor-pointer">
-                      <LinkIcon label={item.linkType} />
-                      <span>{item.linkType}</span>
-                    </span>
-                    <span className="flex items-center gap-1.5 text-slate-500 hover:text-slate-800 cursor-pointer">
-                      <LinkIcon label={item.slideLink} />
-                      <span>{item.slideLink}</span>
-                    </span>
-                  </div>
-                </div>
-              </InteractiveCard>
+              <Archive3DCard key={item.title} item={item} index={index} />
             ))}
           </div>
         </div>
