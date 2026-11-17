@@ -603,7 +603,7 @@ export const HomePage: React.FC = () => {
           <FadeIn direction="up">
             <div className="text-center max-w-2xl mx-auto mb-14">
               <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                PILLARS OF EXCELLENCE
+                Thousands of excellence
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">
                 More Than a Tech Club.
@@ -619,25 +619,25 @@ export const HomePage: React.FC = () => {
             {[
               {
                 title: 'Technical Workshops',
-                desc: 'Hands-on code-alongs covering cloud architecture, modern web development, container orchestration, and foundational DevOps workflows.',
+                desc: 'Turn curiosity into capability. Dive into hands-on workshops exploring cloud computing, modern web technologies, DevOps, AI, and emerging tools while building skills that matter in the real world.',
                 icon: Code2,
                 color: 'bg-blue-50 text-[#0078D4]',
               },
               {
                 title: 'Hackathons & Competitions',
-                desc: 'Intense 24–48 hour rapid prototyping sprints solving real regional and national challenges with cloud backends and IoT sensors.',
+                desc: 'Think boldly. Build fearlessly. Compete passionately. Challenge yourself in exciting coding marathons and innovation competitions where creative ideas transform into real-world solutions.',
                 icon: Trophy,
                 color: 'bg-amber-50 text-amber-600',
               },
               {
                 title: 'Knowledge Sharing',
-                desc: 'Peer-to-peer lightning sessions, community research presentations, and tech blogs summarizing industry best practices.',
+                desc: 'Great ideas grow when shared. Connect with fellow tech enthusiasts, exchange insights, showcase your discoveries, and learn from a community that believes in growing together.',
                 icon: MessageSquare,
                 color: 'bg-cyan-50 text-cyan-600',
               },
               {
                 title: 'Mentorship & Careers',
-                desc: 'Direct 1-on-1 resume clinics, interview preparation, mock engineering rounds, and sessions with Microsoft MVPs and corporate alumni.',
+                desc: 'Your future deserves a strong foundation. Get guidance from experienced professionals, sharpen your interview skills, build an outstanding CV, and discover opportunities that take your career further.',
                 icon: GraduationCap,
                 color: 'bg-emerald-50 text-emerald-600',
               },
@@ -649,7 +649,7 @@ export const HomePage: React.FC = () => {
               },
               {
                 title: 'Community Projects',
-                desc: 'Building open source software solutions for Uva Wellassa University departments, local tea estate cooperatives, and community organizations.',
+                desc: 'Code with purpose. Create with impact. Collaborate on meaningful open-source projects and innovative digital solutions that address real challenges across our university and wider community.',
                 icon: Users,
                 color: 'bg-sky-50 text-sky-600',
               },
