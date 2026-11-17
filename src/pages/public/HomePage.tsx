@@ -154,11 +154,40 @@ export const HomePage: React.FC = () => {
 
               <Float duration={6} distance={8}>
                 <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-slate-200/90 bg-white transition-all duration-300 hover:shadow-3xl group">
-                  <img
-                    src="https://imgs.search.brave.com/8_kFfzMp4O3oZDPRQ-h9BOWpPBnS7DWzNdLzGFYiI-Q/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly90NC5m/dGNkbi5uZXQvanBn/LzE3LzEzLzEwLzQz/LzM2MF9GXzE3MTMx/MDQzNjdfcE1MUlBW/ZzEyQnZDS2xiNTJZ/OFM1T1pxbWNKT1lJ/NTYuanBn"
-                    alt="Microsoft Student Club UWU - Empowering Students to Build What's Next"
-                    className="w-full h-auto object-cover rounded-3xl transition-transform duration-300 group-hover:scale-[1.01]"
-                  />
+                  
+<div className="relative group overflow-hidden rounded-3xl shadow-xl">
+
+  <img
+    src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=1200&auto=format&fit=crop&q=85"
+    alt="Technology students working together"
+    className="w-full h-[480px] object-cover transition-transform duration-700 group-hover:scale-105"
+  />
+
+  {/* Bottom Gradient Overlay */}
+  <div className="absolute inset-0 bg-gradient-to-t
+    from-black/85 via-black/20 to-transparent" />
+
+  {/* Bottom Text */}
+  <div className="absolute bottom-0 left-0 p-8 md:p-10">
+
+    <span className="text-blue-300 text-sm font-bold uppercase tracking-[3px]">
+      MS CLUB UWU
+    </span>
+
+    <h2 className="text-white text-3xl md:text-4xl font-extrabold mt-3">
+      Building Tomorrow,
+      <br />
+      Together.
+    </h2>
+
+    <p className="text-white/80 text-sm md:text-base mt-3 max-w-md">
+      Connecting curious minds, empowering innovation,
+      and transforming ideas into technology.
+    </p>
+
+  </div>
+</div>
+
                 </div>
               </Float>
             </div>
@@ -344,7 +373,7 @@ export const HomePage: React.FC = () => {
                 <Float duration={7} distance={6}>
                   <div className="rounded-3xl overflow-hidden shadow-xl border border-slate-200/80 bg-white group">
                     <img
-                      src="/about-preview.png"
+                      src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=1200&auto=format&fit=crop&q=85"
                       alt="MS Club UWU Community - Founded 2019"
                       className="w-full h-auto object-cover rounded-3xl transition-transform duration-300 group-hover:scale-[1.01]"
                     />
@@ -372,13 +401,13 @@ export const HomePage: React.FC = () => {
                 {/* Bullet Points */}
                 <div className="space-y-3 pt-2">
                   <div className="flex items-start gap-3">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-1.0" />
                     <span className="text-xs sm:text-sm text-slate-700">
                       <strong className="text-slate-900">Inclusive to all disciplines:</strong> Computing, Engineering Technology, Science, and Management.
                     </span>
                   </div>
                   <div className="flex items-start gap-3">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.2" />
                     <span className="text-xs sm:text-sm text-slate-700">
                       <strong className="text-slate-900">Hands-on Labs:</strong> Direct access to Azure credits, GitHub Enterprise tools, and Copilot studios.
                     </span>
@@ -388,7 +417,7 @@ export const HomePage: React.FC = () => {
                 <div className="pt-2">
                   <Link
                     to="/about"
-                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#0078D4] hover:text-[#106EBE] transition-colors"
+                    className="inline-flex items-center gap-0.2 text-xs sm:text-sm font-bold text-[#0078D4] hover:text-[#106EBE] transition-colors"
                   >
                     <span>Learn More About Us</span>
                     <ArrowRight className="w-4 h-4" />
@@ -408,7 +437,7 @@ export const HomePage: React.FC = () => {
               <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
                 
               </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-0.2">
                 What's Happening Next?
               </h2>
             </div>
