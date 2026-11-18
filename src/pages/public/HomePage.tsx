@@ -714,9 +714,6 @@ export const HomePage: React.FC = () => {
           <FadeIn direction="up">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                  EDITORIAL DISPATCH
-                </span>
                 <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">
                   Ideas, Insights &amp; Innovation.
                 </h2>
@@ -728,7 +725,7 @@ export const HomePage: React.FC = () => {
                 to="/articles"
                 className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#0078D4] hover:text-[#106EBE] self-start sm:self-auto"
               >
-                <span>View All Articles</span>
+                <span className="hover:underline underline-offset-4 decoration-1.5">View All Articles</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -756,10 +753,6 @@ export const HomePage: React.FC = () => {
                         <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5">
                           <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-950/80 text-white backdrop-blur-xs">
                             {art.category}
-                          </span>
-                          <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-emerald-950/90 text-emerald-300 border border-emerald-800 backdrop-blur-xs flex items-center gap-1">
-                            <span>Medium</span>
-                            <ExternalLink className="w-2.5 h-2.5" />
                           </span>
                         </div>
                       </div>
@@ -796,7 +789,7 @@ export const HomePage: React.FC = () => {
                               rel="noopener noreferrer"
                               className="font-bold text-[#0078D4] hover:text-[#106EBE] inline-flex items-center gap-1"
                             >
-                              <span>Read on Medium</span>
+                              <span className="hover:underline underline-offset-4 decoration-1.5">Read on Medium</span>
                               <ExternalLink className="w-3 h-3" />
                             </a>
                           </div>
@@ -817,9 +810,6 @@ export const HomePage: React.FC = () => {
           <FadeIn direction="up">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                  CAMPUS LIFE IN ACTION
-                </span>
                 <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">
                   Moments That Make Us.
                 </h2>
@@ -831,7 +821,7 @@ export const HomePage: React.FC = () => {
                 to="/gallery"
                 className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#0078D4] hover:text-[#106EBE] self-start sm:self-auto"
               >
-                <span>View Our Gallery</span>
+                <span className="hover:underline underline-offset-4 decoration-1.5">View Our Gallery</span>
                 <Camera className="w-4 h-4" />
               </Link>
             </div>
