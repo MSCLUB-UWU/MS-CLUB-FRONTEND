@@ -534,7 +534,7 @@ export const HomePage: React.FC = () => {
                 />
                 <div className="absolute top-4 right-4 bg-slate-950/80 backdrop-blur-sm text-white text-[11px] font-semibold px-3 py-1 rounded-full border border-white/10 flex items-center gap-1.5 z-20">
                   <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-                  <span>Live Stream Available</span>
+                  <span>Open Live Streaming</span>
                 </div>
               </div>
             </div>
