@@ -562,7 +562,7 @@ export const HomePage: React.FC = () => {
                 to="/events"
                 className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#0078D4] hover:text-[#106EBE] self-start sm:self-auto"
               >
-                <span>View All Events</span>
+                <span className="hover:underline underline-offset-2 decoration-1.5">View All Events</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -613,7 +613,7 @@ export const HomePage: React.FC = () => {
                           to={`/events/${evt.slug}`}
                           className="font-bold text-[#0078D4] hover:text-[#106EBE] inline-flex items-center gap-1"
                         >
-                          <span>View Details</span>
+                          <span className="hover:underline underline-offset-4 decoration-1.5">View Details</span>
                           <ChevronRight className="w-3.5 h-3.5" />
                         </Link>
                       </div>
