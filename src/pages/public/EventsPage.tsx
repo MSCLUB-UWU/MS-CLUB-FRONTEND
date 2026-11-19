@@ -151,7 +151,7 @@ export const EventsPage: React.FC = () => {
       {/* 2. NEXT FLAGSHIP MASTERCLASS */}
       <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScaleIn delay={0.1}>
-          <div className="bg-[#0B1426] rounded-3xl border border-slate-800 text-white overflow-hidden shadow-2xl p-6 sm:p-10">
+          <div className="bg-gray-800 rounded-3xl border border-slate-800 text-white overflow-hidden shadow-2xl p-6 sm:p-10">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               {/* Left Content */}
               <div className="lg:col-span-7 space-y-5">
