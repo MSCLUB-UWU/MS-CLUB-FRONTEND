@@ -438,7 +438,7 @@ export const HomePage: React.FC = () => {
                 
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-0.2">
-                What's Happening Next?
+                What's Happening Next??...
               </h2>
             </div>
           </FadeIn>
