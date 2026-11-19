@@ -79,20 +79,13 @@ export const EventsPage: React.FC = () => {
       {/* 1. HERO HEADER */}
       <section className="pt-12 sm:pt-16 pb-12 border-b border-slate-200 bg-gradient-to-b from-blue-50/50 via-white to-[#FAFAFC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-          <FadeIn direction="down">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-[#0078D4] text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-[#0078D4]" />
-              <span>DISCOVER &amp; LEARN</span>
-            </div>
-          </FadeIn>
-
           <FadeIn direction="up" delay={0.1}>
             <h1 className="max-w-5xl mx-auto text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
               Level Up Your Skills With{' '}
               <span className="text-[#0078D4]">
-                Hands-On
+                Hands|On
               </span>{' '}
-              Tech Experiences
+              Tech Experiences..
             </h1>
           </FadeIn>
 
@@ -162,15 +155,6 @@ export const EventsPage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               {/* Left Content */}
               <div className="lg:col-span-7 space-y-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-mono font-bold px-3 py-1 rounded-full bg-blue-500/20 text-cyan-400 border border-cyan-500/30">
-                    NEXT FLAGSHIP MASTERCLASS
-                  </span>
-                  <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                    In-Demand • Free Registration
-                  </span>
-                </div>
-
                 <h2 className="text-2xl sm:text-4xl font-extrabold text-white leading-tight">
                   {flagshipEvent.title}
                 </h2>
@@ -238,10 +222,6 @@ export const EventsPage: React.FC = () => {
                   size="lg"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent flex items-end p-4 z-20 pointer-events-none">
-                  <div className="flex items-center gap-2 text-xs text-emerald-400 font-medium">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Hands-on Sandbox Provisioned • Azure Pass Included</span>
-                  </div>
                 </div>
               </div>
             </div>
@@ -254,9 +234,6 @@ export const EventsPage: React.FC = () => {
         <FadeIn direction="up">
           <div className="flex items-center justify-between mb-8">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                CALENDAR &amp; SESSIONS
-              </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">
                 Upcoming Scheduled Events
               </h2>

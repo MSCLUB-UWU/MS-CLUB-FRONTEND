@@ -534,7 +534,7 @@ export const HomePage: React.FC = () => {
                 />
                 <div className="absolute top-4 right-4 bg-slate-950/80 backdrop-blur-sm text-white text-[11px] font-semibold px-3 py-1 rounded-full border border-white/10 flex items-center gap-1.5 z-20">
                   <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-                  <span>Open Live Streaming</span>
+                  <span>Live Streaming</span>
                 </div>
               </div>
             </div>
@@ -549,10 +549,10 @@ export const HomePage: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                  UPCOMING SCHEDULE
+                  --UPCOMING SCHEDULE--
                 </span>
                 <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">
-                  Experiences Worth Showing Up For.
+                  Experiences Worth Showing Up For...
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-1">
                   From technical bootcamps to career panels, discover upcoming gatherings designed to expand your network and craft.
