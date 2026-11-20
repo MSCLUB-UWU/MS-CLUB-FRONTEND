@@ -208,7 +208,7 @@ export const HackathonRegisterPage: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                    LIVE PORTAL • ZERO ACCOUNT REQUIRED
+                    LIVE PORTAL-- ZERO ACCOUNT REQUIRED --
                   </span>
                   <span className="text-[10px] text-cyan-400 font-mono">
                     {currentHackathon.edition}
