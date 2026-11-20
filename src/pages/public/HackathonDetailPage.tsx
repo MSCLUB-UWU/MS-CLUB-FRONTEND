@@ -121,7 +121,7 @@ export const HackathonDetailPage: React.FC = () => {
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/20 text-cyan-300 text-xs font-mono font-bold border border-blue-500/40">
             <Trophy className="w-3.5 h-3.5" />
-            <span>HALL OF FAME • COMPLETED</span>
+            <span>HALL OF FAME - COMPLETED</span>
           </span>
         );
       default:
