@@ -87,7 +87,7 @@ export const HomePage: React.FC = () => {
               {/* Subtitle */}
               <FadeIn direction="up" delay={0.2}>
                 <p className="text-sm sm:text-base text-slate-600 max-w-xl leading-relaxed">
-                  Discover, learn, innovate, and grow with the Microsoft Student Club of Uva Wellassa University. Explore technology, connect with passionate minds, and turn your ideas into reality.
+                  Discover and innovate with the Microsoft Student Club of Uva Wellassa University. Explore technology, connect with passionate minds, and turn your ideas into reality.
                 </p>
               </FadeIn>
 
