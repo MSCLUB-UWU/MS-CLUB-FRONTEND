@@ -162,7 +162,7 @@ export const EventsPage: React.FC = () => {
                 <div className="space-y-2 text-xs sm:text-sm text-slate-300">
                   <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-cyan-400 shrink-0" />
-                    <span>Saturday, Nov 15, 2026 • 9:00 AM – 1:00 PM (+05:30 SLST)</span>
+                    <span>Saturday, Nov 15, 2026 • 9:00 AM to 1:00 PM (+05:30 SLST)</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-cyan-400 shrink-0" />
