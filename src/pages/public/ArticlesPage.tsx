@@ -104,7 +104,7 @@ export const ArticlesPage: React.FC = () => {
                   <span className="text-[#0078D4]">Student Innovation</span>
                 </h1>
                 <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                  Deep technical articles, architecture teardowns, and engineering guides authored by UWU students, Microsoft Learn Student Ambassadors, and faculty advisors. Published on Medium and Microsoft developer platforms.
+                  Deep technical articles,architecture teardowns, and engineering guides authored by UWU students, Microsoft Learn Student Ambassadors, and faculty advisors. Published on Medium and Microsoft developer platforms.
                 </p>
               </div>
 
