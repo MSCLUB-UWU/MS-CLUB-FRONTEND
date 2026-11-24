@@ -2,8 +2,8 @@
   {
     "id": "art-01",
     "slug": "building-production-rag-pipelines-azure-ai-search",
-    "title": "Building Production RAG Pipelines with Azure AI Search and Semantic Kernel",
-    "excerpt": "Examine production-grade chunking strategies, hierarchical hybrid search vector indexes, and deterministic reranking workflows. Learn how our campus project scaled retrieval augmentation across 250,000 engineering research PDFs with sub-second latencies.",
+    "title": "Why Does Your Voice Assistant Sometimes Misunderstand You? A QA Engineer’s Perspective",
+    "excerpt": "Have you ever asked your voice assistant a simple question, only to receive a completely unexpected answer?ou say, “Set an alarm for 6 AM,” but your phone understands something different.You ask Google Assistant to play your favourite song, but it searches for another song with a similar name.Sometimes, you repeat the same command several times, hoping the assistant will finally understand you.",
     "content": "\n## Enterprise RAG Architecture Overview\n\nRetrieval-Augmented Generation (RAG) is transforming how modern university systems and enterprise platforms query unstructured corpora. Within the Azure cloud ecosystem, combining **Azure AI Search** (formerly Cognitive Search) with **Semantic Kernel** gives engineers high-performance hybrid vector retrieval with strict role-based access control.\n\n### 1. Document Ingestion & Smart Chunking\n\nNaïve fixed-character chunking frequently severs semantic context. For academic and technical PDFs, we implement semantic document splitting based on markdown headers and sentence boundaries:\n\n```python\nfrom semantic_kernel.text import text_chunker\n\n# Chunk by markdown headers then tokens\nchunks = text_chunker.split_markdown_paragraph(\n    text=document_text,\n    max_tokens=512,\n    overlap_tokens=64\n)\n```\n\n### 2. Hybrid Retrieval with Reciprocal Rank Fusion (RRF)\n\nAzure AI Search performs full-text BM25 search alongside cosine vector similarity over `text-embedding-3-large` vectors. The Reciprocal Rank Fusion algorithm dynamically merges these rankings:\n\n$$RRF(d) = \\sum_{m \\in M} \\frac{1}{k + r_m(d)}$$\n\nwhere $k = 60$ ensures stable normalization across divergent score distributions.\n\n### 3. Orchestration with Semantic Kernel\n\nWith Semantic Kernel in C# or Python, we define deterministic filters and prompt templates that enforce source grounding and eliminate hallucinations:\n\n```csharp\nvar kernel = Kernel.CreateBuilder()\n    .AddAzureOpenAIChatCompletion(\"gpt-4o\", endpoint, apiKey)\n    .Build();\n\nvar searchPlugin = new AzureAISearchPlugin(searchClient);\nkernel.Plugins.AddFromObject(searchPlugin);\n```\n\n### Key Benchmarks\n- Vector Ingestion Throughput: **4.2k docs/sec**\n- Average P95 Query Latency: **340 ms**\n- Hallucination Rate: **< 0.4%** across 10,000 test probes.\n    ",
     "category": "AI & Cloud",
     "readTime": "8 min read",
@@ -12,7 +12,7 @@
     "author": {
       "name": "Kasun Perera",
       "role": "Cloud Solution Architect & MLSA Gold",
-      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"
+      "avatar": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ_jFRITusVkpRgpVlZSs2ClfExuhIwbKdWlU18NlCwPw&s=10"
     },
     "coverImage": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=80",
     "tags": [

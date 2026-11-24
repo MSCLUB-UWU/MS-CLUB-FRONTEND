@@ -467,7 +467,7 @@ export const ArticlesPage: React.FC = () => {
       </section>
 
       {/* 4. NEWSLETTER / DISPATCH SUBSCRIBE */}
-      <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScaleIn delay={0.1}>
           <div className="bg-[#061324] text-white rounded-3xl p-8 sm:p-12 border border-slate-800 shadow-2xl">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -529,7 +529,7 @@ export const ArticlesPage: React.FC = () => {
             </div>
           </div>
         </ScaleIn>
-      </section>
+      </section> */}
     </div>
   );
 };
