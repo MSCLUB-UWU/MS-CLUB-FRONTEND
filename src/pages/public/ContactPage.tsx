@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import {
   Mail,
   MapPin,
@@ -32,6 +32,12 @@ export const ContactPage: React.FC = () => {
   const { showToast } = useNotification();
   const [selectedCategory, setSelectedCategory] = useState('General Inquiry');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const { scrollYProgress } = useScroll();
+  const scrollProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    restDelta: 0.001,
+  });
 
   const [contactForm, setContactForm] = useState({
     name: '',
@@ -97,6 +103,12 @@ export const ContactPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#FAFAFC]">
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: scrollProgress }}
+        className="fixed left-0 right-0 top-0 z-50 h-1 origin-left bg-gradient-to-r from-[#0078D4] via-cyan-400 to-[#7FBA00]"
+      />
+
       {/* 1. HERO HEADER */}
       <section className="relative overflow-hidden bg-[#061324] text-white py-16 sm:py-20">
         <div className="absolute -right-20 -top-32 h-96 w-96 rounded-full bg-[#0078D4]/20 blur-3xl pointer-events-none" />

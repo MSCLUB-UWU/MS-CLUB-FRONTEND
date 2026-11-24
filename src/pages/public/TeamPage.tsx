@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Users,
   Award,
@@ -12,7 +12,7 @@ import {
   Download,
   CheckCircle2,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { TEAM_MEMBERS } from '../../data/teamData';
 import { useNotification } from '../../context/NotificationContext';
 import { AvatarBadge } from '../../components/common/TechVisual';
@@ -25,9 +25,68 @@ import {
   ScaleIn,
 } from '../../components/common/MotionWrapper';
 
+const ScrollRevealCard: React.FC<{
+  children: React.ReactNode;
+  index: number;
+  columns: number;
+  reduceMotion: boolean;
+}> = ({ children, index, columns, reduceMotion }) => {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const column = index % columns;
+  const startX = column === 0 ? -24 : column === columns - 1 ? 24 : 0;
+  const startRotateY = column === 0 ? -12 : column === columns - 1 ? 12 : 0;
+  const { scrollYProgress } = useScroll({
+    target: cardRef,
+    offset: ['start 96%', 'start 42%'],
+  });
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 170,
+    damping: 24,
+    mass: 0.65,
+  });
+
+  const y = useTransform(smoothProgress, [0, 1], reduceMotion ? [0, 0] : [54, 0]);
+  const x = useTransform(smoothProgress, [0, 1], reduceMotion ? [0, 0] : [startX, 0]);
+  const scale = useTransform(smoothProgress, [0, 1], reduceMotion ? [1, 1] : [0.92, 1]);
+  const rotateX = useTransform(smoothProgress, [0, 1], reduceMotion ? [0, 0] : [18, 0]);
+  const rotateY = useTransform(smoothProgress, [0, 1], reduceMotion ? [0, 0] : [startRotateY, 0]);
+  const opacity = useTransform(
+    smoothProgress,
+    [0, 0.35, 1],
+    reduceMotion ? [1, 1, 1] : [0.15, 0.85, 1],
+  );
+  const borderRadius = useTransform(smoothProgress, [0, 1], reduceMotion ? [24, 24] : [54, 24]);
+
+  return (
+    <motion.div
+      ref={cardRef}
+      style={{
+        y,
+        x,
+        scale,
+        rotateX,
+        rotateY,
+        opacity,
+        borderRadius,
+        transformPerspective: 1200,
+      }}
+      className="h-full will-change-transform"
+    >
+      {children}
+    </motion.div>
+  );
+};
+
 export const TeamPage: React.FC = () => {
   const { showToast } = useNotification();
   const [selectedFilter, setSelectedFilter] = useState('All Members');
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const scrollProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    restDelta: 0.001,
+  });
 
   const filters = [
     'All Members',
@@ -84,8 +143,26 @@ export const TeamPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#FAFAFC] overflow-x-hidden">
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: scrollProgress }}
+        className="fixed left-0 right-0 top-0 z-50 h-1 origin-left bg-gradient-to-r from-[#0078D4] via-cyan-400 to-[#7FBA00]"
+      />
+
       {/* 1. HERO HEADER */}
-      <section className="pt-12 sm:pt-16 pb-12 border-b border-slate-200 bg-gradient-to-b from-blue-50/40 via-white to-[#FAFAFC]">
+      <section className="relative isolate overflow-hidden border-b border-slate-200 bg-gradient-to-br from-blue-50/60 via-white to-[#FAFAFC] py-12 sm:py-16">
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-32 -top-32 -z-10 h-96 w-96 rounded-full bg-sky-200/40 blur-3xl"
+          animate={reduceMotion ? undefined : { x: [0, 24, 0], y: [0, -16, 0], scale: [1, 1.1, 1] }}
+          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-40 left-1/4 -z-10 h-80 w-80 rounded-full bg-purple-100/50 blur-3xl"
+          animate={reduceMotion ? undefined : { x: [0, -18, 0], y: [0, 14, 0] }}
+          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <FadeIn direction="up">
             <div className="max-w-4xl space-y-3">
@@ -105,55 +182,56 @@ export const TeamPage: React.FC = () => {
 
           {/* 4 Stat Cards */}
           <FadeIn direction="up" delay={0.15}>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-blue-50 text-[#0078D4] flex items-center justify-center shrink-0">
-                  <Users className="w-6 h-6" />
-                </div>
-                <div>
-                  <div className="text-2xl font-extrabold text-slate-900 font-mono">
-                    <AnimatedCounter target={24} suffix="+" />
-                  </div>
-                  <div className="text-xs text-slate-500 font-medium">Active Officers &amp; Leads</div>
-                </div>
-              </div>
-
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                  <Award className="w-6 h-6" />
-                </div>
-                <div>
-                  <div className="text-2xl font-extrabold text-slate-900 font-mono">
-                    <AnimatedCounter target={8} />
-                  </div>
-                  <div className="text-xs text-slate-500 font-medium">Gold, Beta &amp; Alpha MLSAs</div>
-                </div>
-              </div>
-
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                  <GraduationCap className="w-6 h-6" />
-                </div>
-                <div>
-                  <div className="text-2xl font-extrabold text-slate-900 font-mono">
-                    <AnimatedCounter target={3} />
-                  </div>
-                  <div className="text-xs text-slate-500 font-medium">Professors &amp; MVPs</div>
-                </div>
-              </div>
-
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                  <Sparkles className="w-6 h-6" />
-                </div>
-                <div>
-                  <div className="text-2xl font-extrabold text-slate-900 font-mono">
-                    <AnimatedCounter target={1800} suffix="+" />
-                  </div>
-                  <div className="text-xs text-slate-500 font-medium">Undergrads Upskilled</div>
-                </div>
-              </div>
-            </div>
+            <StaggerContainer className="grid grid-cols-2 gap-4 pt-4 lg:grid-cols-4" staggerDelay={0.08}>
+              {[
+                {
+                  icon: Users,
+                  target: 24,
+                  suffix: '+',
+                  label: 'Active Officers & Leads',
+                  color: 'bg-blue-50 text-[#0078D4]',
+                },
+                {
+                  icon: Award,
+                  target: 8,
+                  label: 'Gold, Beta & Alpha MLSAs',
+                  color: 'bg-emerald-50 text-emerald-600',
+                },
+                {
+                  icon: GraduationCap,
+                  target: 3,
+                  label: 'Professors & MVPs',
+                  color: 'bg-amber-50 text-amber-600',
+                },
+                {
+                  icon: Sparkles,
+                  target: 1800,
+                  suffix: '+',
+                  label: 'Undergrads Upskilled',
+                  color: 'bg-purple-50 text-purple-600',
+                },
+              ].map(({ icon: Icon, target, suffix, label, color }) => (
+                <StaggerItem key={label}>
+                  <HoverCard lift={5} className="h-full">
+                    <div className="flex h-full items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition-shadow hover:shadow-lg sm:p-5">
+                      <motion.div
+                        whileHover={reduceMotion ? undefined : { rotate: 8, scale: 1.08 }}
+                        transition={{ type: 'spring', stiffness: 320, damping: 18 }}
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${color}`}
+                      >
+                        <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
+                      </motion.div>
+                      <div className="min-w-0">
+                        <div className="font-mono text-2xl font-extrabold text-slate-900">
+                          <AnimatedCounter target={target} suffix={suffix} />
+                        </div>
+                        <div className="text-xs font-medium text-slate-500">{label}</div>
+                      </div>
+                    </div>
+                  </HoverCard>
+                </StaggerItem>
+              ))}
+            </StaggerContainer>
           </FadeIn>
 
           {/* Filter Pills with Animated Pill */}
@@ -206,10 +284,10 @@ export const TeamPage: React.FC = () => {
             </div>
           </FadeIn>
 
-          <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {executiveTeam.map((member) => (
-              <StaggerItem key={member.id}>
-                <HoverCard lift={6} className="h-full">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {executiveTeam.map((member, index) => (
+              <ScrollRevealCard key={member.id} index={index} columns={4} reduceMotion={!!reduceMotion}>
+                <HoverCard lift={8} scale={1.015} className="h-full">
                   <div className="bg-white rounded-3xl border border-slate-200 hover:border-blue-300 shadow-xs hover:shadow-card-hover transition-all flex flex-col justify-between overflow-hidden group h-full">
                     <div className="relative h-56 bg-slate-100 overflow-hidden">
                       {member.avatar ? (
@@ -272,9 +350,9 @@ export const TeamPage: React.FC = () => {
                     </div>
                   </div>
                 </HoverCard>
-              </StaggerItem>
+              </ScrollRevealCard>
             ))}
-          </StaggerContainer>
+          </div>
         </section>
       )}
 
@@ -297,10 +375,10 @@ export const TeamPage: React.FC = () => {
             </div>
           </FadeIn>
 
-          <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {advisoryCouncil.map((adv) => (
-              <StaggerItem key={adv.id}>
-                <HoverCard lift={5} className="h-full">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {advisoryCouncil.map((adv, index) => (
+              <ScrollRevealCard key={adv.id} index={index} columns={3} reduceMotion={!!reduceMotion}>
+                <HoverCard lift={7} scale={1.015} className="h-full">
                   <div className="bg-white rounded-3xl border border-slate-200 shadow-xs hover:border-blue-300 p-6 flex flex-col justify-between space-y-4 h-full">
                     <div className="space-y-4">
                       <div className="relative h-44 rounded-2xl overflow-hidden bg-gradient-to-br from-[#061324] via-[#0B254A] to-[#061324] p-5 flex flex-col items-center justify-center text-center">
@@ -342,9 +420,9 @@ export const TeamPage: React.FC = () => {
                     </div>
                   </div>
                 </HoverCard>
-              </StaggerItem>
+              </ScrollRevealCard>
             ))}
-          </StaggerContainer>
+          </div>
         </section>
       )}
 

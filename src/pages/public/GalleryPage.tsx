@@ -6,7 +6,7 @@ import {
   Upload,
   CheckCircle2,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useScroll, useSpring } from 'framer-motion';
 import { GALLERY_DATA } from '../../data/galleryData';
 import { LightboxModal } from '../../components/gallery/LightboxModal';
 import { GalleryItem } from '../../types';
@@ -21,6 +21,12 @@ import {
 export const GalleryPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeLightboxItem, setActiveLightboxItem] = useState<GalleryItem | null>(null);
+  const { scrollYProgress } = useScroll();
+  const scrollProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    restDelta: 0.001,
+  });
 
   const categories = [
     { label: 'All moments', count: GALLERY_DATA.length, key: 'All' },
@@ -48,6 +54,12 @@ export const GalleryPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#FAFAFC] overflow-x-hidden">
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: scrollProgress }}
+        className="fixed left-0 right-0 top-0 z-50 h-1 origin-left bg-gradient-to-r from-[#0078D4] via-cyan-400 to-[#7FBA00]"
+      />
+
       {/* 1. HERO HEADER */}
       <section className="relative isolate overflow-hidden border-b border-slate-200 bg-gradient-to-br from-sky-50 via-white to-[#FAFAFC] py-12 sm:py-16">
         <motion.div

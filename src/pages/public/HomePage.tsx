@@ -27,7 +27,7 @@ import {
   Terminal,
   BrainCircuit,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useScroll, useSpring } from 'framer-motion';
 import { CountdownTimer } from '../../components/common/CountdownTimer';
 import { EVENTS_DATA } from '../../data/eventsData';
 import { ARTICLES_DATA } from '../../data/articlesData';
@@ -57,6 +57,12 @@ export const HomePage: React.FC = () => {
   const [galleryRotation, setGalleryRotation] = useState(0);
   const galleryTrackRef = useRef<HTMLDivElement>(null);
   const wheelDeltaRef = useRef(0);
+  const { scrollYProgress } = useScroll();
+  const scrollProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    restDelta: 0.001,
+  });
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -105,6 +111,12 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#FAFAFC] overflow-x-hidden">
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: scrollProgress }}
+        className="fixed left-0 right-0 top-0 z-50 h-1 origin-left bg-gradient-to-r from-[#0078D4] via-cyan-400 to-[#7FBA00]"
+      />
+
       {/* 1. HERO SECTION */}
       <section className="relative isolate overflow-hidden border-b border-slate-200/80 bg-gradient-to-br from-[#f3f8ff] via-white to-[#f8fbff] py-14 sm:py-20 lg:py-24">
         <motion.div
