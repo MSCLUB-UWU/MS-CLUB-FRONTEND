@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { GALLERY_DATA } from '../../data/galleryData';
+import { readLocalData } from '../../data/localData';
 import { LightboxModal } from '../../components/gallery/LightboxModal';
 import { GalleryItem } from '../../types';
 import {
@@ -19,6 +20,7 @@ import {
 } from '../../components/common/MotionWrapper';
 
 export const GalleryPage: React.FC = () => {
+  const [galleryItems] = useState(() => readLocalData('msclub-gallery', GALLERY_DATA));
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeLightboxItem, setActiveLightboxItem] = useState<GalleryItem | null>(null);
   const { scrollYProgress } = useScroll();
@@ -29,10 +31,10 @@ export const GalleryPage: React.FC = () => {
   });
 
   const categories = [
-    { label: 'All moments', count: GALLERY_DATA.length, key: 'All' },
-    ...Array.from(new Set(GALLERY_DATA.map((item) => item.category))).map((category) => ({
+    { label: 'All moments', count: galleryItems.length, key: 'All' },
+    ...Array.from(new Set(galleryItems.map((item) => item.category))).map((category) => ({
       label: category,
-      count: GALLERY_DATA.filter((item) => item.category === category).length,
+      count: galleryItems.filter((item) => item.category === category).length,
       key: category,
     })),
   ];
@@ -47,7 +49,7 @@ export const GalleryPage: React.FC = () => {
     'h-72 sm:h-[24rem]',
   ];
 
-  const filteredItems = GALLERY_DATA.filter((item) => {
+  const filteredItems = galleryItems.filter((item) => {
     if (selectedCategory === 'All') return true;
     return item.category === selectedCategory;
   });
@@ -92,7 +94,7 @@ export const GalleryPage: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-xl font-extrabold leading-none text-slate-900">
-                    <AnimatedCounter target={GALLERY_DATA.length} />
+                    <AnimatedCounter target={galleryItems.length} />
                   </div>
                   <div className="mt-1 text-xs text-slate-500">
                     moments to explore

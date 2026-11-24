@@ -19,19 +19,22 @@ import {
   Upload,
 } from 'lucide-react';
 import { ARTICLES_DATA } from '../../data/articlesData';
+import { readLocalData, writeLocalData } from '../../data/localData';
 import { useNotification } from '../../context/NotificationContext';
 import { TechBanner } from '../../components/common/TechVisual';
 
 export const AdminArticlesPage: React.FC = () => {
   const { showToast } = useNotification();
-  const [articles, setArticles] = useState(ARTICLES_DATA);
-  const [selectedArticle, setSelectedArticle] = useState(ARTICLES_DATA[0]);
+  const [articles, setArticles] = useState(() => readLocalData('msclub-articles', ARTICLES_DATA));
+  const [selectedArticle, setSelectedArticle] = useState(articles[0]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isNewArticle, setIsNewArticle] = useState(false);
 
   const [editorState, setEditorState] = useState({
     title: selectedArticle.title,
     slug: selectedArticle.slug,
     category: selectedArticle.category,
+    excerpt: selectedArticle.excerpt,
     readTime: selectedArticle.readTime,
     content: selectedArticle.content,
     coverImage: selectedArticle.coverImage || '',
@@ -41,10 +44,12 @@ export const AdminArticlesPage: React.FC = () => {
 
   const handleSelectArticle = (art: (typeof articles)[0]) => {
     setSelectedArticle(art);
+    setIsNewArticle(false);
     setEditorState({
       title: art.title,
       slug: art.slug,
       category: art.category,
+      excerpt: art.excerpt,
       readTime: art.readTime,
       content: art.content,
       coverImage: art.coverImage || '',
@@ -54,25 +59,66 @@ export const AdminArticlesPage: React.FC = () => {
   };
 
   const handlePublishUpdate = () => {
-    setArticles((prev) =>
-      prev.map((a) =>
-        a.id === selectedArticle.id
-          ? {
-              ...a,
-              title: editorState.title,
-              category: editorState.category,
-              coverImage: editorState.coverImage,
-              content: editorState.content,
-              externalUrl: editorState.externalUrl,
-              platform: editorState.platform as any,
-            }
-          : a
-      )
-    );
+    if (!editorState.title.trim()) {
+      showToast({ type: 'error', title: 'Title required', message: 'Enter a title before saving the article.' });
+      return;
+    }
+
+    const updatedArticle = {
+      ...selectedArticle,
+      title: editorState.title.trim(),
+      slug: editorState.slug.trim() || editorState.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+      category: editorState.category,
+      excerpt: editorState.excerpt.trim() || editorState.content.replace(/[#*_`]/g, '').trim().slice(0, 220),
+      readTime: editorState.readTime,
+      coverImage: editorState.coverImage,
+      content: editorState.content,
+      externalUrl: editorState.externalUrl,
+      platform: editorState.platform as typeof selectedArticle.platform,
+    };
+    const updatedArticles = isNewArticle
+      ? [updatedArticle, ...articles]
+      : articles.map((article) => article.id === selectedArticle.id ? updatedArticle : article);
+    writeLocalData('msclub-articles', updatedArticles);
+    setArticles(updatedArticles);
+    setSelectedArticle(updatedArticle);
+    setIsNewArticle(false);
     showToast({
       type: 'success',
-      title: 'Article Updated',
-      message: `Changes and external publication URL saved to production.`,
+      title: isNewArticle ? 'Article Added' : 'Article Updated',
+      message: 'Article saved in this browser. You can connect this data to a backend later.',
+    });
+  };
+
+  const handleCreateArticle = () => {
+    const draft = {
+      id: `article-${Date.now()}`,
+      slug: '',
+      title: '',
+      excerpt: '',
+      content: '',
+      category: 'AI & Cloud' as const,
+      readTime: '5 min read',
+      publishedAt: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit' }),
+      author: { name: 'MS Club UWU', role: 'Editorial Team', avatar: '' },
+      coverImage: '',
+      tags: [],
+      viewsCount: 0,
+      sharesCount: 0,
+      platform: 'External' as const,
+    };
+    setSelectedArticle(draft);
+    setIsNewArticle(true);
+    setEditorState({
+      title: '',
+      slug: '',
+      category: draft.category,
+      excerpt: '',
+      readTime: draft.readTime,
+      content: '',
+      coverImage: '',
+      externalUrl: '',
+      platform: draft.platform,
     });
   };
 
@@ -111,13 +157,7 @@ export const AdminArticlesPage: React.FC = () => {
             <span>Sync Medium / Dev.to RSS</span>
           </button>
           <button
-            onClick={() =>
-              showToast({
-                type: 'info',
-                title: 'New Draft Initialized',
-                message: 'Clean markdown template ready in Authoring Studio.',
-              })
-            }
+            onClick={handleCreateArticle}
             className="px-4 py-2 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white text-xs font-bold shadow-xs flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
@@ -242,7 +282,7 @@ export const AdminArticlesPage: React.FC = () => {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              setSelectedArticle(art);
+                              handleSelectArticle(art);
                             }}
                             title="Edit article"
                             className="p-1 rounded text-slate-400 hover:text-[#0078D4]"
@@ -318,6 +358,7 @@ export const AdminArticlesPage: React.FC = () => {
                   <option>Competitions</option>
                   <option>Cloud Computing</option>
                   <option>Open Source</option>
+                  <option>Career Development</option>
                 </select>
               </div>
             </div>
@@ -381,6 +422,16 @@ export const AdminArticlesPage: React.FC = () => {
             </div>
 
             {/* Markdown Body */}
+            <div>
+              <label className="text-slate-500 block mb-1">Article Summary</label>
+              <textarea
+                rows={3}
+                value={editorState.excerpt}
+                onChange={(e) => setEditorState({ ...editorState, excerpt: e.target.value })}
+                className="w-full p-3 rounded-xl border border-slate-200 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+              />
+            </div>
+
             <div>
               <label className="text-slate-500 block mb-1">Article Body (Markdown)</label>
               <textarea

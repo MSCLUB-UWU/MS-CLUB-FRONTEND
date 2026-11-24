@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { ARTICLES_DATA } from '../../data/articlesData';
+import { readLocalData } from '../../data/localData';
 import { useNotification } from '../../context/NotificationContext';
 import { AvatarBadge } from '../../components/common/TechVisual';
 import {
@@ -23,6 +24,7 @@ import {
 
 export const ArticlesPage: React.FC = () => {
   const { showToast } = useNotification();
+  const [articles] = useState(() => readLocalData('msclub-articles', ARTICLES_DATA));
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('All Topics');
   const [emailSub, setEmailSub] = useState('');
@@ -42,10 +44,10 @@ export const ArticlesPage: React.FC = () => {
     'Student Spotlights',
   ];
 
-  const featuredArticle = ARTICLES_DATA[0];
+  const featuredArticle = articles[0];
   const hasActiveFilters = searchTerm.trim().length > 0 || selectedTopic !== 'All Topics';
 
-  const filteredArticles = (hasActiveFilters ? ARTICLES_DATA : ARTICLES_DATA.slice(1)).filter((art) => {
+  const filteredArticles = (hasActiveFilters ? articles : articles.slice(1)).filter((art) => {
     const query = searchTerm.trim().toLowerCase();
     const searchableText = [
       art.title,

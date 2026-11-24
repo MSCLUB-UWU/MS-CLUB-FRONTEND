@@ -32,6 +32,7 @@ import { CountdownTimer } from '../../components/common/CountdownTimer';
 import { EVENTS_DATA } from '../../data/eventsData';
 import { ARTICLES_DATA } from '../../data/articlesData';
 import { GALLERY_DATA } from '../../data/galleryData';
+import { readLocalData } from '../../data/localData';
 import { FEATURED_HACKATHON } from '../../data/hackathonsData';
 import { EventRegistrationModal } from '../../components/forms/EventRegistrationModal';
 import { LightboxModal } from '../../components/gallery/LightboxModal';
@@ -52,6 +53,8 @@ const getEventStartDate = (date: string): number => {
 };
 
 export const HomePage: React.FC = () => {
+  const [articles] = useState(() => readLocalData('msclub-articles', ARTICLES_DATA));
+  const [galleryItems] = useState(() => readLocalData('msclub-gallery', GALLERY_DATA));
   const [selectedEventForReg, setSelectedEventForReg] = useState<any | null>(null);
   const [selectedGalleryItem, setSelectedGalleryItem] = useState<any | null>(null);
   const [galleryRotation, setGalleryRotation] = useState(0);
@@ -75,8 +78,8 @@ export const HomePage: React.FC = () => {
   const otherUpcomingEvents = upcomingEvents.length > 0
     ? upcomingEvents.slice(1, 4)
     : EVENTS_DATA.slice(1, 4);
-  const featuredArticles = ARTICLES_DATA.slice(0, 3);
-  const galleryPreview = GALLERY_DATA.slice(0, 7);
+  const featuredArticles = articles.slice(0, 3);
+  const galleryPreview = galleryItems.slice(0, 7);
 
   useEffect(() => {
     const track = galleryTrackRef.current;
@@ -257,7 +260,7 @@ export const HomePage: React.FC = () => {
                   className="relative overflow-hidden rounded-[2rem] border border-white/80 bg-slate-200 shadow-2xl shadow-slate-900/15"
                 >
                     <motion.img
-                      src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=90"
+                      src="./hero.jpeg"
                       alt="Students sharing a laugh while learning together around a laptop"
                       fetchPriority="high"
                       initial={{ scale: 1.08 }}
@@ -467,7 +470,7 @@ export const HomePage: React.FC = () => {
                 <Float duration={7} distance={6}>
                   <div className="rounded-3xl overflow-hidden shadow-xl border border-slate-200/80 bg-white group">
                     <img
-                      src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=1200&auto=format&fit=crop&q=85"
+                      src="./about.jpeg"
                       alt="MS Club UWU Community - Founded 2019"
                       className="w-full h-auto object-cover rounded-3xl transition-transform duration-300 group-hover:scale-[1.01]"
                     />
@@ -524,7 +527,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 4. WHAT'S HAPPENING NEXT? (Featured Workshop Card) */}
-      <section className="py-16 sm:py-24 bg-[#F8FAFC] border-b border-slate-200">
+      { /*<section className="py-16 sm:py-24 bg-[#F8FAFC] border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn direction="up">
             <div className="mb-8">
@@ -537,13 +540,10 @@ export const HomePage: React.FC = () => {
             </div>
           </FadeIn>
 
-          {/* Master Workshop Box */}
           <FadeIn direction="up" delay={0.15}>
             <div className="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-12 hover:shadow-xl transition-shadow duration-300">
-              {/* Left Content */}
               <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between space-y-6">
                 <div className="space-y-4">
-                  {/* Badges */}
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#0078D4]">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -559,7 +559,6 @@ export const HomePage: React.FC = () => {
                     {featuredEvent.shortDescription}
                   </p>
 
-                  {/* Details grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
                       <span className="text-[10px] text-slate-400 font-semibold block uppercase">
@@ -582,7 +581,6 @@ export const HomePage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Seat progress bar */}
                   <div>
                     <div className="flex justify-between text-xs text-slate-500 font-medium mb-1.5">
                       <span>{Math.max(0, featuredEvent.capacity - featuredEvent.bookedSeats)} seats left</span>
@@ -602,7 +600,6 @@ export const HomePage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Action buttons */}
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <motion.button
                     whileHover={{ scale: 1.03 }}
@@ -623,7 +620,6 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right Tech Visual Banner */}
               <div className="lg:col-span-5 relative bg-slate-900 min-h-[300px]">
                 <TechBanner
                   title={featuredEvent.title}
@@ -639,9 +635,8 @@ export const HomePage: React.FC = () => {
             </div>
           </FadeIn>
         </div>
-      </section>
+      </section> 
 
-      {/* 5. UPCOMING EVENTS ("Experiences Worth Showing Up For") */}
       <section className="py-16 sm:py-24 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn direction="up">
@@ -667,13 +662,11 @@ export const HomePage: React.FC = () => {
             </div>
           </FadeIn>
 
-          {/* 3 Event Cards with Stagger and Hover Lift */}
           <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {otherUpcomingEvents.map((evt) => (
               <StaggerItem key={evt.id}>
                 <HoverCard lift={6} className="h-full">
                   <div className="bg-white rounded-2xl border border-slate-200 hover:border-blue-300 shadow-xs hover:shadow-card-hover transition-all duration-200 flex flex-col justify-between overflow-hidden group h-full">
-                    {/* Tech Banner Visual */}
                     <div className="h-44 overflow-hidden relative bg-slate-900">
                       <TechBanner
                         title={evt.title}
@@ -683,7 +676,6 @@ export const HomePage: React.FC = () => {
                       />
                     </div>
 
-                    {/* Body */}
                     <div className="min-w-0 p-5 flex-1 flex flex-col justify-between space-y-4">
                       <div>
                         <div className="mb-2 flex flex-col items-start gap-1.5">
@@ -731,7 +723,7 @@ export const HomePage: React.FC = () => {
             ))}
           </StaggerContainer>
         </div>
-      </section>
+      </section> */}
 
       {/* 6. WHAT WE DO / CLUB SERVICES ("More Than a Tech Club") */}
       <section className="py-16 sm:py-24 bg-[#FAFAFC] border-b border-slate-200">
@@ -1140,9 +1132,9 @@ export const HomePage: React.FC = () => {
         <LightboxModal
           isOpen={!!selectedGalleryItem}
           item={selectedGalleryItem}
-          items={GALLERY_DATA}
+          items={galleryItems}
           onClose={() => setSelectedGalleryItem(null)}
-          onSelectIndex={(idx) => setSelectedGalleryItem(GALLERY_DATA[idx])}
+          onSelectIndex={(idx) => setSelectedGalleryItem(galleryItems[idx])}
         />
       )}
     </div>

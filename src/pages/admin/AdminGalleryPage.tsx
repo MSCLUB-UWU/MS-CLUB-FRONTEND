@@ -16,18 +16,20 @@ import {
   Link2,
 } from 'lucide-react';
 import { GALLERY_DATA } from '../../data/galleryData';
+import { GalleryItem } from '../../types';
+import { readLocalData, writeLocalData } from '../../data/localData';
 import { useNotification } from '../../context/NotificationContext';
 import { TechBanner } from '../../components/common/TechVisual';
 
 export const AdminGalleryPage: React.FC = () => {
   const { showToast } = useNotification();
-  const [galleryItems, setGalleryItems] = useState(GALLERY_DATA);
-  const [selectedAsset, setSelectedAsset] = useState(GALLERY_DATA[0]);
+  const [galleryItems, setGalleryItems] = useState(() => readLocalData('msclub-gallery', GALLERY_DATA));
+  const [selectedAsset, setSelectedAsset] = useState(galleryItems[0]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isUrlImporterOpen, setIsUrlImporterOpen] = useState(false);
   const [newImageUrl, setNewImageUrl] = useState('');
   const [newImageTitle, setNewImageTitle] = useState('');
-  const [newImageCategory, setNewImageCategory] = useState('Workshops & Labs');
+  const [newImageCategory, setNewImageCategory] = useState<GalleryItem['category']>('Workshops & Labs');
   const [altText, setAltText] = useState(
     'Vector graphic representation of Microsoft Club Uva Wellassa University quad co-branding emblem.'
   );
@@ -35,7 +37,7 @@ export const AdminGalleryPage: React.FC = () => {
   const handleAddFromUrl = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newImageUrl) return;
-    const newItem: any = {
+    const newItem: GalleryItem = {
       id: `custom-img-${Date.now()}`,
       title: newImageTitle || 'Custom Media Capture',
       event: newImageTitle || 'MS Club UWU Event',
@@ -48,7 +50,9 @@ export const AdminGalleryPage: React.FC = () => {
       resolution: '3840 x 2160 (4K)',
       photographer: 'MS Club Media Team',
     };
-    setGalleryItems([newItem, ...galleryItems]);
+    const updatedItems = [newItem, ...galleryItems];
+    writeLocalData('msclub-gallery', updatedItems);
+    setGalleryItems(updatedItems);
     setSelectedAsset(newItem);
     setNewImageUrl('');
     setNewImageTitle('');
@@ -64,8 +68,8 @@ export const AdminGalleryPage: React.FC = () => {
     navigator.clipboard?.writeText?.(selectedAsset.imageUrl);
     showToast({
       type: 'success',
-      title: 'CDN URL Copied',
-      message: 'Direct Azure Blob Storage CDN URL copied to clipboard.',
+      title: 'Image URL Copied',
+      message: 'The image URL was copied to the clipboard.',
     });
   };
 
@@ -86,14 +90,14 @@ export const AdminGalleryPage: React.FC = () => {
             <span className="text-[#0078D4] font-bold">UWU.CMS // ASSET ASYNC STORAGE</span>
             <span>•</span>
             <span className="text-cyan-600 font-semibold font-mono">
-              Azure Blob Container (Southeast Asia Hot Tier)
+              Local JSON seed + browser storage
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
             Media Gallery & Asset Repository
           </h1>
           <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Manage high-resolution photography, workshop banners, speaker headshots, and sponsor vector assets distributed across Azure CDN edge endpoints.
+            Add image URLs to the gallery. Changes are saved in this browser and can be moved to a backend later.
           </p>
         </div>
 
@@ -136,7 +140,7 @@ export const AdminGalleryPage: React.FC = () => {
               showToast({
                 type: 'info',
                 title: 'Multi-part Ingestion Ready',
-                message: 'Select files to upload to Azure Blob Storage container.',
+                message: 'Use Add via URL to save an image to the local gallery data.',
               })
             }
             className="px-4 py-2 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-bold shadow-xs flex items-center gap-1.5"
@@ -192,13 +196,13 @@ export const AdminGalleryPage: React.FC = () => {
               <label className="text-xs font-bold text-slate-700">Category</label>
               <select
                 value={newImageCategory}
-                onChange={(e) => setNewImageCategory(e.target.value)}
+                onChange={(e) => setNewImageCategory(e.target.value as GalleryItem['category'])}
                 className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-200 bg-white"
               >
                 <option value="Workshops & Labs">Workshops</option>
-                <option value="Hackathons">Hackathons</option>
-                <option value="Executive & Community">Executive</option>
-                <option value="Global Summits">Summits</option>
+                <option value="Inventrix Hackathon">Hackathons</option>
+                <option value="Guest Keynotes & Panels">Keynotes & Panels</option>
+                <option value="Campus Community">Campus Community</option>
               </select>
             </div>
           </div>
@@ -363,19 +367,19 @@ export const AdminGalleryPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-slate-500 block mb-1">Azure CDN Edge URL</label>
+              <label className="text-slate-500 block mb-1">Image URL</label>
               <div className="flex items-center gap-2">
                 <input
                   type="text"
                   readOnly
-                  value={`https://cdn.msclub.lk/assets/${selectedAsset.id}.webp`}
+                  value={selectedAsset.imageUrl}
                   className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 font-mono text-[10px] text-slate-600 truncate"
                 />
                 <button
                   type="button"
                   onClick={handleCopyUrl}
                   className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600"
-                  title="Copy CDN URL"
+                  title="Copy image URL"
                 >
                   <Copy className="w-3.5 h-3.5" />
                 </button>
@@ -406,7 +410,7 @@ export const AdminGalleryPage: React.FC = () => {
                   showToast({
                     type: 'error',
                     title: 'Asset Deleted',
-                    message: 'Removed asset from Azure Blob container.',
+                    message: 'The asset was removed from the local gallery.',
                   })
                 }
                 className="p-2 rounded-xl border border-slate-200 hover:bg-rose-50 text-slate-500 hover:text-rose-600"
