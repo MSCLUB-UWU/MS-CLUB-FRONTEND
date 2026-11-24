@@ -224,6 +224,27 @@ export const EVENTS_DATA: EventItem[] = [
     agenda: [],
   },
   {
+    id: 'evt-07',
+    slug: 'cloud-native-microservices-aspire-docker',
+    title: 'Building Cloud-Native Microservices with Aspire & Docker',
+    category: 'Workshop',
+    badgeText: 'Upcoming',
+    status: 'Upcoming',
+    date: 'Thursday, Jan 08, 2027',
+    time: '1:30 PM – 4:30 PM (+05:30 SLST)',
+    venue: 'Main Lab 03',
+    isHybrid: false,
+    capacity: 60,
+    bookedSeats: 0,
+    shortDescription:
+      'Discover Microsoft .NET Aspire: seamless orchestration, telemetry instrumentation, and cloud-native deployment patterns for containerized microservices.',
+    fullDescription:
+      'Explore .NET Aspire for orchestrating distributed applications locally and in the cloud. Wire up service discovery, OpenTelemetry-based observability, and deploy Dockerized microservices to Azure Container Apps.',
+    bannerImage: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=80',
+    instructors: [],
+    agenda: [],
+  },
+  {
     id: 'evt-06',
     slug: 'uwu-appathon-2027',
     title: 'UWU Appathon 2027: Mobile & AI Sprint',
