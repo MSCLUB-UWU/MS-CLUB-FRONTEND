@@ -161,7 +161,7 @@ export const AboutPage: React.FC = () => {
                 <Float duration={7} distance={5}>
                   <div className="group relative overflow-hidden rounded-[2rem] border border-white bg-slate-200 shadow-[0_28px_70px_rgba(15,23,42,0.18)]">
                     <img
-                      src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1800&q=90"
+                      src="./aboutus.jpeg"
                       alt="University students learning and sharing ideas around a laptop"
                       fetchPriority="high"
                       className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
@@ -318,17 +318,9 @@ export const AboutPage: React.FC = () => {
                     <div className="text-[10px] font-mono uppercase tracking-widest text-cyan-400">
                       OUR VISION
                     </div>
-                    <h3 className="text-2xl font-extrabold text-white leading-snug">
-                      Help students grow into confident, thoughtful makers.
-                    </h3>
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                      We want students to feel confident exploring new ideas, building useful technology, and sharing what they learn with others.
+                      To create a community of tech-driven leaders who champion Microsoft technologies, driving innovation aligned with Uva Wellassa University's commitment to value addition and national development.
                     </p>
-                  </div>
-                  <div className="pt-6 mt-6 border-t border-slate-800 text-xs font-semibold text-cyan-300 flex items-center gap-2">
-                    <span>Think big</span>
-                    <span>→</span>
-                    <span>Start here</span>
                   </div>
                 </div>
               </HoverCard>
@@ -344,19 +336,11 @@ export const AboutPage: React.FC = () => {
                       <Target className="w-5 h-5" />
                     </div>
                     <div className="text-[10px] font-mono uppercase tracking-widest text-emerald-600">
-                      OUR MISSION
+                      OUR AIM & OBJECTIVE
                     </div>
-                    <h3 className="text-2xl font-extrabold text-slate-900 leading-snug">
-                      Make it easier for every student to explore technology.
-                    </h3>
                     <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                      We create welcoming ways to learn together—from practical workshops and team projects to peer support and conversations with people in the industry.
+                      The Club enhances skills in Microsoft technologies, supports certifications, mentors future MLSAs, and connects students with industry professionals.
                     </p>
-                  </div>
-                  <div className="pt-6 mt-6 border-t border-slate-100 text-xs font-semibold text-emerald-700 flex items-center gap-2">
-                    <span>Learn together</span>
-                    <span>→</span>
-                    <span>Make it real</span>
                   </div>
                 </div>
               </HoverCard>
@@ -445,34 +429,28 @@ export const AboutPage: React.FC = () => {
           <div className="relative border-l-2 border-slate-200 ml-4 sm:ml-32 space-y-12">
             {[
               {
-                year: '2019',
-                badge: 'FIRST STEPS',
-                title: 'Azure Fundamentals Bootcamp',
-                desc: 'MS Club UWU officially formed at Uva Wellassa University, starting out with 40 charter members.',
-              },
-              {
-                year: '2021',
-                badge: 'STAYING CONNECTED',
-                title: 'Virtual Cloud Series & Outreach',
-                desc: 'When campus life moved online, we kept learning together with 18 remote webinars for 3,000+ university attendees across Sri Lanka.',
-              },
-              {
-                year: '2023',
-                badge: 'A BIGGER GATHERING',
-                title: 'INVENTRIX Hackathon Launch',
-                desc: 'INVENTRIX brought 60+ university teams to Badulla, alongside the launch of the UWU Student Innovation Cloud Hub.',
-              },
-              {
                 year: '2024',
-                badge: 'NATIONAL RECOGNITION',
-                title: 'Imagine Cup Finalists & AI Dev Days',
-                desc: 'Two UWU teams reached the Sri Lanka Imagine Cup finals, and our Azure OpenAI workshops welcomed 350+ engineers.',
+                badge: 'FOUNDATION',
+                title: 'Foundation',
+                desc: 'The Microsoft Club of Uva Wellassa University was founded in 2024 by a group of passionate students who recognized the potential of Microsoft technologies to shape the future of the tech industry.',
               },
               {
-                year: '2025/2026',
-                badge: 'WHAT WE’RE EXPLORING',
-                title: 'Generative AI & Cloud-Native Systems',
-                desc: 'We’re exploring generative AI, cloud-native projects, and research challenges with students across universities.',
+                year: '2025',
+                badge: '1ST AGM',
+                title: '1st AGM',
+                desc: 'Held at the beginning of 2025, the Annual General Meeting marked the official launch of the Microsoft Club of Uva Wellassa University. It introduced the initial executive committee and set the stage for impactful activities ahead.',
+              },
+              {
+                year: '2025',
+                badge: 'COLLABORATION',
+                title: 'Ruhunu Session',
+                desc: 'In March 2025, the MS Club of Uva Wellassa University and the ICT Students’ Circle of the University of Ruhuna came together for a collaborative event. Interactive sessions and activities encouraged knowledge sharing, networking, and professional development for students from both universities.',
+              },
+              {
+                year: '2026',
+                badge: '2ND AGM',
+                title: '2nd AGM',
+                desc: 'Held at the beginning of 2026, the Annual General Meeting celebrated the Club’s journey and introduced its executive committee, setting the stage for the year ahead.',
               },
             ].map((item, idx) => (
               <FadeIn key={item.year} direction="up" delay={idx * 0.1}>
@@ -608,7 +586,7 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* 6. CALL TO ACTION */}
-      <section className="py-20 bg-[#061324] text-white text-center relative overflow-hidden">
+      {/* <section className="py-20 bg-[#061324] text-white text-center relative overflow-hidden">
         <div className="max-w-3xl mx-auto px-4 space-y-6 relative z-10">
           <FadeIn direction="up">
             <div className="text-xs font-bold uppercase tracking-wider text-cyan-400 font-mono">
@@ -643,7 +621,7 @@ export const AboutPage: React.FC = () => {
             </div>
           </FadeIn>
         </div>
-      </section>
+      </section> */}
     </div>
   );
 };
