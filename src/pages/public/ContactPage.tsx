@@ -110,7 +110,7 @@ export const ContactPage: React.FC = () => {
 
           <FadeIn direction="up" delay={0.1}>
             <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight">
-              Get in Touch with <br className="hidden sm:inline" />
+              Get in Touch with  <br className="hidden sm:inline" />
               <span className="text-[#50E6FF]">MS Club UWU</span>
             </h1>
           </FadeIn>

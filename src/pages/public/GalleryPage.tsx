@@ -54,7 +54,7 @@ export const GalleryPage: React.FC = () => {
                   <span className="text-[#0078D4] font-semibold">• OFFICIAL ARCHIVE</span> / Uva Wellassa University / Visual Chronicle
                 </div>
                 <div className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                  VISUAL LEGACY &amp; MILESTONES
+                  -VISUAL LEGACY &amp; MILESTONES-
                 </div>
                 <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
                   Moments That Define <br className="hidden sm:inline" />

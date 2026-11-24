@@ -111,7 +111,7 @@ export const EventDetailPage: React.FC = () => {
                   {event.category}
                 </span>
                 <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                  Open To All Faculties
+                  Open To All Faculties..
                 </span>
               </div>
 
