@@ -278,85 +278,7 @@ export const TeamPage: React.FC = () => {
         </section>
       )}
 
-      {/* 3. DOMAIN SPECIALISTS & TRACK LEADS */}
-      {showDomains && (
-        <section className="py-14 bg-slate-100/70 border-t border-b border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <FadeIn direction="up">
-              <div className="flex items-center justify-between mb-8">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                    ENGINEERING, LOGISTICS &amp; MEDIA
-                  </span>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">
-                    Domain Leads &amp; Specialists
-                  </h2>
-                </div>
-                <span className="text-xs text-slate-500 font-medium hidden sm:inline">
-                  Showing {filteredDomainSpecialists.length} active leads
-                </span>
-              </div>
-            </FadeIn>
-
-            <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredDomainSpecialists.map((member) => (
-                <StaggerItem key={member.id}>
-                  <HoverCard lift={5} className="h-full">
-                    <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs hover:border-blue-300 transition-all flex flex-col justify-between space-y-4 h-full">
-                      <div className="flex items-start gap-4">
-                        <AvatarBadge
-                          name={member.name}
-                          role={member.role}
-                          avatarUrl={member.avatar}
-                          size="lg"
-                          className="shrink-0"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <h4 className="font-bold text-base text-slate-900 truncate">
-                            {member.name}
-                          </h4>
-                          <span className="text-xs font-semibold text-[#0078D4] block truncate">
-                            {member.role}
-                          </span>
-                          <span className="text-[11px] text-slate-400 block truncate mt-0.5">
-                            {member.department}
-                          </span>
-                        </div>
-                      </div>
-
-                      <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                        {member.bio}
-                      </p>
-
-                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                        <div className="flex flex-wrap gap-1">
-                          {member.skills.slice(0, 2).map((s) => (
-                            <span key={s} className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
-                              {s}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="flex items-center gap-2 text-slate-400">
-                          {member.githubUrl && (
-                            <a href={member.githubUrl} target="_blank" rel="noreferrer" className="hover:text-slate-900">
-                              <Github className="w-3.5 h-3.5" />
-                            </a>
-                          )}
-                          {member.linkedinUrl && (
-                            <a href={member.linkedinUrl} target="_blank" rel="noreferrer" className="hover:text-blue-600">
-                              <Linkedin className="w-3.5 h-3.5" />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </HoverCard>
-                </StaggerItem>
-              ))}
-            </StaggerContainer>
-          </div>
-        </section>
-      )}
+     
 
       {/* 4. ADVISORY COUNCIL */}
       {showAdvisory && (
@@ -426,70 +348,7 @@ export const TeamPage: React.FC = () => {
         </section>
       )}
 
-      {/* 5. INTAKE RECRUITMENT CALLOUT */}
-      <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <ScaleIn delay={0.1}>
-          <div className="bg-[#061324] text-white rounded-3xl p-8 sm:p-12 border border-slate-800 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-8">
-            <div className="space-y-3 max-w-2xl">
-              <span className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-400">
-                EXECUTIVE RECRUITMENT • INTAKE 2026/2027
-              </span>
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
-                Passionate about leading tech initiatives?
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                Applications for Junior Executive Leads, Technical Evangelists, and Community Managers open every semester. Build real-world leadership credentials backed by Microsoft ecosystems.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-300">
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  Azure Cloud Credits
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  MLSA Fast-Track Mentorship
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  Leadership Certification
-                </span>
-              </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3 shrink-0">
-              <motion.button
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                onClick={() =>
-                  showToast({
-                    type: 'info',
-                    title: 'Applications Open',
-                    message: 'Junior executive lead application form dispatched.',
-                  })
-                }
-                className="px-6 py-3.5 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2"
-              >
-                <span>Apply for Junior Lead</span>
-                <ArrowRight className="w-4 h-4" />
-              </motion.button>
-              <button
-                onClick={() =>
-                  showToast({
-                    type: 'info',
-                    title: 'Handbook Downloaded',
-                    message: 'MS-Club-UWU-Leadership-Handbook.pdf',
-                  })
-                }
-                className="px-5 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm border border-slate-700 transition-colors flex items-center justify-center gap-2"
-              >
-                <Download className="w-4 h-4" />
-                <span>Download Roles Handbook</span>
-              </button>
-            </div>
-          </div>
-        </ScaleIn>
-      </section>
+      
     </div>
   );
 };
