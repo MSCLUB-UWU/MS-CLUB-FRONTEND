@@ -1,15 +1,19 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import {
-  Github,
-  Linkedin,
-  Mail,
-  MapPin,
-  Globe,
-  MessageSquare,
-} from 'lucide-react';
+import { Facebook, Instagram, Linkedin, Mail, MapPin, Youtube } from 'lucide-react';
 import { MicrosoftBanner } from '../common/MicrosoftBanner';
+
+const socialLinks = [
+  { label: 'Facebook', url: 'https://www.facebook.com/msclubuwu/', icon: Facebook },
+  {
+    label: 'LinkedIn',
+    url: 'https://lk.linkedin.com/company/ms-club-of-uva-wellassa-university',
+    icon: Linkedin,
+  },
+  { label: 'Instagram', url: 'https://www.instagram.com/msclubuwu/', icon: Instagram },
+  { label: 'YouTube', url: 'https://www.youtube.com/@msclubofuwu', icon: Youtube },
+];
 
 export const Footer: React.FC = () => {
   return (
@@ -43,50 +47,20 @@ export const Footer: React.FC = () => {
             
             {/* Social Icons */}
             <div className="flex items-center gap-3 pt-2">
-              <motion.a
-                whileHover={{ scale: 1.15, y: -2 }}
-                whileTap={{ scale: 0.9 }}
-                href="https://github.com"
-                target="_blank"
-                rel="noreferrer"
-                className="w-9 h-9 rounded-lg bg-slate-800/80 hover:bg-[#0078D4] hover:text-white flex items-center justify-center text-slate-300 transition-colors"
-                aria-label="GitHub"
-              >
-                <Github className="w-4 h-4" />
-              </motion.a>
-              <motion.a
-                whileHover={{ scale: 1.15, y: -2 }}
-                whileTap={{ scale: 0.9 }}
-                href="https://linkedin.com"
-                target="_blank"
-                rel="noreferrer"
-                className="w-9 h-9 rounded-lg bg-slate-800/80 hover:bg-[#0078D4] hover:text-white flex items-center justify-center text-slate-300 transition-colors"
-                aria-label="LinkedIn"
-              >
-                <Linkedin className="w-4 h-4" />
-              </motion.a>
-              <motion.a
-                whileHover={{ scale: 1.15, y: -2 }}
-                whileTap={{ scale: 0.9 }}
-                href="https://discord.com"
-                target="_blank"
-                rel="noreferrer"
-                className="w-9 h-9 rounded-lg bg-slate-800/80 hover:bg-[#0078D4] hover:text-white flex items-center justify-center text-slate-300 transition-colors"
-                aria-label="Discord"
-              >
-                <MessageSquare className="w-4 h-4" />
-              </motion.a>
-              <motion.a
-                whileHover={{ scale: 1.15, y: -2 }}
-                whileTap={{ scale: 0.9 }}
-                href="https://uwu.ac.lk"
-                target="_blank"
-                rel="noreferrer"
-                className="w-9 h-9 rounded-lg bg-slate-800/80 hover:bg-[#0078D4] hover:text-white flex items-center justify-center text-slate-300 transition-colors"
-                aria-label="University Portal"
-              >
-                <Globe className="w-4 h-4" />
-              </motion.a>
+              {socialLinks.map(({ icon: Icon, ...social }) => (
+                <motion.a
+                  key={social.label}
+                  whileHover={{ scale: 1.15, y: -2 }}
+                  whileTap={{ scale: 0.9 }}
+                  href={social.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-9 h-9 rounded-lg bg-slate-800/80 hover:bg-[#0078D4] hover:text-white flex items-center justify-center text-slate-300 transition-colors"
+                  aria-label={social.label}
+                >
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                </motion.a>
+              ))}
             </div>
 
             
@@ -175,16 +149,21 @@ export const Footer: React.FC = () => {
               <li className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
                 <span>
-                  Faculty of Technological Studies / Faculty of Applied Sciences,
-                  Uva Wellassa University, Passara Road, Badulla, Sri Lanka
+                  University Campus, Tech Building, Room 101, Uva Wellassa University,
+                  Badulla, Sri Lanka
                 </span>
               </li>
-              <li className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-slate-500 shrink-0" />
-                <a href="mailto:contact@msclubuwu.org" className="hover:text-white transition-colors">
-                  contact@msclubuwu.org
-                </a>
-              </li>
+              {['ms_club@std.uwu.ac.lk', 'info@msclub.edu'].map((email) => (
+                <li key={email} className="flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-slate-500 shrink-0" />
+                  <a
+                    href={`mailto:${email}`}
+                    className="break-all hover:text-white transition-colors"
+                  >
+                    {email}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
         </div>

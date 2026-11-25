@@ -1,432 +1,550 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  Users,
-  Award,
-  GraduationCap,
-  Sparkles,
+  ArrowUpRight,
   Github,
   Linkedin,
-  ExternalLink,
-  Mail,
-  ArrowRight,
-  Download,
-  CheckCircle2,
+  Search,
+  Sparkles,
+  Users,
+  X,
 } from 'lucide-react';
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
-import { TEAM_MEMBERS } from '../../data/teamData';
-import { useNotification } from '../../context/NotificationContext';
 import { AvatarBadge } from '../../components/common/TechVisual';
-import {
-  FadeIn,
-  StaggerContainer,
-  StaggerItem,
-  HoverCard,
-  AnimatedCounter,
-  ScaleIn,
-} from '../../components/common/MotionWrapper';
+import committeeData from '../../data/executiveCommittee.json';
+import { TeamMember } from '../../types';
 
-const ScrollRevealCard: React.FC<{
-  children: React.ReactNode;
-  index: number;
-  columns: number;
-  reduceMotion: boolean;
-}> = ({ children, index, columns, reduceMotion }) => {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const column = index % columns;
-  const startX = column === 0 ? -24 : column === columns - 1 ? 24 : 0;
-  const startRotateY = column === 0 ? -12 : column === columns - 1 ? 12 : 0;
-  const { scrollYProgress } = useScroll({
-    target: cardRef,
-    offset: ['start 96%', 'start 42%'],
-  });
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 170,
-    damping: 24,
-    mass: 0.65,
-  });
+const committeeMembers = committeeData as TeamMember[];
+type DirectoryCategory = Extract<
+  TeamMember['category'],
+  'Executive Leadership' | 'Committee Lead' | 'Committee Member'
+>;
+type DirectoryFilter = 'All Members' | DirectoryCategory;
 
-  const y = useTransform(smoothProgress, [0, 1], reduceMotion ? [0, 0] : [54, 0]);
-  const x = useTransform(smoothProgress, [0, 1], reduceMotion ? [0, 0] : [startX, 0]);
-  const scale = useTransform(smoothProgress, [0, 1], reduceMotion ? [1, 1] : [0.92, 1]);
-  const rotateX = useTransform(smoothProgress, [0, 1], reduceMotion ? [0, 0] : [18, 0]);
-  const rotateY = useTransform(smoothProgress, [0, 1], reduceMotion ? [0, 0] : [startRotateY, 0]);
-  const opacity = useTransform(
-    smoothProgress,
-    [0, 0.35, 1],
-    reduceMotion ? [1, 1, 1] : [0.15, 0.85, 1],
-  );
-  const borderRadius = useTransform(smoothProgress, [0, 1], reduceMotion ? [24, 24] : [54, 24]);
+const directoryFilters: DirectoryFilter[] = [
+  'All Members',
+  'Executive Leadership',
+  'Committee Lead',
+  'Committee Member',
+];
+
+const categoryLabels: Record<DirectoryFilter, string> = {
+  'All Members': 'Everyone',
+  'Executive Leadership': 'Executive team',
+  'Committee Lead': 'Committee leads',
+  'Committee Member': 'Committee members',
+};
+
+const getProfileUrl = (value: string | undefined, domain: string) => {
+  if (!value) return undefined;
+
+  try {
+    const url = new URL(value);
+    const isExpectedDomain =
+      url.hostname === domain || url.hostname.endsWith(`.${domain}`);
+    return url.protocol === 'https:' && isExpectedDomain && url.pathname.length > 1
+      ? value
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const formatDirectoryText = (value: string) =>
+  value.replace(/\bFinancual\b/gi, 'Financial').replace(/\bComunication\b/gi, 'Communication');
+
+const getCommitteeName = (role: string) =>
+  formatDirectoryText(role)
+    .replace(/\s+Committee Member$/i, '')
+    .replace(/\s+Team Member$/i, ' Team')
+    .trim();
+
+const SocialLinks: React.FC<{ member: TeamMember }> = ({ member }) => {
+  const githubUrl = getProfileUrl(member.githubUrl, 'github.com');
+  const linkedinUrl = getProfileUrl(member.linkedinUrl, 'linkedin.com');
+
+  if (!githubUrl && !linkedinUrl) return null;
 
   return (
-    <motion.div
-      ref={cardRef}
-      style={{
-        y,
-        x,
-        scale,
-        rotateX,
-        rotateY,
-        opacity,
-        borderRadius,
-        transformPerspective: 1200,
-      }}
-      className="h-full will-change-transform"
-    >
-      {children}
-    </motion.div>
+    <div className="flex items-center gap-2">
+      {githubUrl && (
+        <a
+          href={githubUrl}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`${member.name.trim()}'s GitHub profile`}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:border-slate-900 hover:bg-slate-900 hover:text-white"
+        >
+          <Github className="h-4 w-4" />
+        </a>
+      )}
+      {linkedinUrl && (
+        <a
+          href={linkedinUrl}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`${member.name.trim()}'s LinkedIn profile`}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:border-[#0A66C2] hover:bg-[#0A66C2] hover:text-white"
+        >
+          <Linkedin className="h-4 w-4" />
+        </a>
+      )}
+    </div>
   );
 };
 
-export const TeamPage: React.FC = () => {
-  const { showToast } = useNotification();
-  const [selectedFilter, setSelectedFilter] = useState('All Members');
-  const reduceMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll();
-  const scrollProgress = useSpring(scrollYProgress, {
-    stiffness: 120,
-    damping: 30,
-    restDelta: 0.001,
-  });
-
-  const filters = [
-    'All Members',
-    'Executive Board',
-    'Technical & Cloud Leads',
-    'Event Operations',
-    'Creative & Media',
-    'Advisory Board',
-  ];
-
-  const executiveTeam = TEAM_MEMBERS.filter((m) => m.category === 'Executive Leadership');
-  const domainSpecialists = TEAM_MEMBERS.filter((m) => m.category === 'Domain Specialists');
-  const advisoryCouncil = TEAM_MEMBERS.filter((m) => m.category === 'Faculty & Advisors');
-
-  const filteredDomainSpecialists = domainSpecialists.filter((m) => {
-    if (selectedFilter === 'All Members') return true;
-    if (selectedFilter === 'Technical & Cloud Leads') {
-      return (
-        m.role.toLowerCase().includes('tech') ||
-        m.role.toLowerCase().includes('cloud') ||
-        m.role.toLowerCase().includes('devops') ||
-        m.role.toLowerCase().includes('software') ||
-        m.skills.some((s) => s.toLowerCase().includes('cloud') || s.toLowerCase().includes('azure'))
-      );
-    }
-    if (selectedFilter === 'Event Operations') {
-      return (
-        m.role.toLowerCase().includes('operation') ||
-        m.role.toLowerCase().includes('event') ||
-        m.role.toLowerCase().includes('logistics') ||
-        m.role.toLowerCase().includes('community')
-      );
-    }
-    if (selectedFilter === 'Creative & Media') {
-      return (
-        m.role.toLowerCase().includes('design') ||
-        m.role.toLowerCase().includes('media') ||
-        m.role.toLowerCase().includes('content') ||
-        m.role.toLowerCase().includes('creative')
-      );
-    }
-    return true;
-  });
-
-  const showExecutive =
-    selectedFilter === 'All Members' || selectedFilter === 'Executive Board';
-  const showDomains =
-    selectedFilter === 'All Members' ||
-    selectedFilter === 'Technical & Cloud Leads' ||
-    selectedFilter === 'Event Operations' ||
-    selectedFilter === 'Creative & Media';
-  const showAdvisory =
-    selectedFilter === 'All Members' || selectedFilter === 'Advisory Board';
+const MemberPhoto: React.FC<{ member: TeamMember; featured?: boolean }> = ({
+  member,
+  featured = false,
+}) => {
+  const [imageFailed, setImageFailed] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#FAFAFC] overflow-x-hidden">
-      <motion.div
-        aria-hidden="true"
-        style={{ scaleX: scrollProgress }}
-        className="fixed left-0 right-0 top-0 z-50 h-1 origin-left bg-gradient-to-r from-[#0078D4] via-cyan-400 to-[#7FBA00]"
-      />
+    <div
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-sky-100 via-blue-50 to-indigo-100 ${
+        featured ? 'h-64 sm:h-full sm:min-h-72' : 'aspect-[4/3] w-full'
+      }`}
+    >
+      {member.avatar && !imageFailed ? (
+        <img
+          src={member.avatar}
+          alt={`${member.name.trim()} — ${member.role}`}
+          loading="lazy"
+          decoding="async"
+          onError={() => setImageFailed(true)}
+          className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+        />
+      ) : (
+        <AvatarBadge name={member.name.trim()} role={member.role} size="xl" />
+      )}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent" />
+      {featured && (
+        <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-slate-950/55 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
+          <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+          XCOM President
+        </div>
+      )}
+    </div>
+  );
+};
 
-      {/* 1. HERO HEADER */}
-      <section className="relative isolate overflow-hidden border-b border-slate-200 bg-gradient-to-br from-blue-50/60 via-white to-[#FAFAFC] py-12 sm:py-16">
-        <motion.div
+const MemberCard: React.FC<{ member: TeamMember }> = ({ member }) => (
+  <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-950/5">
+    <MemberPhoto member={member} />
+    <div className="flex flex-1 flex-col p-5 sm:p-6">
+      <div className="flex-1">
+        <p className="mb-2 inline-flex max-w-full items-center rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#0067B8]">
+          <span className="truncate">{formatDirectoryText(member.role)}</span>
+        </p>
+        <h3 className="text-lg font-bold leading-snug text-slate-900">
+          {member.name.trim()}
+        </h3>
+        <p className="mt-2 text-sm leading-relaxed text-slate-500">
+          {formatDirectoryText(member.department)}
+        </p>
+        <p className="mt-1 text-xs font-medium text-slate-400">{member.academicYear}</p>
+      </div>
+      <div className="mt-5 flex min-h-9 items-center justify-between border-t border-slate-100 pt-4">
+        <span className="text-xs font-medium text-slate-400">Connect</span>
+        <SocialLinks member={member} />
+      </div>
+    </div>
+  </article>
+);
+
+const FeaturedPresident: React.FC<{ member: TeamMember }> = ({ member }) => (
+  <article className="group mb-8 grid overflow-hidden rounded-[2rem] border border-blue-100 bg-white shadow-sm md:grid-cols-[0.8fr_1.2fr]">
+    <MemberPhoto member={member} featured />
+    <div className="flex flex-col justify-center p-6 sm:p-9 lg:p-12">
+      <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#0078D4]">
+        Leading the way
+      </span>
+      <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+        {member.name.trim()}
+      </h3>
+      <p className="mt-2 text-lg font-semibold text-[#0078D4]">{member.role}</p>
+      <p className="mt-5 max-w-xl text-sm leading-7 text-slate-600">
+        {member.department}
+        <span className="mx-2 text-slate-300" aria-hidden="true">
+          •
+        </span>
+        {member.academicYear}
+      </p>
+      <div className="mt-7 flex items-center justify-between gap-4 border-t border-slate-100 pt-5">
+        <span className="text-sm font-medium text-slate-500">Connect with the president</span>
+        <SocialLinks member={member} />
+      </div>
+    </div>
+  </article>
+);
+
+export const TeamPage: React.FC = () => {
+  const [selectedFilter, setSelectedFilter] = useState<DirectoryFilter>('All Members');
+  const [search, setSearch] = useState('');
+
+  const counts = useMemo(
+    () => ({
+      'All Members': committeeMembers.length,
+      'Executive Leadership': committeeMembers.filter(
+        (member) => member.category === 'Executive Leadership',
+      ).length,
+      'Committee Lead': committeeMembers.filter(
+        (member) => member.category === 'Committee Lead',
+      ).length,
+      'Committee Member': committeeMembers.filter(
+        (member) => member.category === 'Committee Member',
+      ).length,
+    }),
+    [],
+  );
+
+  const filteredMembers = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    return committeeMembers.filter((member) => {
+      const matchesCategory =
+        selectedFilter === 'All Members' || member.category === selectedFilter;
+      const matchesSearch =
+        !query ||
+        [member.name, member.role, member.department, member.academicYear]
+          .join(' ')
+          .toLocaleLowerCase()
+          .includes(query);
+      return matchesCategory && matchesSearch;
+    });
+  }, [search, selectedFilter]);
+
+  const president = filteredMembers.find(
+    (member) =>
+      member.category === 'Executive Leadership' &&
+      member.role.trim().toLocaleLowerCase() === 'president',
+  );
+  const executiveTeam = filteredMembers.filter(
+    (member) =>
+      member.category === 'Executive Leadership' && member.id !== president?.id,
+  );
+  const committeeLeads = filteredMembers.filter(
+    (member) => member.category === 'Committee Lead',
+  );
+  const committeeTeams = useMemo(() => {
+    const groups = new Map<string, TeamMember[]>();
+    filteredMembers
+      .filter((member) => member.category === 'Committee Member')
+      .forEach((member) => {
+        const teamName = getCommitteeName(member.role);
+        groups.set(teamName, [...(groups.get(teamName) || []), member]);
+      });
+    return [...groups.entries()].sort(([first], [second]) =>
+      first.localeCompare(second),
+    );
+  }, [filteredMembers]);
+
+  const hasResults = Boolean(
+    president || executiveTeam.length || committeeLeads.length || committeeTeams.length,
+  );
+  const visibleMemberCount = filteredMembers.length;
+
+  return (
+    <main className="min-h-screen overflow-hidden bg-[#F7F9FC]">
+      <section className="relative isolate overflow-hidden border-b border-blue-100 bg-gradient-to-br from-[#071A33] via-[#0A3970] to-[#0876C9] text-white">
+        <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-32 -top-32 -z-10 h-96 w-96 rounded-full bg-sky-200/40 blur-3xl"
-          animate={reduceMotion ? undefined : { x: [0, 24, 0], y: [0, -16, 0], scale: [1, 1.1, 1] }}
-          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+          className="pointer-events-none absolute -right-36 -top-40 h-[32rem] w-[32rem] rounded-full bg-cyan-300/20 blur-3xl"
         />
-        <motion.div
+        <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-40 left-1/4 -z-10 h-80 w-80 rounded-full bg-purple-100/50 blur-3xl"
-          animate={reduceMotion ? undefined : { x: [0, -18, 0], y: [0, 14, 0] }}
-          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+          className="pointer-events-none absolute -bottom-48 left-1/4 h-[30rem] w-[30rem] rounded-full bg-blue-300/15 blur-3xl"
         />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <FadeIn direction="up">
-            <div className="max-w-4xl space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-[#0078D4] text-xs font-semibold">
-                <span className="w-2 h-2 rounded-full bg-[#0078D4]" />
-                <span>LEADERSHIP DIRECTORY • ACADEMIC TERM 2026/2027</span>
+        <div className="pointer-events-none absolute inset-0 -z-10 opacity-20 [background-image:radial-gradient(rgba(255,255,255,0.8)_1px,transparent_1px)] [background-size:28px_28px]" />
+        <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-14 sm:px-6 sm:pb-16 sm:pt-20 lg:px-8 lg:pb-20 lg:pt-24">
+          <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
+            <div className="relative z-10 max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold tracking-wide text-blue-50 shadow-lg shadow-blue-950/10 backdrop-blur">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-lime-300" />
+                MS CLUB UWU <span className="text-blue-200">/</span> XCOM 2026/27
               </div>
-              <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                The Minds Behind{' '}
-                <span className="text-[#0078D4]">MS Club UWU</span>
+              <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+                Driven by people.
+                <br />
+                <span className="bg-gradient-to-r from-cyan-200 via-sky-100 to-white bg-clip-text text-transparent">
+                  Built for what&apos;s next.
+                </span>
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Meet the student innovators, technical leads, and executive board driving the Microsoft developer ecosystem forward at Uva Wellassa University.
+              <p className="mt-5 max-w-xl text-base leading-7 text-blue-100 sm:text-lg sm:leading-8">
+                Meet the students turning ideas into action and building a
+                stronger technology community at Uva Wellassa University.
+              </p>
+              <a
+                href="#xcom-directory"
+                className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-[#07356A] shadow-xl shadow-blue-950/20 transition hover:-translate-y-0.5 hover:bg-cyan-50 focus:outline-none focus:ring-4 focus:ring-white/30"
+              >
+                Meet the XCOM
+                <ArrowUpRight className="h-4 w-4" />
+              </a>
+              <p className="mt-4 text-xs font-medium tracking-wide text-blue-200">
+                Student-led · Community-powered · UWU
               </p>
             </div>
-          </FadeIn>
 
-          {/* 4 Stat Cards */}
-          <FadeIn direction="up" delay={0.15}>
-            <StaggerContainer className="grid grid-cols-2 gap-4 pt-4 lg:grid-cols-4" staggerDelay={0.08}>
+            <div
+              role="img"
+              aria-label="Abstract illustration of the XCOM community"
+              className="relative mx-auto flex h-[300px] w-full max-w-[500px] items-center justify-center sm:h-[360px] lg:h-[400px]"
+            >
+              <div
+                aria-hidden="true"
+                className="absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15 bg-white/[0.04] shadow-[0_0_100px_rgba(125,211,252,0.2)] sm:h-80 sm:w-80"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-cyan-100/25 sm:h-64 sm:w-64"
+              />
+              <div className="relative z-10 flex h-40 w-40 flex-col items-center justify-center rounded-[2rem] border border-white/20 bg-gradient-to-br from-white/20 to-white/[0.06] text-center shadow-2xl shadow-blue-950/30 backdrop-blur-xl sm:h-48 sm:w-48">
+                <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-200/15 text-cyan-100 ring-1 ring-white/15">
+                  <Users className="h-6 w-6" />
+                </span>
+                <span className="text-xl font-extrabold tracking-[0.16em] text-white sm:text-2xl">
+                  UWU
+                </span>
+                <span className="mt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-blue-100">
+                  XCOM · 2026/27
+                </span>
+              </div>
               {[
-                {
-                  icon: Users,
-                  target: 24,
-                  suffix: '+',
-                  label: 'Active Officers & Leads',
-                  color: 'bg-blue-50 text-[#0078D4]',
-                },
-                {
-                  icon: Award,
-                  target: 8,
-                  label: 'Gold, Beta & Alpha MLSAs',
-                  color: 'bg-emerald-50 text-emerald-600',
-                },
-                {
-                  icon: GraduationCap,
-                  target: 3,
-                  label: 'Professors & MVPs',
-                  color: 'bg-amber-50 text-amber-600',
-                },
-                {
-                  icon: Sparkles,
-                  target: 1800,
-                  suffix: '+',
-                  label: 'Undergrads Upskilled',
-                  color: 'bg-purple-50 text-purple-600',
-                },
-              ].map(({ icon: Icon, target, suffix, label, color }) => (
-                <StaggerItem key={label}>
-                  <HoverCard lift={5} className="h-full">
-                    <div className="flex h-full items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition-shadow hover:shadow-lg sm:p-5">
-                      <motion.div
-                        whileHover={reduceMotion ? undefined : { rotate: 8, scale: 1.08 }}
-                        transition={{ type: 'spring', stiffness: 320, damping: 18 }}
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${color}`}
-                      >
-                        <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
-                      </motion.div>
-                      <div className="min-w-0">
-                        <div className="font-mono text-2xl font-extrabold text-slate-900">
-                          <AnimatedCounter target={target} suffix={suffix} />
-                        </div>
-                        <div className="text-xs font-medium text-slate-500">{label}</div>
-                      </div>
-                    </div>
-                  </HoverCard>
-                </StaggerItem>
-              ))}
-            </StaggerContainer>
-          </FadeIn>
+                'LEARN',
+                'BUILD',
+                'CONNECT',
+                'GROW',
+              ].map((value, index) => {
+                const positions = [
+                  'left-[5%] top-[16%]',
+                  'right-[4%] top-[19%]',
+                  'left-[6%] bottom-[14%]',
+                  'right-[4%] bottom-[16%]',
+                ];
 
-          {/* Filter Pills with Animated Pill */}
-          <FadeIn direction="up" delay={0.25}>
-            <div className="flex flex-wrap items-center gap-2 pt-4">
-              {filters.map((f) => {
-                const isActive = selectedFilter === f;
                 return (
-                  <button
-                    key={f}
-                    onClick={() => setSelectedFilter(f)}
-                    className={`relative text-xs font-semibold px-4 py-2 rounded-full transition-colors ${
-                      isActive
-                        ? 'text-white'
-                        : 'text-slate-600 border border-slate-200 hover:bg-slate-50'
-                    }`}
+                  <span
+                    key={value}
+                    className={`absolute ${positions[index]} z-20 inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#0A3970]/80 px-3 py-2 text-[10px] font-bold tracking-[0.12em] text-blue-50 shadow-lg shadow-blue-950/20 backdrop-blur sm:px-4 sm:text-xs`}
                   >
-                    {isActive && (
-                      <motion.div
-                        layoutId="team-filter-pill"
-                        className="absolute inset-0 bg-slate-900 rounded-full shadow-xs -z-10"
-                        transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                      />
-                    )}
-                    <span className="relative z-10">{f}</span>
-                  </button>
+                    <span className="h-1.5 w-1.5 rounded-full bg-cyan-200" />
+                    {value}
+                  </span>
                 );
               })}
+              <div
+                aria-hidden="true"
+                className="absolute right-[17%] top-[6%] h-3 w-3 rounded-full bg-lime-300 shadow-[0_0_24px_rgba(190,242,100,0.9)]"
+              />
             </div>
-          </FadeIn>
+          </div>
+
+          <div className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:mt-14">
+            {directoryFilters.map((filter) => (
+              <div
+                key={filter}
+                className="rounded-2xl border border-white/15 bg-white/[0.08] p-4 shadow-lg shadow-blue-950/10 backdrop-blur-sm transition hover:bg-white/[0.13] sm:p-5"
+              >
+                <p className="text-2xl font-extrabold sm:text-3xl">{counts[filter]}</p>
+                <p className="mt-1 text-xs font-medium text-blue-100 sm:text-sm">
+                  {categoryLabels[filter]}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* 2. EXECUTIVE LEADERSHIP */}
-      {showExecutive && (
-        <section className="py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <FadeIn direction="up">
-            <div className="flex items-center justify-between mb-8">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                  CORE BUREAU
+      <section id="xcom-directory" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        <div className="mb-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#0078D4]">
+              One community, many teams
+            </p>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+              Our XCOM
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">
+              Get to know the executive team, committee leads, and the members
+              who make every club initiative happen.
+            </p>
+          </div>
+
+          <label className="relative block w-full lg:max-w-sm">
+            <Search
+              aria-hidden="true"
+              className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Find a name, role, or department"
+              aria-label="Search XCOM members"
+              className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-11 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </label>
+        </div>
+
+        <div
+          className="mb-10 flex gap-2 overflow-x-auto pb-2"
+          role="group"
+          aria-label="Filter members by committee role"
+        >
+          {directoryFilters.map((filter) => {
+            const active = selectedFilter === filter;
+            return (
+              <button
+                key={filter}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedFilter(filter)}
+                className={`shrink-0 rounded-full px-4 py-2.5 text-sm font-semibold transition ${
+                  active
+                    ? 'bg-slate-950 text-white shadow-md'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-[#0067B8]'
+                }`}
+              >
+                {categoryLabels[filter]}
+                <span
+                  className={`ml-2 rounded-full px-2 py-0.5 text-xs ${
+                    active ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  {counts[filter]}
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">
-                  Executive Leadership
-                </h2>
-              </div>
-              <span className="text-xs text-slate-400 font-medium hidden sm:inline">
-                Four pillars powering university tech innovation
-              </span>
-            </div>
-          </FadeIn>
+              </button>
+            );
+          })}
+        </div>
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {executiveTeam.map((member, index) => (
-              <ScrollRevealCard key={member.id} index={index} columns={4} reduceMotion={!!reduceMotion}>
-                <HoverCard lift={8} scale={1.015} className="h-full">
-                  <div className="bg-white rounded-3xl border border-slate-200 hover:border-blue-300 shadow-xs hover:shadow-card-hover transition-all flex flex-col justify-between overflow-hidden group h-full">
-                    <div className="relative h-56 bg-slate-100 overflow-hidden">
-                      {member.avatar ? (
-                        <img
-                          src={member.avatar}
-                          alt={member.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#061324] to-[#0A2D54]">
-                          <AvatarBadge name={member.name} role={member.role} size="xl" />
-                        </div>
-                      )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 to-transparent pointer-events-none" />
-                      <div className="absolute bottom-3 left-3 z-10">
-                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-950/80 text-amber-300 border border-amber-400/40 backdrop-blur-xs flex items-center gap-1.5 shadow-sm">
-                          <Award className="w-3 h-3 text-amber-400" />
-                          {member.mlsaBadge}
-                        </span>
-                      </div>
-                    </div>
+        <p className="mb-6 text-sm text-slate-500" aria-live="polite">
+          Showing <span className="font-semibold text-slate-800">{visibleMemberCount}</span> of{' '}
+          <span className="font-semibold text-slate-800">{committeeMembers.length}</span> XCOM
+          members
+        </p>
 
-                    <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
-                      <div>
-                        <h3 className="font-extrabold text-lg text-slate-900 group-hover:text-[#0078D4] transition-colors">
-                          {member.name}
-                        </h3>
-                        <div className="text-xs font-semibold text-[#0078D4] mt-0.5">
-                          {member.role}
-                        </div>
-                        <div className="text-[11px] text-slate-400 mt-0.5">
-                          {member.department} • {member.academicYear}
-                        </div>
-                        <p className="text-xs text-slate-600 mt-2 line-clamp-3 leading-relaxed">
-                          {member.bio}
-                        </p>
-                      </div>
-
-                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                        <div className="flex flex-wrap gap-1">
-                          {member.skills.slice(0, 2).map((s) => (
-                            <span key={s} className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-                              {s}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="flex items-center gap-1.5 text-slate-400">
-                          {member.githubUrl && (
-                            <a href={member.githubUrl} target="_blank" rel="noreferrer" className="hover:text-slate-900">
-                              <Github className="w-3.5 h-3.5" />
-                            </a>
-                          )}
-                          {member.linkedinUrl && (
-                            <a href={member.linkedinUrl} target="_blank" rel="noreferrer" className="hover:text-blue-600">
-                              <Linkedin className="w-3.5 h-3.5" />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+        {!hasResults ? (
+          <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+            <Users className="mx-auto h-10 w-10 text-slate-300" />
+            <h3 className="mt-4 text-lg font-bold text-slate-900">No members found</h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Try a different name, role, or category.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-14">
+            {(president || executiveTeam.length > 0) && (
+              <section aria-labelledby="executive-heading">
+                <div className="mb-6 flex items-end justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0078D4]">
+                      The leadership team
+                    </p>
+                    <h3
+                      id="executive-heading"
+                      className="mt-1 text-2xl font-extrabold text-slate-950"
+                    >
+                      Executive leadership
+                    </h3>
                   </div>
-                </HoverCard>
-              </ScrollRevealCard>
+                  <span className="text-sm font-medium text-slate-400">
+                    {executiveTeam.length + (president ? 1 : 0)} members
+                  </span>
+                </div>
+                {president && <FeaturedPresident member={president} />}
+                {executiveTeam.length > 0 && (
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {executiveTeam.map((member) => (
+                      <MemberCard key={member.id} member={member} />
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {committeeLeads.length > 0 && (
+              <section aria-labelledby="leads-heading">
+                <div className="mb-6 flex items-end justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0078D4]">
+                      Guiding each initiative
+                    </p>
+                    <h3
+                      id="leads-heading"
+                      className="mt-1 text-2xl font-extrabold text-slate-950"
+                    >
+                      Committee leads
+                    </h3>
+                  </div>
+                  <span className="text-sm font-medium text-slate-400">
+                    {committeeLeads.length} members
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {committeeLeads.map((member) => (
+                    <MemberCard key={member.id} member={member} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {committeeTeams.map(([teamName, members]) => (
+              <section key={teamName} aria-label={`${teamName} committee members`}>
+                <div className="mb-6 flex items-end justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0078D4]">
+                      Working together
+                    </p>
+                    <h3 className="mt-1 text-2xl font-extrabold text-slate-950">
+                      {teamName}
+                    </h3>
+                  </div>
+                  <span className="text-sm font-medium text-slate-400">
+                    {members.length} {members.length === 1 ? 'member' : 'members'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {members.map((member) => (
+                    <MemberCard key={member.id} member={member} />
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
-        </section>
-      )}
+        )}
 
-     
-
-      {/* 4. ADVISORY COUNCIL */}
-      {showAdvisory && (
-        <section className="py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <FadeIn direction="up">
-            <div className="mb-8">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                ACADEMIC &amp; INDUSTRY COUNCIL
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">
-                Faculty Mentors &amp; Industry Advisors
+        <div className="mt-16 rounded-3xl bg-gradient-to-r from-[#071A33] to-[#0A4F8E] px-6 py-8 text-white sm:px-10 sm:py-10">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-200">
+                Better together
+              </p>
+              <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">
+                Make something meaningful with us.
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                Bridging academic research excellence at Uva Wellassa University with enterprise Microsoft engineering standards.
+              <p className="mt-2 text-sm leading-6 text-blue-100">
+                Learn, build, and grow with the MS Club UWU community.
               </p>
             </div>
-          </FadeIn>
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            {advisoryCouncil.map((adv, index) => (
-              <ScrollRevealCard key={adv.id} index={index} columns={3} reduceMotion={!!reduceMotion}>
-                <HoverCard lift={7} scale={1.015} className="h-full">
-                  <div className="bg-white rounded-3xl border border-slate-200 shadow-xs hover:border-blue-300 p-6 flex flex-col justify-between space-y-4 h-full">
-                    <div className="space-y-4">
-                      <div className="relative h-44 rounded-2xl overflow-hidden bg-gradient-to-br from-[#061324] via-[#0B254A] to-[#061324] p-5 flex flex-col items-center justify-center text-center">
-                        {adv.avatar ? (
-                          <img
-                            src={adv.avatar}
-                            alt={adv.name}
-                            className="absolute inset-0 w-full h-full object-cover"
-                          />
-                        ) : (
-                          <AvatarBadge name={adv.name} role={adv.role} size="xl" />
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 to-transparent" />
-                        <div className="relative z-10 mt-auto text-xs font-bold text-white">{adv.name}</div>
-                        <div className="absolute top-3 left-3 z-10">
-                          <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-950/80 text-white backdrop-blur-xs border border-white/10">
-                            {adv.academicYear}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div>
-                        <h3 className="font-bold text-lg text-slate-900">{adv.name}</h3>
-                        <div className="text-xs text-[#0078D4] font-semibold mt-0.5">
-                          {adv.role}
-                        </div>
-                        <div className="text-xs text-slate-500 mt-0.5">{adv.department}</div>
-                        <p className="text-xs text-slate-600 mt-3 leading-relaxed">{adv.bio}</p>
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-mono text-slate-500">
-                      <span>{adv.skills[0]} • {adv.skills[1]}</span>
-                      {adv.email && (
-                        <a href={`mailto:${adv.email}`} className="text-[#0078D4] hover:underline">
-                          <Mail className="w-4 h-4" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </HoverCard>
-              </ScrollRevealCard>
-            ))}
+            <a
+              href="/contact"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-slate-900 transition hover:bg-blue-50"
+            >
+              Get in touch
+              <ArrowUpRight className="h-4 w-4" />
+            </a>
           </div>
-        </section>
-      )}
-
-      
-    </div>
+        </div>
+      </section>
+    </main>
   );
 };

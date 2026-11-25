@@ -33,9 +33,6 @@ export const AdminTeamPage: React.FC = () => {
     academicYear: 'Year 3',
     category: 'Executive Leadership',
     avatar: '',
-    bio: '',
-    skills: ['TypeScript', 'Azure'],
-    mlsaBadge: 'MLSA Beta',
     linkedinUrl: '',
     githubUrl: '',
   });
@@ -48,9 +45,6 @@ export const AdminTeamPage: React.FC = () => {
       academicYear: 'Year 3',
       category: 'Executive Leadership',
       avatar: '',
-      bio: '',
-      skills: ['Azure', 'Leadership'],
-      mlsaBadge: 'MLSA Alpha',
       linkedinUrl: '',
       githubUrl: '',
     });
@@ -78,20 +72,20 @@ export const AdminTeamPage: React.FC = () => {
         message: `${editingMember.name}'s photo URL and role synchronized.`,
       });
     } else {
+      const category = editingMember.category || 'Executive Leadership';
       const newMember: TeamMember = {
         id: `member-${Date.now()}`,
         name: editingMember.name,
         role: editingMember.role,
         department: editingMember.department || 'Faculty of Applied Sciences',
         academicYear: editingMember.academicYear || 'Year 3',
-        category: (editingMember.category as any) || 'Executive Leadership',
+        category,
         avatar: editingMember.avatar || '',
-        bio: editingMember.bio || 'MS Club student executive representing UWU.',
-        skills:
-          editingMember.skills && editingMember.skills.length > 0
-            ? editingMember.skills
-            : ['Azure', 'Leadership'],
-        mlsaBadge: editingMember.mlsaBadge as any,
+        ...(category !== 'Executive Leadership' && {
+          bio: editingMember.bio || 'MS Club member representing UWU.',
+          skills: editingMember.skills?.length ? editingMember.skills : ['Azure', 'Leadership'],
+          mlsaBadge: editingMember.mlsaBadge,
+        }),
         linkedinUrl: editingMember.linkedinUrl,
         githubUrl: editingMember.githubUrl,
       };
@@ -180,7 +174,14 @@ export const AdminTeamPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            {['All', 'Executive Leadership', 'Domain Specialists', 'Faculty & Advisors'].map(
+            {[
+              'All',
+              'Executive Leadership',
+              'Committee Lead',
+              'Committee Member',
+              'Domain Specialists',
+              'Faculty & Advisors',
+            ].map(
               (cat) => (
                 <button
                   key={cat}
@@ -231,7 +232,7 @@ export const AdminTeamPage: React.FC = () => {
                   <td className="py-3.5 px-4">
                     <span className="font-semibold text-[#0078D4] block">{m.role}</span>
                     <span className="text-[10px] text-slate-500 font-mono">
-                      {m.skills.slice(0, 2).join(' • ')}
+                      {m.skills?.slice(0, 2).join(' • ') || '—'}
                     </span>
                   </td>
 
@@ -247,7 +248,7 @@ export const AdminTeamPage: React.FC = () => {
                         {m.mlsaBadge}
                       </span>
                     ) : (
-                      <span className="text-[10px] text-slate-400 font-mono">Faculty Patron</span>
+                      <span className="text-[10px] text-slate-400 font-mono">—</span>
                     )}
                   </td>
 
@@ -329,6 +330,8 @@ export const AdminTeamPage: React.FC = () => {
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white"
                     >
                       <option value="Executive Leadership">Executive Leadership</option>
+                      <option value="Committee Lead">Committee Lead</option>
+                      <option value="Committee Member">Committee Member</option>
                       <option value="Domain Specialists">Domain Specialists</option>
                       <option value="Faculty & Advisors">Faculty & Advisors</option>
                     </select>
@@ -388,16 +391,18 @@ export const AdminTeamPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Short Biography</label>
-                  <textarea
-                    rows={2}
-                    value={editingMember.bio || ''}
-                    onChange={(e) => setEditingMember({ ...editingMember, bio: e.target.value })}
-                    placeholder="Focus areas, achievements, Microsoft community contributions..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
-                  />
-                </div>
+                {editingMember.category !== 'Executive Leadership' && (
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Short Biography</label>
+                    <textarea
+                      rows={2}
+                      value={editingMember.bio || ''}
+                      onChange={(e) => setEditingMember({ ...editingMember, bio: e.target.value })}
+                      placeholder="Focus areas, achievements, Microsoft community contributions..."
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                    />
+                  </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>

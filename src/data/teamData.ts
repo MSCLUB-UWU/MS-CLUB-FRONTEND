@@ -1,69 +1,8 @@
 import { TeamMember } from '../types';
+import executiveCommittee from './executiveCommittee.json';
+import mentors from './mentors.json';
 
-export const TEAM_MEMBERS: TeamMember[] = [
-  // Executive Leadership
-  {
-    id: 'tm-01',
-    name: 'Kavindu Jayasuriya',
-    role: 'President',
-    department: 'Software Engineering',
-    academicYear: 'Final Year • SE',
-    mlsaBadge: 'MLSA Gold',
-    category: 'Executive Leadership',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-    bio: 'Cloud Architect lead spearheading university enterprise partnerships, Azure hackathons, and nationwide Microsoft Learn chapters.',
-    skills: ['Azure Cloud', 'Kubernetes', '.NET 9'],
-    githubUrl: 'https://github.com/kavindu-j',
-    linkedinUrl: 'https://linkedin.com/in/kavindu-j',
-    msLearnUrl: 'https://learn.microsoft.com',
-  },
-  {
-    id: 'tm-02',
-    name: 'Senuri Fernando',
-    role: 'Vice President',
-    department: 'Computer Science',
-    academicYear: 'Final Year • CS',
-    mlsaBadge: 'MLSA Beta',
-    category: 'Executive Leadership',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80',
-    bio: 'AI researcher and Copilot evangelist driving generative AI workshops, developer productivity tracks, and inclusive tech mentorship.',
-    skills: ['Prompt Eng', 'Azure AI', 'Python'],
-    githubUrl: 'https://github.com/senuri-f',
-    linkedinUrl: 'https://linkedin.com/in/senuri-f',
-    msLearnUrl: 'https://learn.microsoft.com',
-  },
-  {
-    id: 'tm-03',
-    name: 'Tharushi Jayawardena',
-    role: 'Secretary',
-    department: 'Computer Science & Technology',
-    academicYear: '3rd Year • CST',
-    mlsaBadge: 'MLSA Alpha',
-    category: 'Executive Leadership',
-    avatar: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=400&q=80',
-    bio: 'Oversees club operations, community relations, cross-campus partner integrations, and official technical communications.',
-    skills: ['Operations', 'Power Automate', 'Agile'],
-    githubUrl: 'https://github.com/tharushi-j',
-    linkedinUrl: 'https://linkedin.com/in/tharushi-j',
-    msLearnUrl: 'https://learn.microsoft.com',
-  },
-  {
-    id: 'tm-04',
-    name: 'Dimuthu Wickramasinghe',
-    role: 'Treasurer',
-    department: 'Industrial Information Technology',
-    academicYear: '3rd Year • IIT',
-    mlsaBadge: 'Fiscal Lead',
-    category: 'Executive Leadership',
-    avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80',
-    bio: 'Directs fiscal allocation, annual hackathon sponsorships, hardware inventory, and resource logistics for university tech drives.',
-    skills: ['Power BI', 'FinOps', 'Logistics'],
-    githubUrl: 'https://github.com/dimuthu-w',
-    linkedinUrl: 'https://linkedin.com/in/dimuthu-w',
-    msLearnUrl: 'https://learn.microsoft.com',
-  },
-
-  // Domain Specialists & Directors
+const DOMAIN_SPECIALISTS: TeamMember[] = [
   {
     id: 'tm-05',
     name: 'Kasun Perera',
@@ -142,41 +81,10 @@ export const TEAM_MEMBERS: TeamMember[] = [
     skills: ['Imagine Cup', 'Scrum', 'Mentoring'],
     githubUrl: 'https://github.com',
   },
+];
 
-  // Faculty Mentors & Advisors
-  {
-    id: 'tm-11',
-    name: 'Dr. Asela Perera',
-    role: 'Senior Lecturer in Computer Systems',
-    department: 'Faculty of Technological Studies, UWU',
-    academicYear: 'Faculty Advisor',
-    category: 'Faculty & Advisors',
-    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=400&q=80',
-    bio: 'Guides the club’s curriculum governance, cloud-native curriculum integration, and institutional funding initiatives.',
-    skills: ['Ph.D.', 'Cloud Architectures', 'Curriculum Design'],
-    email: 'asela.p@uwu.ac.lk',
-  },
-  {
-    id: 'tm-12',
-    name: 'Prof. Hiruni Silva',
-    role: 'Head of Computing',
-    department: 'Uva Wellassa University of Sri Lanka',
-    academicYear: 'Academic Patron',
-    category: 'Faculty & Advisors',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80',
-    bio: 'Provides strategic leadership, departmental resources, and industry-academia synergy for student technical research papers.',
-    skills: ['Chair of Research', 'Machine Learning', 'AI Systems'],
-    email: 'hiruni.s@uwu.ac.lk',
-  },
-  {
-    id: 'tm-13',
-    name: 'Kasun Wickramaratne',
-    role: 'Senior Cloud Architect',
-    department: 'Enterprise Solutions, Global Tech',
-    academicYear: 'Microsoft MVP',
-    category: 'Faculty & Advisors',
-    avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80',
-    bio: 'Mentors hackathon finalists, advises on modern Microsoft enterprise architecture, and facilitates corporate internship pathways.',
-    skills: ['Azure MVP', '9x Certified', 'Enterprise Cloud'],
-  },
+export const TEAM_MEMBERS: TeamMember[] = [
+  ...(executiveCommittee as TeamMember[]),
+  ...DOMAIN_SPECIALISTS,
+  ...(mentors as TeamMember[]),
 ];

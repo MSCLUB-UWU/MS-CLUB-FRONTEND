@@ -152,10 +152,15 @@ export interface TeamMember {
   department: string;
   academicYear: string;
   mlsaBadge?: 'MLSA Gold' | 'MLSA Beta' | 'MLSA Alpha' | 'Fiscal Lead' | 'Lead Designer' | 'OSS Maintainer' | 'Competition Lead' | 'Lead Facilitator';
-  category: 'Executive Leadership' | 'Domain Specialists' | 'Faculty & Advisors';
+  category:
+    | 'Executive Leadership'
+    | 'Committee Lead'
+    | 'Committee Member'
+    | 'Domain Specialists'
+    | 'Faculty & Advisors';
   avatar: string;
-  bio: string;
-  skills: string[];
+  bio?: string;
+  skills?: string[];
   githubUrl?: string;
   linkedinUrl?: string;
   msLearnUrl?: string;
