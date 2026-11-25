@@ -35,6 +35,7 @@ import { GALLERY_DATA } from '../../data/galleryData';
 import { readLocalData } from '../../data/localData';
 import { FEATURED_HACKATHON } from '../../data/hackathonsData';
 import { EventRegistrationModal } from '../../components/forms/EventRegistrationModal';
+import { PUBLIC_EVENTS_AND_HACKATHONS_ENABLED } from '../../config/features';
 import { LightboxModal } from '../../components/gallery/LightboxModal';
 import { TechBanner, AvatarBadge } from '../../components/common/TechVisual';
 import {
@@ -172,15 +173,17 @@ export const HomePage: React.FC = () => {
 
               <FadeIn direction="up" delay={0.3}>
                 <div className="flex flex-wrap items-center gap-3">
-                  <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                    <Link
-                      to="/events"
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#0078D4] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 transition-all hover:bg-[#106EBE] hover:shadow-xl"
-                    >
-                      Find your next event
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </motion.div>
+                  {PUBLIC_EVENTS_AND_HACKATHONS_ENABLED && (
+                    <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                      <Link
+                        to="/events"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#0078D4] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 transition-all hover:bg-[#106EBE] hover:shadow-xl"
+                      >
+                        Find your next event
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    </motion.div>
+                  )}
                   <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
                     <Link
                       to="/about"
@@ -1091,15 +1094,17 @@ export const HomePage: React.FC = () => {
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3.5 pt-4">
-              <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-                <Link
-                  to="/events"
-                  className="inline-flex items-center gap-2 bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-sm px-6 py-3.5 rounded-xl shadow-lg transition-all"
-                >
-                  <Calendar className="w-4 h-4" />
-                  <span>Explore Our Events</span>
-                </Link>
-              </motion.div>
+              {PUBLIC_EVENTS_AND_HACKATHONS_ENABLED && (
+                <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
+                  <Link
+                    to="/events"
+                    className="inline-flex items-center gap-2 bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-sm px-6 py-3.5 rounded-xl shadow-lg transition-all"
+                  >
+                    <Calendar className="w-4 h-4" />
+                    <span>Explore Our Events</span>
+                  </Link>
+                </motion.div>
+              )}
               <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
                 <Link
                   to="/contact"

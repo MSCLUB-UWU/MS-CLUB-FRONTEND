@@ -1,6 +1,8 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
+  BookOpen,
   Clock,
   ExternalLink,
   Facebook,
@@ -8,6 +10,7 @@ import {
   Linkedin,
   Mail,
   MapPin,
+  Users,
   Youtube,
 } from 'lucide-react';
 import { FadeIn } from '../../components/common/MotionWrapper';
@@ -187,6 +190,40 @@ export const ContactPage: React.FC = () => (
                 <ExternalLink className="h-3.5 w-3.5 text-slate-400 transition group-hover:text-[#0078D4]" />
               </a>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-8 rounded-3xl bg-gradient-to-br from-[#061324] to-[#10365A] p-6 text-white shadow-sm sm:p-8">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-xl">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-cyan-300">
+              Explore MS Club UWU
+            </p>
+            <h2 className="mt-2 text-2xl font-extrabold">
+              See what our community is building.
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-300">
+              Meet the students behind the club and discover ideas shared by our community.
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link
+              to="/team"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0078D4] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#106EBE]"
+            >
+              <Users className="h-4 w-4" />
+              Meet the Team
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/articles"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/15"
+            >
+              <BookOpen className="h-4 w-4" />
+              Explore Articles
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
           </div>
         </div>
       </section>

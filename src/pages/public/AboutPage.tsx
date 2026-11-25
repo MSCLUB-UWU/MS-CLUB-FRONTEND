@@ -27,6 +27,7 @@ import {
   Float,
   AnimatedCounter,
 } from '../../components/common/MotionWrapper';
+import { PUBLIC_EVENTS_AND_HACKATHONS_ENABLED } from '../../config/features';
 
 export const AboutPage: React.FC = () => {
   const { scrollYProgress } = useScroll();
@@ -87,15 +88,17 @@ export const AboutPage: React.FC = () => {
 
               <FadeIn direction="up" delay={0.3}>
                 <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                  <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                    <Link
-                      to="/events"
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#0078D4] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 transition-all hover:-translate-y-0.5 hover:bg-[#106EBE] active:bg-[#005A9E]"
-                    >
-                      <span>Find your next event</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  </motion.div>
+                  {PUBLIC_EVENTS_AND_HACKATHONS_ENABLED && (
+                    <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                      <Link
+                        to="/events"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#0078D4] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 transition-all hover:-translate-y-0.5 hover:bg-[#106EBE] active:bg-[#005A9E]"
+                      >
+                        <span>Find your next event</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    </motion.div>
+                  )}
                   <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
                     <Link
                       to="/team"

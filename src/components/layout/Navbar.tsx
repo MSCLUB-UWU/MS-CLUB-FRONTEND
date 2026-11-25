@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { Menu, X, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
+import { PUBLIC_EVENTS_AND_HACKATHONS_ENABLED } from '../../config/features';
 
 export const Navbar: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -16,8 +17,12 @@ export const Navbar: React.FC = () => {
   const navLinks = [
     { name: 'Home', path: '/' },
     { name: 'About Us', path: '/about' },
-    { name: 'Events', path: '/events' },
-    { name: 'Hackathons', path: '/hackathons' },
+    ...(PUBLIC_EVENTS_AND_HACKATHONS_ENABLED
+      ? [
+          { name: 'Events', path: '/events' },
+          { name: 'Hackathons', path: '/hackathons' },
+        ]
+      : []),
     { name: 'Articles', path: '/articles' },
     { name: 'Gallery', path: '/gallery' },
     { name: 'Our Team', path: '/team' },
@@ -78,15 +83,17 @@ export const Navbar: React.FC = () => {
 
           {/* Right Action & Mobile Toggle */}
           <div className="flex items-center gap-2 sm:gap-3">
-            <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-              <Link
-                to="/events"
-                className="inline-flex items-center gap-1.5 bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-semibold text-xs px-4 py-2.5 rounded-lg shadow-sm transition-all duration-200"
-              >
-                <span>Explore Events</span>
-                <ArrowRight className="w-4 h-4 hidden sm:inline" />
-              </Link>
-            </motion.div>
+            {PUBLIC_EVENTS_AND_HACKATHONS_ENABLED && (
+              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                <Link
+                  to="/events"
+                  className="inline-flex items-center gap-1.5 bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-semibold text-xs px-4 py-2.5 rounded-lg shadow-sm transition-all duration-200"
+                >
+                  <span>Explore Events</span>
+                  <ArrowRight className="w-4 h-4 hidden sm:inline" />
+                </Link>
+              </motion.div>
+            )}
 
             {/* Mobile menu button */}
             <motion.button

@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { NotificationProvider } from './context/NotificationContext';
 import { AdminAuthProvider } from './context/AdminAuthContext';
+import { PUBLIC_EVENTS_AND_HACKATHONS_ENABLED } from './config/features';
 
 // Layouts
 import { PublicLayout } from './components/layout/PublicLayout';
@@ -43,11 +44,20 @@ export function App() {
             <Route path="/" element={<PublicLayout />}>
               <Route index element={<HomePage />} />
               <Route path="about" element={<AboutPage />} />
-              <Route path="events" element={<EventsPage />} />
-              <Route path="events/:slug" element={<EventDetailPage />} />
-              <Route path="hackathons" element={<HackathonsPage />} />
-              <Route path="hackathons/register" element={<HackathonRegisterPage />} />
-              <Route path="hackathons/:id" element={<HackathonDetailPage />} />
+              {PUBLIC_EVENTS_AND_HACKATHONS_ENABLED ? (
+                <>
+                  <Route path="events" element={<EventsPage />} />
+                  <Route path="events/:slug" element={<EventDetailPage />} />
+                  <Route path="hackathons" element={<HackathonsPage />} />
+                  <Route path="hackathons/register" element={<HackathonRegisterPage />} />
+                  <Route path="hackathons/:id" element={<HackathonDetailPage />} />
+                </>
+              ) : (
+                <>
+                  <Route path="events/*" element={<Navigate to="/" replace />} />
+                  <Route path="hackathons/*" element={<Navigate to="/" replace />} />
+                </>
+              )}
               <Route path="articles" element={<ArticlesPage />} />
               <Route path="articles/:slug" element={<Navigate to="/articles" replace />} />
               <Route path="gallery" element={<GalleryPage />} />
