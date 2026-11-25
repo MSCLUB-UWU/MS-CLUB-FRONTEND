@@ -243,42 +243,42 @@ export const TeamPage: React.FC = () => {
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#F7F9FC]">
-      <section className="relative isolate overflow-hidden border-b border-blue-100 bg-gradient-to-br from-[#071A33] via-[#0A3970] to-[#0876C9] text-white">
+      <section className="relative isolate overflow-hidden border-b border-slate-200 bg-gradient-to-br from-sky-50 via-white to-[#FAFAFC] text-slate-900">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-36 -top-40 h-[32rem] w-[32rem] rounded-full bg-cyan-300/20 blur-3xl"
+          className="pointer-events-none absolute -right-36 -top-40 h-[32rem] w-[32rem] rounded-full bg-sky-200/45 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-48 left-1/4 h-[30rem] w-[30rem] rounded-full bg-blue-300/15 blur-3xl"
+          className="pointer-events-none absolute -bottom-48 left-1/4 h-[30rem] w-[30rem] rounded-full bg-emerald-100/60 blur-3xl"
         />
-        <div className="pointer-events-none absolute inset-0 -z-10 opacity-20 [background-image:radial-gradient(rgba(255,255,255,0.8)_1px,transparent_1px)] [background-size:28px_28px]" />
+        <div className="pointer-events-none absolute inset-0 -z-10 opacity-30 [background-image:radial-gradient(rgba(0,120,212,0.16)_1px,transparent_1px)] [background-size:28px_28px]" />
         <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-14 sm:px-6 sm:pb-16 sm:pt-20 lg:px-8 lg:pb-20 lg:pt-24">
           <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
             <div className="relative z-10 max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold tracking-wide text-blue-50 shadow-lg shadow-blue-950/10 backdrop-blur">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-lime-300" />
-                MS CLUB UWU <span className="text-blue-200">/</span> XCOM 2026/27
+              <div className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white/80 px-3.5 py-2 text-xs font-semibold tracking-wide text-sky-900 shadow-sm backdrop-blur">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[#7FBA00]" />
+                MS CLUB UWU <span className="text-sky-400">/</span> XCOM 2026/27
               </div>
-              <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+              <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
                 Driven by people.
                 <br />
-                <span className="bg-gradient-to-r from-cyan-200 via-sky-100 to-white bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-[#0078D4] via-sky-600 to-emerald-600 bg-clip-text text-transparent">
                   Built for what&apos;s next.
                 </span>
               </h1>
-              <p className="mt-5 max-w-xl text-base leading-7 text-blue-100 sm:text-lg sm:leading-8">
+              <p className="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
                 Meet the students turning ideas into action and building a
                 stronger technology community at Uva Wellassa University.
               </p>
               <a
                 href="#xcom-directory"
-                className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-[#07356A] shadow-xl shadow-blue-950/20 transition hover:-translate-y-0.5 hover:bg-cyan-50 focus:outline-none focus:ring-4 focus:ring-white/30"
+                className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#0078D4] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-900/15 transition hover:-translate-y-0.5 hover:bg-[#106EBE] focus:outline-none focus:ring-4 focus:ring-blue-200"
               >
                 Meet the XCOM
                 <ArrowUpRight className="h-4 w-4" />
               </a>
-              <p className="mt-4 text-xs font-medium tracking-wide text-blue-200">
+              <p className="mt-4 text-xs font-medium tracking-wide text-slate-500">
                 Student-led · Community-powered · UWU
               </p>
             </div>
@@ -290,20 +290,20 @@ export const TeamPage: React.FC = () => {
             >
               <div
                 aria-hidden="true"
-                className="absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15 bg-white/[0.04] shadow-[0_0_100px_rgba(125,211,252,0.2)] sm:h-80 sm:w-80"
+                className="absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border border-sky-200/80 bg-white/45 shadow-[0_0_100px_rgba(125,211,252,0.2)] sm:h-80 sm:w-80"
               />
               <div
                 aria-hidden="true"
-                className="absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-cyan-100/25 sm:h-64 sm:w-64"
+                className="absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-sky-300/50 sm:h-64 sm:w-64"
               />
-              <div className="relative z-10 flex h-40 w-40 flex-col items-center justify-center rounded-[2rem] border border-white/20 bg-gradient-to-br from-white/20 to-white/[0.06] text-center shadow-2xl shadow-blue-950/30 backdrop-blur-xl sm:h-48 sm:w-48">
-                <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-200/15 text-cyan-100 ring-1 ring-white/15">
+              <div className="relative z-10 flex h-40 w-40 flex-col items-center justify-center rounded-[2rem] border border-white/80 bg-white/75 text-center shadow-xl shadow-sky-900/10 backdrop-blur-xl sm:h-48 sm:w-48">
+                <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-100 text-[#0078D4] ring-1 ring-sky-200/70">
                   <Users className="h-6 w-6" />
                 </span>
-                <span className="text-xl font-extrabold tracking-[0.16em] text-white sm:text-2xl">
+                <span className="text-xl font-extrabold tracking-[0.16em] text-slate-900 sm:text-2xl">
                   UWU
                 </span>
-                <span className="mt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-blue-100">
+                <span className="mt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
                   XCOM · 2026/27
                 </span>
               </div>
@@ -323,16 +323,16 @@ export const TeamPage: React.FC = () => {
                 return (
                   <span
                     key={value}
-                    className={`absolute ${positions[index]} z-20 inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#0A3970]/80 px-3 py-2 text-[10px] font-bold tracking-[0.12em] text-blue-50 shadow-lg shadow-blue-950/20 backdrop-blur sm:px-4 sm:text-xs`}
+                    className={`absolute ${positions[index]} z-20 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 px-3 py-2 text-[10px] font-bold tracking-[0.12em] text-slate-700 shadow-md shadow-blue-900/5 backdrop-blur sm:px-4 sm:text-xs`}
                   >
-                    <span className="h-1.5 w-1.5 rounded-full bg-cyan-200" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#0078D4]" />
                     {value}
                   </span>
                 );
               })}
               <div
                 aria-hidden="true"
-                className="absolute right-[17%] top-[6%] h-3 w-3 rounded-full bg-lime-300 shadow-[0_0_24px_rgba(190,242,100,0.9)]"
+                className="absolute right-[17%] top-[6%] h-3 w-3 rounded-full bg-[#7FBA00] shadow-[0_0_24px_rgba(127,186,0,0.45)]"
               />
             </div>
           </div>
@@ -341,10 +341,10 @@ export const TeamPage: React.FC = () => {
             {directoryFilters.map((filter) => (
               <div
                 key={filter}
-                className="rounded-2xl border border-white/15 bg-white/[0.08] p-4 shadow-lg shadow-blue-950/10 backdrop-blur-sm transition hover:bg-white/[0.13] sm:p-5"
+                className="rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm transition hover:bg-white sm:p-5"
               >
-                <p className="text-2xl font-extrabold sm:text-3xl">{counts[filter]}</p>
-                <p className="mt-1 text-xs font-medium text-blue-100 sm:text-sm">
+                <p className="text-2xl font-extrabold text-slate-900 sm:text-3xl">{counts[filter]}</p>
+                <p className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">
                   {categoryLabels[filter]}
                 </p>
               </div>
