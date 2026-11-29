@@ -33,11 +33,13 @@ import { EVENTS_DATA } from '../../data/eventsData';
 import { ARTICLES_DATA } from '../../data/articlesData';
 import { GALLERY_DATA } from '../../data/galleryData';
 import { readLocalData } from '../../data/localData';
-import { FEATURED_HACKATHON } from '../../data/hackathonsData';
+import { FEATURED_HACKATHON, HACKATHONS_DATA } from '../../data/hackathonsData';
 import { EventRegistrationModal } from '../../components/forms/EventRegistrationModal';
 import { PUBLIC_EVENTS_AND_HACKATHONS_ENABLED } from '../../config/features';
 import { LightboxModal } from '../../components/gallery/LightboxModal';
 import { TechBanner, AvatarBadge } from '../../components/common/TechVisual';
+import { apiGetEvents, apiGetHackathons, apiGetArticles } from '../../services/api';
+import { EventItem, HackathonItem, ArticleItem } from '../../types';
 import {
   FadeIn,
   StaggerContainer,
@@ -54,7 +56,7 @@ const getEventStartDate = (date: string): number => {
 };
 
 export const HomePage: React.FC = () => {
-  const [articles] = useState(() => readLocalData('msclub-articles', ARTICLES_DATA));
+  const [articles, setArticles] = useState<ArticleItem[]>(() => readLocalData('msclub-articles', ARTICLES_DATA));
   const [galleryItems] = useState(() => readLocalData('msclub-gallery', GALLERY_DATA));
   const [selectedEventForReg, setSelectedEventForReg] = useState<any | null>(null);
   const [selectedGalleryItem, setSelectedGalleryItem] = useState<any | null>(null);
@@ -68,18 +70,59 @@ export const HomePage: React.FC = () => {
     restDelta: 0.001,
   });
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const upcomingEvents = EVENTS_DATA
-    .map((event) => ({ event, startDate: getEventStartDate(event.date) }))
-    .filter(({ startDate }) => !Number.isNaN(startDate) && startDate >= today.getTime())
-    .sort((a, b) => a.startDate - b.startDate)
-    .map(({ event }) => event);
-  const featuredEvent = upcomingEvents[0] ?? EVENTS_DATA[0];
-  const otherUpcomingEvents = upcomingEvents.length > 0
-    ? upcomingEvents.slice(1, 4)
-    : EVENTS_DATA.slice(1, 4);
-  const featuredArticles = articles.slice(0, 3);
+  const [eventsList, setEventsList] = useState<EventItem[]>(EVENTS_DATA);
+  const [hackathonsList, setHackathonsList] = useState<HackathonItem[]>(HACKATHONS_DATA);
+
+  useEffect(() => {
+    apiGetEvents()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setEventsList(data);
+        } else {
+          setEventsList([]);
+        }
+      })
+      .catch((err) => {
+        console.warn('Could not load events on home page:', err);
+        setEventsList([]);
+      });
+
+    apiGetHackathons()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setHackathonsList(data);
+        } else {
+          setHackathonsList([]);
+        }
+      })
+      .catch((err) => {
+        console.warn('Could not load hackathons on home page:', err);
+        setHackathonsList([]);
+      });
+
+    apiGetArticles()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setArticles(data);
+        }
+      })
+      .catch((err) => {
+        console.warn('Could not load articles on home page:', err);
+      });
+  }, []);
+
+  const latestHackathon = hackathonsList[0] || null;
+  const featuredHackathon = latestHackathon;
+
+  const featuredEvent = eventsList.find((e) => e.isFlagship) || eventsList[0] || null;
+  const otherUpcomingEvents = eventsList.filter((e) => e.id !== featuredEvent?.id).slice(0, 3);
+  const liveArticles = articles.filter((a) => !a.status || a.status === 'Live');
+  const sortedArticles = [...liveArticles].sort((a, b) => {
+    const dateA = new Date((a as any).createdAt || a.publishedAt || 0).getTime();
+    const dateB = new Date((b as any).createdAt || b.publishedAt || 0).getTime();
+    return dateB - dateA;
+  });
+  const featuredArticles = sortedArticles.slice(0, 3);
   const galleryPreview = galleryItems.slice(0, 7);
 
   useEffect(() => {
@@ -262,24 +305,24 @@ export const HomePage: React.FC = () => {
                   }}
                   className="relative overflow-hidden rounded-[2rem] border border-white/80 bg-slate-200 shadow-2xl shadow-slate-900/15"
                 >
-                    <motion.img
-                      src="./hero.jpeg"
-                      alt="Students sharing a laugh while learning together around a laptop"
-                      fetchPriority="high"
-                      initial={{ scale: 1.08 }}
-                      animate={{ scale: 1 }}
-                      transition={{ duration: 1, delay: 0.15, ease: 'easeOut' }}
-                      className="h-[360px] w-full object-cover object-center sm:h-[480px]"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/10" />
-                    <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8">
-                      <span className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-200">
-                        Learn it. Try it. Share it.
-                      </span>
-                      <p className="mt-2 max-w-sm text-2xl font-bold leading-tight text-white sm:text-3xl">
-                        A great idea gets even better together.
-                      </p>
-                    </div>
+                  <motion.img
+                    src="./hero.jpeg"
+                    alt="Students sharing a laugh while learning together around a laptop"
+                    fetchPriority="high"
+                    initial={{ scale: 1.08 }}
+                    animate={{ scale: 1 }}
+                    transition={{ duration: 1, delay: 0.15, ease: 'easeOut' }}
+                    className="h-[360px] w-full object-cover object-center sm:h-[480px]"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/10" />
+                  <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8">
+                    <span className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-200">
+                      Learn it. Try it. Share it.
+                    </span>
+                    <p className="mt-2 max-w-sm text-2xl font-bold leading-tight text-white sm:text-3xl">
+                      A great idea gets even better together.
+                    </p>
+                  </div>
                 </motion.div>
                 <div className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-lg sm:p-4">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#0078D4]">
@@ -297,171 +340,291 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 2. FEATURED HACKATHON SECTION (Dark Contrast) */}
-      {/*<section className="relative bg-[#061324] text-white py-16 sm:py-24 overflow-hidden border-y border-slate-800">
-        
-        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-600/15 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-cyan-500/15 blur-3xl pointer-events-none" />
+      {featuredHackathon && (
+        <section className="relative bg-[#061324] text-white py-16 sm:py-24 overflow-hidden border-y border-slate-800">
+          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-600/15 blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-cyan-500/15 blur-3xl pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        
-          <FadeIn direction="up">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
-              <div>
-                <div className="flex items-center gap-2.5 mb-3">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-bold tracking-wider uppercase">
-                    <Trophy className="w-3.5 h-3.5" />
-                    FLAGSHIP NATIONAL COMPETITION
-                  </span>
-                  <span className="text-xs text-slate-400 hidden sm:inline">
-                    Season 2026/2027
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <FadeIn direction="up">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+                <div>
+                  <div className="flex items-center gap-2.5 mb-3">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-bold tracking-wider uppercase">
+                      <Trophy className="w-3.5 h-3.5" />
+                      FLAGSHIP NATIONAL COMPETITION
+                    </span>
+                    <span className="text-xs text-slate-400 hidden sm:inline">
+                      {featuredHackathon?.edition || 'Season 2026/2027'}
+                    </span>
+                  </div>
+                  <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
+                    Think Big. Build Bold. <br className="hidden sm:inline" />
+                    <span className="text-[#50E6FF]">Hack Together.</span>
+                  </h2>
+                  <p className="text-sm sm:text-base text-slate-300 mt-2 max-w-2xl leading-relaxed">
+                    Bring your ideas to life, collaborate with brilliant minds, and create innovative solutions through our hackathon experience.
+                  </p>
+                </div>
+
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold self-start md:self-auto">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>
+                    {featuredHackathon?.isComingSoon || featuredHackathon?.status === 'Coming Soon'
+                      ? 'Coming Soon — Pre-Announcement'
+                      : featuredHackathon
+                        ? `Registration Active — ${featuredHackathon.daysRemaining || 14} Days Left`
+                        : 'National Competitions Arena'}
                   </span>
                 </div>
-                <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
-                  Think Big. Build Bold. <br className="hidden sm:inline" />
-                  <span className="text-[#50E6FF]">Hack Together.</span>
-                </h2>
-                <p className="text-sm sm:text-base text-slate-300 mt-2 max-w-2xl leading-relaxed">
-                  Bring your ideas to life, collaborate with brilliant minds, and create innovative solutions through our hackathon experience.
-                </p>
               </div>
+            </FadeIn>
 
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold self-start md:self-auto">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Registration Open — 12 Days Left</span>
-              </div>
-            </div>
-          </FadeIn> 
+            <ScaleIn delay={0.1}>
+              <div className="bg-[#071120] rounded-3xl border border-cyan-500/30 p-6 sm:p-10 shadow-[0_0_50px_rgba(0,120,212,0.2)] relative overflow-hidden">
+                {/* Top highlight light beam */}
+                <div className="pointer-events-none absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#50E6FF] to-transparent opacity-80" />
 
-          
-          
-          <ScaleIn delay={0.1}>
-            
-            <div className="bg-[#0B172B] rounded-3xl border border-slate-700/80 p-6 sm:p-10 shadow-2xl relative overflow-hidden">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              
-                
-                <div className="lg:col-span-7 space-y-6">
-                  <div>
-                  
-                    <span className="inline-block text-[11px] font-mono font-bold uppercase tracking-widest text-amber-400 bg-amber-950/60 border border-amber-600/40 px-3 py-1 rounded-lg mb-2">
-                      {FEATURED_HACKATHON.name}
-                    </span>
-                  
-                    
-                    <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
-                      Cloud &amp; AI National Hackathon
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
-                      <strong className="text-cyan-300">Theme:</strong> Intelligent Solutions for Sustainable Impact &amp; Smart Agro-Tech. Develop high-impact prototypes utilizing Azure Cognitive Services, IoT Hubs, and Power Platform.
-                    </p> 
-                  </div>
+                {/* Ambient atmospheric radial glows */}
+                <div className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#0078D4]/20 blur-[80px]" />
+                <div className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-[#50E6FF]/15 blur-[80px]" />
 
-                  
-                  
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-                      <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
-                        <Calendar className="w-3.5 h-3.5 text-cyan-400" />
-                        Timeline
+                {/* Subtle cyber grid backdrop */}
+                <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#ffffff08_1px,transparent_1px),linear-gradient(to_bottom,#ffffff08_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)]" />
+
+                {featuredHackathon ? (
+                  featuredHackathon.isComingSoon || featuredHackathon.status === 'Coming Soon' ? (
+                    <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center py-4 sm:py-6">
+                      {/* Left Column (7 cols): Announcement Content */}
+                      <div className="lg:col-span-7 space-y-5 text-left">
+                        {/* Highlighted Pulsing Beacon Badge */}
+                        <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full text-xs font-mono font-bold bg-[#0078D4]/15 border border-[#50E6FF]/40 text-[#50E6FF] backdrop-blur-md shadow-[0_0_20px_rgba(80,230,255,0.25)]">
+                          <span className="relative flex h-2 w-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-400"></span>
+                          </span>
+                          <span className="tracking-widest uppercase">
+                            {featuredHackathon.comingSoonBanner?.badge || 'COMING SOON • PRE-ANNOUNCEMENT'}
+                          </span>
+                        </div>
+
+                        {/* Highlight Hero Title */}
+                        <div className="space-y-2">
+                          <h3 className="text-3xl sm:text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#50E6FF] tracking-tight leading-tight">
+                            {featuredHackathon.name}
+                          </h3>
+                          {featuredHackathon.theme && (
+                            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-xl bg-cyan-950/60 border border-cyan-800/60 text-sm sm:text-base font-bold text-[#50E6FF] shadow-sm">
+                              <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                              <span>{featuredHackathon.theme}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Clean Teaser Headline */}
+                        <p className="text-xs sm:text-sm md:text-base text-slate-300 leading-relaxed font-normal max-w-xl">
+                          {featuredHackathon.comingSoonBanner?.headline ||
+                            featuredHackathon.tagline ||
+                            'Official challenge tracks, team registrations, and Azure cloud sandbox quotas will be revealed soon. Stay tuned!'}
+                        </p>
+
+                        {/* Minimal Metadata Spec Chip */}
+                        <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-400">
+                          <div className="inline-flex items-center gap-2 bg-slate-900/80 border border-slate-800 px-3.5 py-1.5 rounded-xl">
+                            <span className="text-cyan-400 font-semibold">{featuredHackathon.edition}</span>
+                            <span className="text-slate-600">•</span>
+                            <span>{featuredHackathon.venue || 'UWU Innovation Center'}</span>
+                          </div>
+                        </div>
+
+                        {/* High-Impact Glowing CTA Button */}
+                        <div className="pt-2">
+                          <Link
+                            to={`/hackathons/${featuredHackathon.id}`}
+                            className="group relative inline-flex items-center gap-2.5 bg-gradient-to-r from-[#0078D4] to-[#00A4EF] hover:from-[#006cbd] hover:to-[#50E6FF] text-white font-extrabold text-xs sm:text-sm px-8 py-3.5 rounded-xl shadow-[0_0_25px_rgba(0,120,212,0.45)] hover:shadow-[0_0_35px_rgba(80,230,255,0.6)] transition-all duration-300 transform hover:-translate-y-0.5"
+                          >
+                            <span>Explore Competition Details</span>
+                            <ArrowRight className="w-4 h-4 text-white group-hover:translate-x-1 transition-transform" />
+                          </Link>
+                        </div>
                       </div>
-                      <div className="font-bold text-white mt-1">Nov 28–30, 2026</div>
+
+                      {/* Right Column (5 cols): THE VISUAL BANNER */}
+                      <div className="lg:col-span-5">
+                        <div className="relative group rounded-2xl overflow-hidden border border-cyan-500/40 shadow-[0_0_40px_rgba(0,120,212,0.35)] bg-slate-900 aspect-[16/10] sm:aspect-[16/9] lg:aspect-[4/3] flex items-center justify-center">
+                          <TechBanner
+                            title={featuredHackathon.name}
+                            category={featuredHackathon.theme || featuredHackathon.edition}
+                            imageUrl={featuredHackathon.bannerImage}
+                            type="hackathon"
+                            size="lg"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                          <div className="absolute top-3 right-3 px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-slate-950/80 backdrop-blur-md border border-cyan-500/40 text-cyan-300 shadow-md">
+                            PREVIEW
+                          </div>
+                          <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent flex items-center justify-between text-[11px] font-mono text-slate-300 pointer-events-none">
+                            <span className="text-white font-semibold truncate max-w-[65%]">{featuredHackathon.name}</span>
+                            <span className="text-cyan-400 font-bold shrink-0">{featuredHackathon.edition}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                      <div className="lg:col-span-7 space-y-6">
+                        <div>
+                          <span className="inline-block text-[11px] font-mono font-bold uppercase tracking-widest text-amber-400 bg-amber-950/60 border border-amber-600/40 px-3 py-1 rounded-lg mb-2">
+                            {featuredHackathon.edition}
+                          </span>
+                          <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
+                            {featuredHackathon.name}
+                          </h3>
+                          <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                            <strong className="text-cyan-300">Theme:</strong> {featuredHackathon.theme}. {featuredHackathon.tagline}
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                          <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                            <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
+                              <Calendar className="w-3.5 h-3.5 text-cyan-400" />
+                              Timeline
+                            </div>
+                            <div className="font-bold text-white mt-1 truncate">{featuredHackathon.timelineRange}</div>
+                          </div>
+
+                          <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                            <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
+                              <MapPin className="w-3.5 h-3.5 text-cyan-400" />
+                              Venue
+                            </div>
+                            <div className="font-bold text-white mt-1 truncate">{featuredHackathon.venue}</div>
+                          </div>
+
+                          <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                            <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
+                              <Users className="w-3.5 h-3.5 text-cyan-400" />
+                              Team Size
+                            </div>
+                            <div className="font-bold text-white mt-1">
+                              {featuredHackathon.teamSizeMin}–{featuredHackathon.teamSizeMax} Members
+                            </div>
+                          </div>
+
+                          <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                            <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
+                              <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                              Grand Prize
+                            </div>
+                            <div className="font-bold text-amber-300 mt-1 truncate">
+                              {featuredHackathon.grandPrize || featuredHackathon.totalPool || 'LKR 350,000'}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                            <Link
+                              to={`/hackathons/${featuredHackathon.id}`}
+                              className="inline-flex items-center gap-2 bg-[#50E6FF] hover:bg-[#32d4f0] text-slate-950 font-extrabold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-lg transition-transform"
+                            >
+                              <span>View Hackathon Details</span>
+                              <ArrowRight className="w-4 h-4 text-slate-950" />
+                            </Link>
+                          </motion.div>
+                          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                            <Link
+                              to={`/hackathons/register?hackathon=${featuredHackathon.id}`}
+                              className="inline-flex items-center gap-2 bg-[#0078D4] hover:bg-[#106EBE] text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-md transition-colors"
+                            >
+                              <Rocket className="w-4 h-4" />
+                              <span>Register Squad</span>
+                            </Link>
+                          </motion.div>
+                          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                            <Link
+                              to="/hackathons"
+                              className="inline-flex items-center gap-2 bg-transparent hover:bg-slate-800 text-slate-200 font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl border border-slate-700 transition-colors"
+                            >
+                              <span>All Competitions</span>
+                            </Link>
+                          </motion.div>
+                        </div>
+                      </div>
+
+                      <div className="lg:col-span-5 space-y-4">
+                        <div className="bg-[#07101E] border border-cyan-500/40 rounded-2xl p-5 shadow-inner">
+                          <div className="flex items-center justify-between text-xs font-bold text-slate-300 mb-3 uppercase tracking-wider">
+                            <span>REGISTRATION CLOSES IN</span>
+                            <Flame className="w-4 h-4 text-amber-400 animate-pulse" />
+                          </div>
+                          <CountdownTimer
+                            initialDays={featuredHackathon.daysRemaining || 14}
+                            initialHours={featuredHackathon.hoursRemaining || 10}
+                            initialMins={featuredHackathon.minsRemaining || 30}
+                            initialSecs={featuredHackathon.secsRemaining || 0}
+                          />
+                          <div className="mt-3 flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-800">
+                            <span>Includes Azure Cloud Credits</span>
+                            <span className="font-mono text-cyan-300 font-bold">
+                              {featuredHackathon.azureCredits || '$3,000 USD Value'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="rounded-2xl overflow-hidden relative border border-slate-700/80 shadow-md">
+                          <img
+                            src={featuredHackathon.bannerImage || '/hackathon-preview.png'}
+                            alt={featuredHackathon.name}
+                            className="w-full h-auto object-cover"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )
+                ) : (
+                  <div className="relative z-10 py-8 px-4 text-center max-w-2xl mx-auto space-y-6">
+                    <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full text-xs font-mono font-bold bg-[#0078D4]/15 border border-[#50E6FF]/40 text-[#50E6FF] backdrop-blur-md shadow-[0_0_20px_rgba(80,230,255,0.25)]">
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-400"></span>
+                      </span>
+                      <span className="tracking-widest uppercase">
+                        HACKATHONS ADDED SOON • SEASON PREVIEW
+                      </span>
                     </div>
 
-                    <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-                      <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
-                        <MapPin className="w-3.5 h-3.5 text-cyan-400" />
-                        Venue
-                      </div>
-                      <div className="font-bold text-white mt-1">UWU Auditorium</div>
+                    <div className="space-y-2">
+                      <h3 className="text-3xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#50E6FF] tracking-tight leading-tight">
+                        Next National Hackathon
+                      </h3>
+                      <p className="text-base sm:text-lg font-bold text-[#50E6FF]">
+                        Autonomous Cloud &amp; AI Innovation Sprint
+                      </p>
                     </div>
 
-                    <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-                      <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
-                        <Users className="w-3.5 h-3.5 text-cyan-400" />
-                        Team Size
-                      </div>
-                      <div className="font-bold text-white mt-1">3 - 5 Members</div>
-                    </div>
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-lg mx-auto font-normal">
+                      Get your squad ready! MS Club of Uva Wellassa University is preparing the next premier national hackathon. Expect 36-hour non-stop cloud innovation, Azure sandboxes, expert mentor clinics, and massive prize pools.
+                    </p>
 
-                    <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-                      <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
-                        <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                        Grand Prize
-                      </div>
-                      <div className="font-bold text-amber-300 mt-1">LKR 350,000</div>
-                    </div>
-                  </div> 
-
-                  
-                  <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                    
-                    <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                      
-                      <Link
-                        to={`/hackathons/${FEATURED_HACKATHON.id}`}
-                        className="inline-flex items-center gap-2 bg-[#50E6FF] hover:bg-[#32d4f0] text-slate-950 font-extrabold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-lg transition-transform"
-                      >
-                        
-                        <span>View Hackathon Details</span>
-                        <ArrowRight className="w-4 h-4 text-slate-950" />
-                      </Link>
-                    </motion.div>
-                    <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                      <Link
-                        to={`/hackathons/register?hackathon=${FEATURED_HACKATHON.id}`}
-                        className="inline-flex items-center gap-2 bg-[#0078D4] hover:bg-[#106EBE] text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-md transition-colors"
-                      >
-                        <Rocket className="w-4 h-4" />
-                        <span>Register Squad</span>
-                      </Link>
-                    </motion.div>
-                    <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                    <div className="pt-2">
                       <Link
                         to="/hackathons"
-                        className="inline-flex items-center gap-2 bg-transparent hover:bg-slate-800 text-slate-200 font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl border border-slate-700 transition-colors"
+                        className="group relative inline-flex items-center gap-2.5 bg-gradient-to-r from-[#0078D4] to-[#00A4EF] hover:from-[#006cbd] hover:to-[#50E6FF] text-white font-extrabold text-xs sm:text-sm px-8 py-3.5 rounded-xl shadow-[0_0_25px_rgba(0,120,212,0.45)] hover:shadow-[0_0_35px_rgba(80,230,255,0.6)] transition-all duration-300 transform hover:-translate-y-0.5"
                       >
-                        <span>All Competitions</span>
+                        <span>Explore Competition Hub</span>
+                        <ArrowRight className="w-4 h-4 text-white group-hover:translate-x-1 transition-transform" />
                       </Link>
-                    </motion.div>
-                  </div>
-                </div> 
-
-                
-                
-                <div className="lg:col-span-5 space-y-4">
-                  
-                  <div className="bg-[#07101E] border border-cyan-500/40 rounded-2xl p-5 shadow-inner">
-                    <div className="flex items-center justify-between text-xs font-bold text-slate-300 mb-3 uppercase tracking-wider">
-                      <span>REGISTRATION CLOSES IN</span>
-                      <Flame className="w-4 h-4 text-amber-400 animate-pulse" />
-                    </div>
-                    <CountdownTimer />
-                    <div className="mt-3 flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-800">
-                      <span>Includes Azure Cloud Credits</span>
-                      <span className="font-mono text-cyan-300 font-bold">$5,000 USD Value</span>
                     </div>
                   </div>
-
-                  
-                
-                  <div className="rounded-2xl overflow-hidden relative border border-slate-700/80 shadow-md">
-                    
-                    <img
-                      src="/hackathon-preview.png"
-                      alt="Organized by MS Club UWU with Industry Sponsors"
-                      className="w-full h-auto object-cover"
-                    />
-                  </div>
-                  
-                </div>
-              
+                )}
               </div>
-            </div>
-          </ScaleIn>
-        </div>
-        
-      </section> */}
-      
+            </ScaleIn>
+          </div>
+        </section>
+      )}
+
 
       {/* 3. CLUB INTRODUCTION ("A Community Built for Curious Minds") */}
       <section className="py-16 sm:py-24 bg-white border-b border-slate-200">
@@ -530,203 +693,235 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 4. WHAT'S HAPPENING NEXT? (Featured Workshop Card) */}
-      { /*<section className="py-16 sm:py-24 bg-[#F8FAFC] border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <FadeIn direction="up">
-            <div className="mb-8">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                WHAT'S NEXT
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-0.2">
-                Come build something with us.
-              </h2>
-            </div>
-          </FadeIn>
-
-          <FadeIn direction="up" delay={0.15}>
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-12 hover:shadow-xl transition-shadow duration-300">
-              <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between space-y-6">
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#0078D4]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      Up next · {featuredEvent.category}
-                    </span>
-                  </div>
-
-                  <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
-                    {featuredEvent.title}
-                  </h3>
-
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {featuredEvent.shortDescription}
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                      <span className="text-[10px] text-slate-400 font-semibold block uppercase">
-                        Date &amp; Time
-                      </span>
-                      <strong className="text-slate-800 mt-0.5 block">{featuredEvent.date}</strong>
-                      <span className="mt-1 block text-slate-500">{featuredEvent.time}</span>
-                    </div>
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                      <span className="text-[10px] text-slate-400 font-semibold block uppercase">
-                        Venue
-                      </span>
-                      <strong className="text-slate-800 mt-0.5 block">{featuredEvent.venue}</strong>
-                    </div>
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                      <span className="text-[10px] text-slate-400 font-semibold block uppercase">Booking progress</span>
-                      <strong className="text-slate-800 mt-0.5 block">
-                        {featuredEvent.bookedSeats} / {featuredEvent.capacity} seats booked
-                      </strong>
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex justify-between text-xs text-slate-500 font-medium mb-1.5">
-                      <span>{Math.max(0, featuredEvent.capacity - featuredEvent.bookedSeats)} seats left</span>
-                      
-                    </div>
-                    <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        whileInView={{
-                          width: `${Math.min(100, Math.round((featuredEvent.bookedSeats / featuredEvent.capacity) * 100))}%`,
-                        }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 1, ease: 'easeOut' }}
-                        className="bg-[#0078D4] h-full rounded-full"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <motion.button
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.97 }}
-                    onClick={() => setSelectedEventForReg(featuredEvent)}
-                    className="inline-flex items-center gap-2 bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-xs transition-all"
-                  >
-                    <span>Save your spot</span>
-                    <Rocket className="w-4 h-4 text-white" />
-                  </motion.button>
-                  <Link
-                    to={`/events/${featuredEvent.slug}`}
-                    className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl transition-colors"
-                  >
-                    <span>View Event Details</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              </div>
-
-              <div className="lg:col-span-5 relative bg-slate-900 min-h-[300px]">
-                <TechBanner
-                  title={featuredEvent.title}
-                  category={featuredEvent.category}
-                  imageUrl={featuredEvent.bannerImage || '/workshop-preview.png'}
-                  size="lg"
-                />
-                <div className="absolute top-4 right-4 bg-slate-950/80 backdrop-blur-sm text-white text-[11px] font-semibold px-3 py-1 rounded-full border border-white/10 flex items-center gap-1.5 z-20">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span>{featuredEvent.isHybrid ? 'Join on campus or online' : 'On campus'}</span>
-                </div>
-              </div>
-            </div>
-          </FadeIn>
-        </div>
-      </section> 
-
-      <section className="py-16 sm:py-24 bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <FadeIn direction="up">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-              <div>
+      {featuredEvent && (
+        <section className="py-16 sm:py-24 bg-[#F8FAFC] border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <FadeIn direction="up">
+              <div className="mb-8">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                GOOD THINGS ARE COMING UP
+                  WHAT'S NEXT
                 </span>
                 <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">
-                  Find your next favorite thing.
+                  Come build something with us.
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                Workshops, conversations, and projects are better when you’re part of them.
-                </p>
               </div>
-              <Link
-                to="/events"
-                className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#0078D4] hover:text-[#106EBE] self-start sm:self-auto"
-              >
-                <span className="hover:underline underline-offset-2 decoration-1.5">View All Events</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </FadeIn>
+            </FadeIn>
 
-          <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {otherUpcomingEvents.map((evt) => (
-              <StaggerItem key={evt.id}>
-                <HoverCard lift={6} className="h-full">
-                  <div className="bg-white rounded-2xl border border-slate-200 hover:border-blue-300 shadow-xs hover:shadow-card-hover transition-all duration-200 flex flex-col justify-between overflow-hidden group h-full">
-                    <div className="h-44 overflow-hidden relative bg-slate-900">
-                      <TechBanner
-                        title={evt.title}
-                        category={evt.category}
-                        imageUrl={evt.bannerImage}
-                        size="sm"
-                      />
+            <FadeIn direction="up" delay={0.15}>
+              {featuredEvent ? (
+                <div className="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-12 hover:shadow-xl transition-shadow duration-300">
+                  <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between space-y-6">
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#0078D4]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                          Up next · {featuredEvent.category}
+                        </span>
+                      </div>
+
+                      <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
+                        {featuredEvent.title}
+                      </h3>
+
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        {featuredEvent.shortDescription}
+                      </p>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
+                        <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                          <span className="text-[10px] text-slate-400 font-semibold block uppercase">
+                            Date &amp; Time
+                          </span>
+                          <strong className="text-slate-800 mt-0.5 block">{featuredEvent.date}</strong>
+                          <span className="mt-1 block text-slate-500">{featuredEvent.time}</span>
+                        </div>
+                        <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                          <span className="text-[10px] text-slate-400 font-semibold block uppercase">
+                            Venue
+                          </span>
+                          <strong className="text-slate-800 mt-0.5 block">{featuredEvent.venue}</strong>
+                        </div>
+                        <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                          <span className="text-[10px] text-slate-400 font-semibold block uppercase">Booking progress</span>
+                          <strong className="text-slate-800 mt-0.5 block">
+                            {featuredEvent.bookedSeats} / {featuredEvent.capacity} seats booked
+                          </strong>
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="flex justify-between text-xs text-slate-500 font-medium mb-1.5">
+                          <span>{Math.max(0, featuredEvent.capacity - featuredEvent.bookedSeats)} seats left</span>
+                          <span className="text-[#0078D4] font-semibold">
+                            {featuredEvent.capacity > 0
+                              ? Math.round((featuredEvent.bookedSeats / featuredEvent.capacity) * 100)
+                              : 0}% booked
+                          </span>
+                        </div>
+                        <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                          <motion.div
+                            initial={{ width: 0 }}
+                            whileInView={{
+                              width: `${featuredEvent.capacity > 0 ? Math.min(100, Math.round((featuredEvent.bookedSeats / featuredEvent.capacity) * 100)) : 0}%`,
+                            }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 1, ease: 'easeOut' }}
+                            className="bg-[#0078D4] h-full rounded-full"
+                          />
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="min-w-0 p-5 flex-1 flex flex-col justify-between space-y-4">
-                      <div>
-                        <div className="mb-2 flex flex-col items-start gap-1.5">
-                          <span
-                            className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
-                              evt.status === 'Filling Fast'
-                                ? 'bg-amber-50 text-amber-700'
-                                : evt.status === 'Open'
-                                  ? 'bg-emerald-50 text-emerald-700'
-                                  : 'bg-slate-100 text-slate-600'
-                            }`}
-                          >
-                            {evt.status}
-                          </span>
-                          <div className="flex items-center gap-1 text-[11px] font-semibold text-[#0078D4]">
-                            <Calendar className="h-3.5 w-3.5 shrink-0" />
-                            <span>{evt.date}</span>
-                          </div>
-                        </div>
-                        <h3 className="min-w-0 font-bold text-base text-slate-900 group-hover:text-[#0078D4] transition-colors leading-snug">
-                          {evt.title}
-                        </h3>
-                        <p className="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">
-                          {evt.shortDescription}
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 text-xs xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
-                        <span className="flex min-w-0 items-start gap-1 text-[11px] text-slate-400" title={evt.venue}>
-                          <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
-                          <span className="break-words">{evt.venue}</span>
-                        </span>
-                        <Link
-                          to={`/events/${evt.slug}`}
-                          className="inline-flex items-center gap-1 whitespace-nowrap font-bold text-[#0078D4] hover:text-[#106EBE]"
-                        >
-                          <span className="hover:underline underline-offset-4 decoration-1.5">View Details</span>
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </Link>
-                      </div>
+                    <div className="flex flex-wrap items-center gap-3 pt-2">
+                      <motion.button
+                        whileHover={{ scale: 1.03 }}
+                        whileTap={{ scale: 0.97 }}
+                        onClick={() => setSelectedEventForReg(featuredEvent)}
+                        className="inline-flex items-center gap-2 bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-xs transition-all"
+                      >
+                        <span>Save your spot</span>
+                        <Rocket className="w-4 h-4 text-white" />
+                      </motion.button>
+                      <Link
+                        to={`/events/${featuredEvent.slug || featuredEvent.id}`}
+                        className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl transition-colors"
+                      >
+                        <span>View Event Details</span>
+                        <ChevronRight className="w-4 h-4" />
+                      </Link>
                     </div>
                   </div>
-                </HoverCard>
-              </StaggerItem>
-            ))}
-          </StaggerContainer>
-        </div>
-      </section> */}
+
+                  <div className="lg:col-span-5 relative bg-slate-900 min-h-[300px]">
+                    <TechBanner
+                      title={featuredEvent.title}
+                      category={featuredEvent.category}
+                      imageUrl={featuredEvent.bannerImage || '/workshop-preview.png'}
+                      size="lg"
+                    />
+                    <div className="absolute top-4 right-4 bg-slate-950/80 backdrop-blur-sm text-white text-[11px] font-semibold px-3 py-1 rounded-full border border-white/10 flex items-center gap-1.5 z-20">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                      <span>{featuredEvent.isHybrid ? 'Join on campus or online' : 'On campus'}</span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center max-w-xl mx-auto space-y-3.5 shadow-sm">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#0078D4] text-[11px] font-bold">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>UPCOMING WORKSHOPS • ADDED SOON</span>
+                  </div>
+                  <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                    New Hands-On Events Added Soon
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Join free workshops, tech talks, bootcamps, and certification study jams hosted by industry experts and Microsoft Student Ambassadors. Official session registrations will open soon!
+                  </p>
+                  <div className="pt-2">
+                    <Link
+                      to="/events"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0078D4] text-white font-bold text-xs hover:bg-[#106EBE] transition-colors shadow-xs"
+                    >
+                      <span>Browse Events Hub</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </FadeIn>
+          </div>
+        </section>
+      )}
+
+      {/* 5. GOOD THINGS ARE COMING UP (Grid) */}
+      {otherUpcomingEvents.length > 0 && (
+        <section className="py-16 sm:py-24 bg-white border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <FadeIn direction="up">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
+                    GOOD THINGS ARE COMING UP
+                  </span>
+                  <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">
+                    Find your next favorite thing.
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                    Workshops, conversations, and projects are better when you’re part of them.
+                  </p>
+                </div>
+                <Link
+                  to="/events"
+                  className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#0078D4] hover:text-[#106EBE] self-start sm:self-auto"
+                >
+                  <span className="hover:underline underline-offset-2 decoration-1.5">View All Events</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </FadeIn>
+
+            <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {otherUpcomingEvents.map((evt) => (
+                <StaggerItem key={evt.id}>
+                  <HoverCard lift={6} className="h-full">
+                    <div className="bg-white rounded-2xl border border-slate-200 hover:border-blue-300 shadow-xs hover:shadow-card-hover transition-all duration-200 flex flex-col justify-between overflow-hidden group h-full">
+                      <div className="h-44 overflow-hidden relative bg-slate-900">
+                        <TechBanner
+                          title={evt.title}
+                          category={evt.category}
+                          imageUrl={evt.bannerImage}
+                          size="sm"
+                        />
+                      </div>
+
+                      <div className="min-w-0 p-5 flex-1 flex flex-col justify-between space-y-4">
+                        <div>
+                          <div className="mb-2 flex flex-col items-start gap-1.5">
+                            <span
+                              className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${evt.status === 'Filling Fast'
+                                  ? 'bg-amber-50 text-amber-700'
+                                  : evt.status === 'Open'
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : 'bg-slate-100 text-slate-600'
+                                }`}
+                            >
+                              {evt.status}
+                            </span>
+                            <div className="flex items-center gap-1 text-[11px] font-semibold text-[#0078D4]">
+                              <Calendar className="h-3.5 w-3.5 shrink-0" />
+                              <span>{evt.date}</span>
+                            </div>
+                          </div>
+                          <h3 className="min-w-0 font-bold text-base text-slate-900 group-hover:text-[#0078D4] transition-colors leading-snug">
+                            {evt.title}
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">
+                            {evt.shortDescription}
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 text-xs xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
+                          <span className="flex min-w-0 items-start gap-1 text-[11px] text-slate-400" title={evt.venue}>
+                            <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
+                            <span className="break-words">{evt.venue}</span>
+                          </span>
+                          <Link
+                            to={`/events/${evt.slug || evt.id}`}
+                            className="inline-flex items-center gap-1 whitespace-nowrap font-bold text-[#0078D4] hover:text-[#106EBE]"
+                          >
+                            <span className="hover:underline underline-offset-4 decoration-1.5">View Details</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  </HoverCard>
+                </StaggerItem>
+              ))}
+            </StaggerContainer>
+          </div>
+        </section>
+      )}
 
       {/* 6. WHAT WE DO / CLUB SERVICES ("More Than a Tech Club") */}
       <section className="py-16 sm:py-24 bg-[#FAFAFC] border-b border-slate-200">
@@ -1008,7 +1203,7 @@ export const HomePage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn direction="up">
             <div className="text-center max-w-2xl mx-auto mb-14">
-             
+
               <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">
                 Find Your People. Build Your Future.
               </h2>

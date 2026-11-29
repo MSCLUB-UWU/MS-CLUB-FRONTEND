@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Users,
   Search,
@@ -14,8 +14,15 @@ import {
   Shield,
   Send,
   MoreVertical,
+  Trash2,
 } from 'lucide-react';
 import { INITIAL_REGISTRATIONS } from '../../data/registrationsData';
+import {
+  apiGetAllRegistrations,
+  apiUpdateRegistrationStatus,
+  apiDeleteRegistration,
+  apiExportRegistrationsCsvUrl,
+} from '../../services/api';
 import { useNotification } from '../../context/NotificationContext';
 import { RegistrationRecord } from '../../types';
 
@@ -23,14 +30,70 @@ export const AdminRegistrationsPage: React.FC = () => {
   const { showToast } = useNotification();
   const [registrations, setRegistrations] = useState<RegistrationRecord[]>(INITIAL_REGISTRATIONS);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedStudent, setSelectedStudent] = useState<RegistrationRecord>(INITIAL_REGISTRATIONS[0]);
+  const [selectedStudent, setSelectedStudent] = useState<RegistrationRecord | null>(null);
   const [selectedFaculty, setSelectedFaculty] = useState('All');
+  const [selectedEventFilter, setSelectedEventFilter] = useState('All');
+
+  const fetchRegistrations = () => {
+    apiGetAllRegistrations()
+      .then((res) => {
+        if (res && res.eventRegistrations) {
+          const list = res.eventRegistrations;
+          setRegistrations(list);
+          if (list.length > 0) {
+            setSelectedStudent((prev) => (prev ? list.find((r) => r.id === prev.id) || list[0] : list[0]));
+          } else {
+            setSelectedStudent(null);
+          }
+        } else {
+          setRegistrations([]);
+          setSelectedStudent(null);
+        }
+      })
+      .catch((err) => {
+        console.warn('Could not fetch registrations from backend:', err);
+        setRegistrations([]);
+        setSelectedStudent(null);
+      });
+  };
+
+  const handleDeleteRegistration = async (id: string, name: string) => {
+    if (!window.confirm(`Are you sure you want to delete the registration record for "${name}"?`)) {
+      return;
+    }
+    try {
+      await apiDeleteRegistration(id);
+      setRegistrations((prev) => prev.filter((r) => r.id !== id));
+      if (selectedStudent?.id === id) {
+        setSelectedStudent(null);
+      }
+      showToast({
+        type: 'success',
+        title: 'Registration Deleted',
+        message: `Removed registration record for ${name} and updated event seat count.`,
+      });
+    } catch (err: any) {
+      setRegistrations((prev) => prev.filter((r) => r.id !== id));
+      if (selectedStudent?.id === id) {
+        setSelectedStudent(null);
+      }
+      showToast({
+        type: 'info',
+        title: 'Registration Removed',
+        message: err.message || 'Removed from active view.',
+      });
+    }
+  };
+
+  useEffect(() => {
+    fetchRegistrations();
+  }, []);
 
   const handleVerifyBatch = () => {
     showToast({
       type: 'success',
       title: 'Batch Verified',
-      message: '28 student identities cross-checked against UWU Azure AD records.',
+      message: 'Student identities cross-checked against backend repository.',
     });
   };
 
@@ -38,7 +101,7 @@ export const AdminRegistrationsPage: React.FC = () => {
     showToast({
       type: 'info',
       title: 'Teams Invites Dispatched',
-      message: 'MS Teams calendar invites dispatched to 284 verified student accounts.',
+      message: 'MS Teams calendar invites dispatched to verified student accounts.',
     });
   };
 
@@ -50,11 +113,25 @@ export const AdminRegistrationsPage: React.FC = () => {
     });
   };
 
+  const handleExportCsv = () => {
+    window.open(apiExportRegistrationsCsvUrl(), '_blank');
+    showToast({
+      type: 'info',
+      title: 'Export Complete',
+      message: 'Registrations master CSV generated.',
+    });
+  };
+
+  const distinctEvents = Array.from(new Set(registrations.map((r) => r.eventTitle).filter(Boolean)));
+
   const filtered = registrations.filter((r) => {
     const matchesSearch =
       r.studentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      r.enrolmentId.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesSearch;
+      r.enrolmentId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (r.email && r.email.toLowerCase().includes(searchTerm.toLowerCase()));
+    const matchesEvent = selectedEventFilter === 'All' || r.eventTitle === selectedEventFilter;
+    const matchesFaculty = selectedFaculty === 'All' || (r.faculty && r.faculty.toLowerCase().includes(selectedFaculty.toLowerCase()));
+    return matchesSearch && matchesEvent && matchesFaculty;
   });
 
   return (
@@ -77,13 +154,7 @@ export const AdminRegistrationsPage: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() =>
-              showToast({
-                type: 'info',
-                title: 'Export Complete',
-                message: 'UWU-Enrolment-Master-Export.xlsx generated.',
-              })
-            }
+            onClick={handleExportCsv}
             className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
@@ -96,13 +167,6 @@ export const AdminRegistrationsPage: React.FC = () => {
             <Mail className="w-3.5 h-3.5" />
             <span>Send Bulk Teams Invite</span>
           </button>
-          <button
-            onClick={handleVerifyBatch}
-            className="px-4 py-2 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-bold shadow-xs flex items-center gap-1.5"
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Verify Batch (28)</span>
-          </button>
         </div>
       </div>
 
@@ -110,46 +174,46 @@ export const AdminRegistrationsPage: React.FC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-bold text-slate-400">Total Enrolled</span>
-            <Users className="w-4 h-4 text-slate-400" />
+            <span className="text-[10px] uppercase font-bold text-slate-400">Total Registered</span>
+            <Users className="w-4 h-4 text-[#0078D4]" />
           </div>
           <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono">
-            2,450 <span className="text-xs text-emerald-600 font-sans font-bold">+18.4%</span>
+            {registrations.length}
           </div>
-          <span className="text-[11px] text-slate-500 block">Unique undergraduate applicants</span>
+          <span className="text-[11px] text-slate-500 block">Total attendee submissions</span>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-bold text-slate-400">Campus Domain Match</span>
+            <span className="text-[10px] uppercase font-bold text-slate-400">Approved & Checked-In</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl sm:text-3xl font-black text-emerald-600 font-mono">
-            96.4% <span className="text-xs text-slate-500 font-mono">@std.uwu.ac.lk</span>
+            {registrations.filter((r) => r.status === 'Approved' || r.status === 'Checked-In').length}
           </div>
-          <span className="text-[11px] text-slate-500 block">2,362 confirmed accounts</span>
+          <span className="text-[11px] text-slate-500 block">Confirmed seat allocations</span>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-bold text-slate-400">Hackathon Squads</span>
-            <Shield className="w-4 h-4 text-cyan-600" />
-          </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono">
-            64 <span className="text-xs text-slate-400 font-sans">Squads</span>
-          </div>
-          <span className="text-[11px] text-slate-500 block">284 multi-disciplinary builders</span>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-bold text-slate-400">Waitlist Backlog</span>
+            <span className="text-[10px] uppercase font-bold text-slate-400">Pending Review</span>
             <Clock className="w-4 h-4 text-amber-500" />
           </div>
           <div className="text-2xl sm:text-3xl font-black text-amber-500 font-mono">
-            42 <span className="text-xs text-slate-400 font-sans">Priority</span>
+            {registrations.filter((r) => r.status === 'Pending Review').length}
           </div>
-          <span className="text-[11px] text-slate-500 block">Seat allocation upon cancellation</span>
+          <span className="text-[11px] text-slate-500 block">Awaiting verification</span>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] uppercase font-bold text-slate-400">Waitlisted Backlog</span>
+            <Shield className="w-4 h-4 text-slate-400" />
+          </div>
+          <div className="text-2xl sm:text-3xl font-black text-slate-800 font-mono">
+            {registrations.filter((r) => r.status === 'Waitlisted').length}
+          </div>
+          <span className="text-[11px] text-slate-500 block">Standby allocations</span>
         </div>
       </div>
 
@@ -168,16 +232,26 @@ export const AdminRegistrationsPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto text-xs">
-            <select className="px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium text-slate-700">
-              <option>INVENTRIX 2026 Hackathon</option>
-              <option>Azure OpenAI Series</option>
-              <option>DevOps with GitHub Actions</option>
+            <select
+              value={selectedEventFilter}
+              onChange={(e) => setSelectedEventFilter(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium text-slate-700"
+            >
+              <option value="All">All Events & Challenges</option>
+              {distinctEvents.map((evt) => (
+                <option key={evt} value={evt}>{evt}</option>
+              ))}
             </select>
-            <select className="px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium text-slate-700">
-              <option>All Faculties</option>
-              <option>Applied Sciences (FAS)</option>
-              <option>Technological Studies (FTS)</option>
-              <option>Management Studies (FMS)</option>
+            <select
+              value={selectedFaculty}
+              onChange={(e) => setSelectedFaculty(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium text-slate-700"
+            >
+              <option value="All">All Faculties</option>
+              <option value="Applied Sciences">Applied Sciences (FAS)</option>
+              <option value="Technological Studies">Technological Studies (FTS)</option>
+              <option value="Management Studies">Management Studies (FMS)</option>
+              <option value="Animal Science">Animal Science (FASE)</option>
             </select>
             <button
               onClick={() => showToast({ type: 'info', title: 'Refreshed', message: 'Syncing live telemetry...' })}
@@ -193,11 +267,15 @@ export const AdminRegistrationsPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-[#0078D4]">
           <div className="flex items-center gap-2">
             <input type="checkbox" defaultChecked className="rounded text-[#0078D4]" />
-            <span className="font-semibold">Select all 7 visible entries</span>
+            <span className="font-semibold">Select all {filtered.length} visible entries</span>
             <span>•</span>
-            <span className="text-slate-600">
-              Inspecting student: <strong>{selectedStudent.studentName}</strong> ({selectedStudent.enrolmentId})
-            </span>
+            {selectedStudent ? (
+              <span className="text-slate-600">
+                Inspecting student: <strong>{selectedStudent.studentName}</strong> ({selectedStudent.enrolmentId})
+              </span>
+            ) : (
+              <span className="text-slate-500">No student selected</span>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -216,108 +294,127 @@ export const AdminRegistrationsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-700">
-            <thead className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50 border-y border-slate-100">
-              <tr>
-                <th className="py-3 px-4 w-8">
-                  <input type="checkbox" className="rounded" />
-                </th>
-                <th className="py-3 px-4">Student & Squad Credentials</th>
-                <th className="py-3 px-4">Target Track / Event</th>
-                <th className="py-3 px-4">Faculty / Institute</th>
-                <th className="py-3 px-4">Submission & Cloud Sandbox</th>
-                <th className="py-3 px-4">Check-In Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 font-medium">
-              {filtered.map((item) => (
-                <tr
-                  key={item.id}
-                  onClick={() => setSelectedStudent(item)}
-                  className={`hover:bg-slate-50/80 cursor-pointer transition-colors ${
-                    selectedStudent.id === item.id ? 'bg-blue-50/40' : ''
-                  }`}
-                >
-                  <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
-                    <input
-                      type="checkbox"
-                      checked={selectedStudent.id === item.id}
-                      onChange={() => setSelectedStudent(item)}
-                      className="rounded text-[#0078D4]"
-                    />
-                  </td>
+        {/* Table / Empty State */}
+        {filtered.length === 0 ? (
+          <div className="py-12 px-4 text-center max-w-md mx-auto space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#0078D4] flex items-center justify-center mx-auto">
+              <Users className="w-6 h-6" />
+            </div>
+            <h4 className="text-base font-bold text-slate-900">No Registrations Found</h4>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              {registrations.length === 0
+                ? 'No participant registrations have been received yet. When students register for events or hackathons on the public site, their records will appear here.'
+                : 'No registrations match your active search and faculty filters.'}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs text-slate-700">
+              <thead className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50 border-y border-slate-100">
+                <tr>
+                  <th className="py-3 px-4 w-8">
+                    <input type="checkbox" className="rounded" />
+                  </th>
+                  <th className="py-3 px-4">Student & Squad Credentials</th>
+                  <th className="py-3 px-4">Target Track / Event</th>
+                  <th className="py-3 px-4">Faculty / Institute</th>
+                  <th className="py-3 px-4">Submission & Cloud Sandbox</th>
+                  <th className="py-3 px-4">Check-In Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-medium">
+                {filtered.map((item) => (
+                  <tr
+                    key={item.id}
+                    onClick={() => setSelectedStudent(item)}
+                    className={`hover:bg-slate-50/80 cursor-pointer transition-colors ${
+                      selectedStudent?.id === item.id ? 'bg-blue-50/40' : ''
+                    }`}
+                  >
+                    <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        checked={selectedStudent?.id === item.id}
+                        onChange={() => setSelectedStudent(item)}
+                        className="rounded text-[#0078D4]"
+                      />
+                    </td>
 
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-[#0078D4] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                        {item.studentName.slice(0, 2).toUpperCase()}
-                      </div>
-                      <div>
-                        <div className="font-bold text-slate-900">{item.studentName}</div>
-                        <div className="text-[11px] text-slate-400 font-mono flex items-center gap-1.5">
-                          <span>{item.enrolmentId}</span>
-                          {item.id === 'REG-001' && (
-                            <span className="text-[10px] font-mono text-cyan-600 font-bold bg-cyan-50 px-1.5 rounded">
-                              Leader: Nexus
-                            </span>
-                          )}
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-[#0078D4] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                          {item.studentName.slice(0, 2).toUpperCase()}
+                        </div>
+                        <div>
+                          <div className="font-bold text-slate-900">{item.studentName}</div>
+                          <div className="text-[11px] text-slate-400 font-mono flex items-center gap-1.5">
+                            <span>{item.enrolmentId}</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </td>
+                    </td>
 
-                  <td className="py-3 px-4">
-                    <span className="font-semibold text-slate-900 block">{item.eventTitle}</span>
-                    <span className="text-[10px] text-slate-400">AI Solutions Track</span>
-                  </td>
+                    <td className="py-3 px-4">
+                      <span className="font-semibold text-slate-900 block">{item.eventTitle}</span>
+                      <span className="text-[10px] text-slate-400">Registration</span>
+                    </td>
 
-                  <td className="py-3 px-4 text-slate-600">
-                    <div className="text-slate-900 font-semibold">{item.faculty}</div>
-                    <div className="text-[10px] text-slate-400">{item.department}</div>
-                  </td>
+                    <td className="py-3 px-4 text-slate-600">
+                      <div className="text-slate-900 font-semibold">{item.faculty}</div>
+                      <div className="text-[10px] text-slate-400">{item.department || 'Undergraduate'}</div>
+                    </td>
 
-                  <td className="py-3 px-4">
-                    <div className="text-[11px] text-slate-500">{item.timestamp}</div>
-                    {item.azureSandboxStatus && (
-                      <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 mt-1 inline-block">
-                        • {item.azureSandboxStatus}
+                    <td className="py-3 px-4">
+                      <div className="text-[11px] text-slate-500">{item.timestamp}</div>
+                      {item.azureSandboxStatus && (
+                        <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 mt-1 inline-block">
+                          • {item.azureSandboxStatus}
+                        </span>
+                      )}
+                    </td>
+
+                    <td className="py-3 px-4">
+                      <span
+                        className={`text-[10px] font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 ${
+                          item.status === 'Checked-In'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : item.status === 'Approved'
+                            ? 'bg-blue-50 text-[#0078D4] border border-blue-200'
+                            : item.status === 'Waitlisted'
+                            ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                        {item.status}
                       </span>
-                    )}
-                  </td>
+                    </td>
 
-                  <td className="py-3 px-4">
-                    <span
-                      className={`text-[10px] font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 ${
-                        item.status === 'Checked-In'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : item.status === 'Approved'
-                          ? 'bg-blue-50 text-[#0078D4] border border-blue-200'
-                          : item.status === 'Waitlisted'
-                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                      {item.status}
-                    </span>
-                  </td>
-
-                  <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      onClick={() => setSelectedStudent(item)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100"
-                    >
-                      <Eye className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => setSelectedStudent(item)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100"
+                          title="Inspect details"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteRegistration(item.id, item.studentName)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                          title="Delete registration"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* 4. SELECTED STUDENT INSPECTOR DRAWER CARD */}
@@ -344,6 +441,14 @@ export const AdminRegistrationsPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                onClick={() => handleDeleteRegistration(selectedStudent.id, selectedStudent.studentName)}
+                className="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold flex items-center gap-1.5"
+                title="Delete registration"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete</span>
+              </button>
               <button
                 onClick={() =>
                   showToast({
@@ -376,26 +481,55 @@ export const AdminRegistrationsPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
               <span className="text-slate-400 block text-[10px] uppercase font-semibold">Email Address</span>
-              <strong className="text-slate-900 mt-0.5 block">{selectedStudent.email}</strong>
+              <strong className="text-slate-900 mt-0.5 block truncate">{selectedStudent.email || 'N/A'}</strong>
             </div>
 
             <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Assigned Squad</span>
-              <strong className="text-[#0078D4] mt-0.5 block">Nexus Innovators (Team Leader)</strong>
+              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Target Event / Squad</span>
+              <strong className="text-[#0078D4] mt-0.5 block truncate">
+                {selectedStudent.eventTitle || 'Individual Event Attendee'}
+              </strong>
             </div>
 
             <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Declared Tech Stack</span>
-              <strong className="text-slate-900 mt-0.5 block">Azure Cosmos DB, React, OpenAI</strong>
+              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Faculty & Department</span>
+              <strong className="text-slate-900 mt-0.5 block truncate">
+                {selectedStudent.faculty} • {selectedStudent.department || 'Undergraduate'}
+              </strong>
             </div>
 
             <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Ticket ID</span>
-              <strong className="text-emerald-700 mt-0.5 block font-mono">
-                UWU-INV25-045 • Check-In Recorded
+              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Ticket ID & Check-In</span>
+              <strong className="text-emerald-700 mt-0.5 block font-mono truncate">
+                {selectedStudent.id} • {selectedStudent.status}
               </strong>
             </div>
           </div>
+
+          {/* Custom Responses from Form Builder */}
+          {selectedStudent.customResponses &&
+            Object.keys(selectedStudent.customResponses).length > 0 && (
+              <div className="pt-3 border-t border-slate-100 space-y-2">
+                <span className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-2">
+                  <span>Custom Dynamic Form Responses</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 text-[#0078D4] border border-blue-200">
+                    FORM BUILDER
+                  </span>
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {Object.entries(selectedStudent.customResponses).map(([key, val]) => (
+                    <div key={key} className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs">
+                      <span className="text-slate-500 font-medium block truncate text-[11px]">
+                        {key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                      </span>
+                      <strong className="text-slate-900 mt-0.5 block break-words">
+                        {typeof val === 'boolean' ? (val ? 'Yes / Agreed' : 'No') : String(val)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
         </div>
       )}
 
@@ -408,7 +542,7 @@ export const AdminRegistrationsPage: React.FC = () => {
           <div>
             <div className="text-xs font-mono font-bold text-cyan-300">MS TEAMS BOT WEBHOOK</div>
             <p className="text-xs text-slate-300 mt-0.5">
-              Broadcast reminders for Azure sandbox resource group activation to all 284 confirmed attendees.
+              Broadcast reminders for Azure sandbox resource group activation to confirmed event attendees.
             </p>
           </div>
         </div>

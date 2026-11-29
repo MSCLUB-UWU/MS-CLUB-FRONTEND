@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import {
   ArrowUpRight,
   Github,
@@ -11,6 +11,7 @@ import {
 import { AvatarBadge } from '../../components/common/TechVisual';
 import committeeData from '../../data/executiveCommittee.json';
 import { TeamMember } from '../../types';
+import { apiGetTeamMembers } from '../../services/api';
 
 const committeeMembers = committeeData as TeamMember[];
 type DirectoryCategory = Extract<
@@ -177,28 +178,39 @@ const FeaturedPresident: React.FC<{ member: TeamMember }> = ({ member }) => (
 );
 
 export const TeamPage: React.FC = () => {
+  const [allMembers, setAllMembers] = useState<TeamMember[]>(committeeMembers);
   const [selectedFilter, setSelectedFilter] = useState<DirectoryFilter>('All Members');
   const [search, setSearch] = useState('');
 
+  useEffect(() => {
+    apiGetTeamMembers()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setAllMembers(data);
+        }
+      })
+      .catch((err) => console.warn('Could not fetch team members from backend:', err));
+  }, []);
+
   const counts = useMemo(
     () => ({
-      'All Members': committeeMembers.length,
-      'Executive Leadership': committeeMembers.filter(
+      'All Members': allMembers.length,
+      'Executive Leadership': allMembers.filter(
         (member) => member.category === 'Executive Leadership',
       ).length,
-      'Committee Lead': committeeMembers.filter(
+      'Committee Lead': allMembers.filter(
         (member) => member.category === 'Committee Lead',
       ).length,
-      'Committee Member': committeeMembers.filter(
+      'Committee Member': allMembers.filter(
         (member) => member.category === 'Committee Member',
       ).length,
     }),
-    [],
+    [allMembers],
   );
 
   const filteredMembers = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
-    return committeeMembers.filter((member) => {
+    return allMembers.filter((member) => {
       const matchesCategory =
         selectedFilter === 'All Members' || member.category === selectedFilter;
       const matchesSearch =
@@ -209,7 +221,7 @@ export const TeamPage: React.FC = () => {
           .includes(query);
       return matchesCategory && matchesSearch;
     });
-  }, [search, selectedFilter]);
+  }, [allMembers, search, selectedFilter]);
 
   const president = filteredMembers.find(
     (member) =>

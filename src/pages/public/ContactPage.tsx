@@ -44,7 +44,8 @@ const socialLinks = [
   },
 ];
 
-export const ContactPage: React.FC = () => (
+export const ContactPage: React.FC = () => {
+  return (
   <div className="min-h-screen bg-[#F7F9FC]">
     <section className="relative overflow-hidden bg-[#061324] py-16 text-white sm:py-20">
       <div className="pointer-events-none absolute -right-20 -top-32 h-96 w-96 rounded-full bg-[#0078D4]/20 blur-3xl" />
@@ -229,4 +230,5 @@ export const ContactPage: React.FC = () => (
       </section>
     </section>
   </div>
-);
+  );
+};

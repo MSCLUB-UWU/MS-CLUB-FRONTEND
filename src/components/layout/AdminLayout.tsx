@@ -5,7 +5,7 @@ import { AdminSidebar } from './AdminSidebar';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 
 export const AdminLayout: React.FC = () => {
-  const { isAuthenticated } = useAdminAuth();
+  const { isAuthenticated, token, user } = useAdminAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { pathname } = useLocation();
 
@@ -13,7 +13,7 @@ export const AdminLayout: React.FC = () => {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !token || !user) {
     return <Navigate to="/admin/login" replace />;
   }
 

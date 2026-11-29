@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Users,
   Plus,
@@ -19,6 +19,12 @@ import { TEAM_MEMBERS } from '../../data/teamData';
 import { useNotification } from '../../context/NotificationContext';
 import { TeamMember } from '../../types';
 import { AvatarBadge } from '../../components/common/TechVisual';
+import {
+  apiGetTeamMembers,
+  apiCreateTeamMember,
+  apiUpdateTeamMember,
+  apiDeleteTeamMember,
+} from '../../services/api';
 
 export const AdminTeamPage: React.FC = () => {
   const { showToast } = useNotification();
@@ -36,6 +42,16 @@ export const AdminTeamPage: React.FC = () => {
     linkedinUrl: '',
     githubUrl: '',
   });
+
+  useEffect(() => {
+    apiGetTeamMembers()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setMembers(data);
+        }
+      })
+      .catch((err) => console.warn('Could not fetch team members from backend:', err));
+  }, []);
 
   const handleOpenAdd = () => {
     setEditingMember({
@@ -56,21 +72,30 @@ export const AdminTeamPage: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
-  const handleSaveMember = (e: React.FormEvent) => {
+  const handleSaveMember = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingMember.name || !editingMember.role) return;
 
     if (editingMember.id) {
-      setMembers(
-        members.map((m) =>
-          m.id === editingMember.id ? ({ ...m, ...editingMember } as TeamMember) : m
-        )
-      );
-      showToast({
-        type: 'success',
-        title: 'Member Profile Updated',
-        message: `${editingMember.name}'s photo URL and role synchronized.`,
-      });
+      try {
+        const updated = await apiUpdateTeamMember(editingMember.id, editingMember);
+        setMembers(
+          members.map((m) =>
+            m.id === editingMember.id ? ({ ...m, ...(updated || editingMember) } as TeamMember) : m
+          )
+        );
+        showToast({
+          type: 'success',
+          title: 'Member Profile Updated',
+          message: `${editingMember.name}'s photo URL and role synchronized.`,
+        });
+      } catch (err: any) {
+        showToast({
+          type: 'error',
+          title: 'Update Failed',
+          message: err.message || 'Could not update member in backend.',
+        });
+      }
     } else {
       const category = editingMember.category || 'Executive Leadership';
       const newMember: TeamMember = {
@@ -89,23 +114,43 @@ export const AdminTeamPage: React.FC = () => {
         linkedinUrl: editingMember.linkedinUrl,
         githubUrl: editingMember.githubUrl,
       };
-      setMembers([newMember, ...members]);
-      showToast({
-        type: 'success',
-        title: 'Leader Onboarded',
-        message: `${newMember.name} added to the official club roster.`,
-      });
+
+      try {
+        const created = await apiCreateTeamMember(newMember);
+        setMembers([created || newMember, ...members]);
+        showToast({
+          type: 'success',
+          title: 'Leader Onboarded',
+          message: `${newMember.name} added to the official club roster.`,
+        });
+      } catch (err: any) {
+        showToast({
+          type: 'error',
+          title: 'Onboarding Failed',
+          message: err.message || 'Could not save member to backend.',
+        });
+      }
     }
     setIsDrawerOpen(false);
   };
 
-  const handleDeleteMember = (id: string, name: string) => {
-    setMembers(members.filter((m) => m.id !== id));
-    showToast({
-      type: 'error',
-      title: 'Member Removed',
-      message: `Removed ${name} from active roster.`,
-    });
+  const handleDeleteMember = async (id: string, name: string) => {
+    if (!window.confirm(`Are you sure you want to remove ${name}?`)) return;
+    try {
+      await apiDeleteTeamMember(id);
+      setMembers(members.filter((m) => m.id !== id));
+      showToast({
+        type: 'error',
+        title: 'Member Removed',
+        message: `Removed ${name} from active roster.`,
+      });
+    } catch (err: any) {
+      showToast({
+        type: 'error',
+        title: 'Delete Failed',
+        message: err.message || 'Could not delete member from backend.',
+      });
+    }
   };
 
   const filteredMembers = members.filter((m) => {
@@ -186,11 +231,10 @@ export const AdminTeamPage: React.FC = () => {
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-xl transition-colors font-medium ${
-                    selectedCategory === cat
+                  className={`px-3 py-1.5 rounded-xl transition-colors font-medium ${selectedCategory === cat
                       ? 'bg-slate-900 text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
+                    }`}
                 >
                   {cat}
                 </button>

@@ -1,7 +1,7 @@
 export interface EventSpeaker {
   name: string;
   role: string;
-  avatar: string;
+  avatar?: string;
   handle?: string;
   bio?: string;
 }
@@ -32,11 +32,17 @@ export interface EventItem {
   bannerImage: string;
   isFlagship?: boolean;
   registrationCutoff?: string;
+  allowRegistration?: boolean;
+  showSchedule?: boolean;
+  showSpeakers?: boolean;
+  showPerks?: boolean;
+  showRequirements?: boolean;
   instructors: EventSpeaker[];
   agenda: EventAgendaItem[];
   hardwareRequirements?: string[];
   entryRequirements?: string[];
   perks?: { title: string; desc: string; icon: string }[];
+  customFormFields?: any[];
 }
 
 export interface HackathonTrack {
@@ -91,9 +97,30 @@ export interface HackathonItem {
   grandPrize: string;
   totalPool: string;
   azureCredits: string;
-  status?: 'Registration Open' | 'Upcoming' | 'Completed' | 'In Progress';
+  hidePrizePool?: boolean;
+  showTracks?: boolean;
+  showTimeline?: boolean;
+  showPrizes?: boolean;
+  showEligibility?: boolean;
+  showRegistration?: boolean;
+  showFaqs?: boolean;
+  showWinners?: boolean;
+  showPerks?: boolean;
+  perks?: { title: string; desc: string; icon: string }[];
+  status?: 'Registration Open' | 'Upcoming' | 'Completed' | 'In Progress' | 'Coming Soon';
+  isComingSoon?: boolean;
+  comingSoonBanner?: {
+    enabled?: boolean;
+    headline?: string;
+    subheadline?: string;
+    bannerImage?: string;
+    badge?: string;
+    announcementDate?: string;
+  };
   bannerImage?: string;
   featured?: boolean;
+  registrationType?: 'team' | 'individual' | 'none';
+  customFormFields?: any[];
   winnerTeams?: HackathonWinner[];
   daysRemaining: number;
   hoursRemaining: number;
@@ -127,6 +154,7 @@ export interface ArticleItem {
   sharesCount?: number;
   externalUrl?: string;
   platform?: 'Medium' | 'Microsoft Tech Community' | 'Dev.to' | 'Substack' | 'External';
+  status?: 'Live' | 'In Review' | 'Draft';
 }
 
 export interface GalleryItem {
@@ -180,6 +208,8 @@ export interface RegistrationRecord {
   status: 'Approved' | 'Pending Review' | 'Waitlisted' | 'Checked-In';
   qrCode?: string;
   azureSandboxStatus?: string;
+  ticketNumber?: string;
+  customResponses?: Record<string, any>;
 }
 
 export interface HackathonTeamRecord {
@@ -204,6 +234,7 @@ export interface HackathonTeamRecord {
   azureServices: string[];
   status: 'Approved' | 'Pending Review';
   submittedAt: string;
+  ticketNumber?: string;
 }
 
 export interface ContactMessage {
@@ -211,7 +242,7 @@ export interface ContactMessage {
   inquiryCategory: 'General Inquiry' | 'Event Sponsorship' | 'Hackathons' | 'Speaker Proposal' | 'Tech Support' | 'MLSA Program';
   senderName: string;
   senderEmail: string;
-  organization: string;
+  organization?: string;
   subject: string;
   message: string;
   timestamp: string;

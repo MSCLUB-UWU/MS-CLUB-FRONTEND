@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Camera,
   Maximize2,
@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { GALLERY_DATA } from '../../data/galleryData';
-import { readLocalData } from '../../data/localData';
+import { readLocalData, writeLocalData } from '../../data/localData';
+import { apiGetGallery } from '../../services/api';
 import { LightboxModal } from '../../components/gallery/LightboxModal';
 import { GalleryItem } from '../../types';
 import {
@@ -20,9 +21,20 @@ import {
 } from '../../components/common/MotionWrapper';
 
 export const GalleryPage: React.FC = () => {
-  const [galleryItems] = useState(() => readLocalData('msclub-gallery', GALLERY_DATA));
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(() => readLocalData('msclub-gallery', GALLERY_DATA));
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeLightboxItem, setActiveLightboxItem] = useState<GalleryItem | null>(null);
+
+  useEffect(() => {
+    apiGetGallery()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setGalleryItems(data);
+          writeLocalData('msclub-gallery', data);
+        }
+      })
+      .catch((err) => console.warn('Could not fetch gallery from backend:', err));
+  }, []);
   const { scrollYProgress } = useScroll();
   const scrollProgress = useSpring(scrollYProgress, {
     stiffness: 120,

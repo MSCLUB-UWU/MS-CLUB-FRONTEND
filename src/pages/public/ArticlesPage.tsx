@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Search,
   ArrowRight,
@@ -11,7 +11,9 @@ import {
 } from 'lucide-react';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { ARTICLES_DATA } from '../../data/articlesData';
-import { readLocalData } from '../../data/localData';
+import { readLocalData, writeLocalData } from '../../data/localData';
+import { apiGetArticles } from '../../services/api';
+import { ArticleItem } from '../../types';
 import { useNotification } from '../../context/NotificationContext';
 import { AvatarBadge } from '../../components/common/TechVisual';
 import {
@@ -24,7 +26,20 @@ import {
 
 export const ArticlesPage: React.FC = () => {
   const { showToast } = useNotification();
-  const [articles] = useState(() => readLocalData('msclub-articles', ARTICLES_DATA));
+  const [articles, setArticles] = useState<ArticleItem[]>(() => readLocalData('msclub-articles', ARTICLES_DATA));
+
+  useEffect(() => {
+    apiGetArticles()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setArticles(data);
+          writeLocalData('msclub-articles', data);
+        }
+      })
+      .catch(() => {
+        // Fallback to local storage/seed data
+      });
+  }, []);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('All Topics');
   const [emailSub, setEmailSub] = useState('');
@@ -44,10 +59,17 @@ export const ArticlesPage: React.FC = () => {
     'Student Spotlights',
   ];
 
-  const featuredArticle = articles[0];
+  const liveArticles = articles.filter((a) => !a.status || a.status === 'Live');
+  const sortedArticles = [...liveArticles].sort((a, b) => {
+    const timeA = new Date((a as any).createdAt || a.publishedAt || 0).getTime();
+    const timeB = new Date((b as any).createdAt || b.publishedAt || 0).getTime();
+    return timeB - timeA;
+  });
+
+  const featuredArticle = sortedArticles[0];
   const hasActiveFilters = searchTerm.trim().length > 0 || selectedTopic !== 'All Topics';
 
-  const filteredArticles = (hasActiveFilters ? articles : articles.slice(1)).filter((art) => {
+  const filteredArticles = (hasActiveFilters ? sortedArticles : sortedArticles.slice(1)).filter((art) => {
     const query = searchTerm.trim().toLowerCase();
     const searchableText = [
       art.title,
@@ -196,7 +218,7 @@ export const ArticlesPage: React.FC = () => {
       </section>
 
       {/* 2. FEATURED DEEP DIVE ARTICLE */}
-      {!hasActiveFilters && (
+      {!hasActiveFilters && featuredArticle && (
         <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <ScaleIn delay={0.1}>
             <HoverCard lift={6}>

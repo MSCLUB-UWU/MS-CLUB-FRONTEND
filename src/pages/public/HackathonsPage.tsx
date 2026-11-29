@@ -34,8 +34,10 @@ import {
 } from 'framer-motion';
 import { MicrosoftLogoQuad } from '../../components/common/MicrosoftBanner';
 import { CountdownTimer } from '../../components/common/CountdownTimer';
+import { TechBanner } from '../../components/common/TechVisual';
 import { HACKATHONS_DATA, FEATURED_HACKATHON } from '../../data/hackathonsData';
 import { HackathonItem } from '../../types';
+import { apiGetHackathons } from '../../services/api';
 import { FadeIn, AnimatedCounter } from '../../components/common/MotionWrapper';
 
 type FilterCategory = 'All' | 'Registration Open' | 'Upcoming' | 'Completed';
@@ -281,9 +283,11 @@ const MorphHackathonCard: React.FC<MorphHackathonCardProps> = ({
             {/* Metrics Pill Grid */}
             <div className="grid grid-cols-2 gap-2 text-xs pt-1">
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-[10px] uppercase font-mono text-slate-400 block">Prize Pool</span>
+                <span className="text-[10px] uppercase font-mono text-slate-400 block">
+                  {h.hidePrizePool ? 'Format' : 'Prize Pool'}
+                </span>
                 <span className="font-mono font-bold text-amber-600 text-xs mt-0.5 block truncate">
-                  {h.totalPool}
+                  {h.hidePrizePool ? 'Competitive Sprint' : h.totalPool}
                 </span>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
@@ -542,13 +546,13 @@ const MorphArenaFillCard: React.FC<MorphArenaFillCardProps> = ({
               </div>
 
               <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }} transition={pressSpring}>
-                <Link
-                  to={`/hackathons/register?hackathon=${FEATURED_HACKATHON.id}`}
+                <a
+                  href="#all-hackathons"
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#50E6FF] hover:bg-[#34d8f5] text-slate-950 font-extrabold text-xs shadow-md shadow-cyan-500/20 transition-colors"
                 >
-                  <span>Register Your Squad</span>
+                  <span>Explore Arenas</span>
                   <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+                </a>
               </motion.div>
             </div>
           </div>
@@ -678,9 +682,27 @@ export const HackathonsPage: React.FC = () => {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
 
+  const [hackathonsList, setHackathonsList] = useState<HackathonItem[]>(HACKATHONS_DATA);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState<FilterCategory>('All');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
+
+  useEffect(() => {
+    apiGetHackathons()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setHackathonsList(data);
+        } else {
+          setHackathonsList([]);
+        }
+      })
+      .catch((err) => {
+        console.warn('Could not fetch hackathons from backend:', err);
+        setHackathonsList([]);
+      });
+  }, []);
+
+  const featuredHackathon: HackathonItem | null = hackathonsList[0] || null;
 
   /* Lenis smooth inertia scroll (matching EventsPage) */
   useEffect(() => {
@@ -739,7 +761,7 @@ export const HackathonsPage: React.FC = () => {
 
   // Filter and sort hackathons dynamically
   const filteredHackathons = useMemo(() => {
-    let list = [...HACKATHONS_DATA];
+    let list = [...hackathonsList];
 
     if (filterCategory !== 'All') {
       list = list.filter((h) => h.status === filterCategory);
@@ -775,21 +797,21 @@ export const HackathonsPage: React.FC = () => {
     }
 
     return list;
-  }, [filterCategory, searchQuery, sortBy]);
+  }, [hackathonsList, filterCategory, searchQuery, sortBy]);
 
   const categories: { label: FilterCategory; count: number }[] = [
-    { label: 'All', count: HACKATHONS_DATA.length },
+    { label: 'All', count: hackathonsList.length },
     {
       label: 'Registration Open',
-      count: HACKATHONS_DATA.filter((h) => h.status === 'Registration Open').length,
+      count: hackathonsList.filter((h) => h.status === 'Registration Open').length,
     },
     {
       label: 'Upcoming',
-      count: HACKATHONS_DATA.filter((h) => h.status === 'Upcoming').length,
+      count: hackathonsList.filter((h) => h.status === 'Upcoming').length,
     },
     {
       label: 'Completed',
-      count: HACKATHONS_DATA.filter((h) => h.status === 'Completed').length,
+      count: hackathonsList.filter((h) => h.status === 'Completed').length,
     },
   ];
 
@@ -1037,9 +1059,25 @@ export const HackathonsPage: React.FC = () => {
             className="pointer-events-none absolute left-1/2 top-1/2 w-[200%] aspect-square"
           />
 
-          <div className="relative rounded-[22.5px] bg-[#0B172B] p-6 sm:p-8 md:p-10 text-white overflow-hidden">
-            {/* Ambient corner glow */}
-            <div className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#0078D4]/20 blur-3xl" />
+          <div className="relative rounded-[24px] bg-[#071120] border border-cyan-500/30 p-8 sm:p-12 md:p-14 text-white overflow-hidden shadow-[0_0_50px_rgba(0,120,212,0.22)]">
+            {/* Top highlight light beam */}
+            <div className="pointer-events-none absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#50E6FF] to-transparent opacity-80" />
+
+            {/* Ambient atmospheric radial glows */}
+            <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#0078D4]/25 blur-[90px]" />
+            <div className="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-[#50E6FF]/15 blur-[90px]" />
+            <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-[#0078D4]/15 blur-[100px]" />
+
+            {/* Subtle cyber grid backdrop */}
+            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#ffffff08_1px,transparent_1px),linear-gradient(to_bottom,#ffffff08_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)]" />
+
+            {/* Optional blurred banner backdrop */}
+            {featuredHackathon?.bannerImage && (
+              <div
+                className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-15 filter blur-lg scale-105"
+                style={{ backgroundImage: `url(${featuredHackathon.bannerImage})` }}
+              />
+            )}
 
             {/* Top-right marquee ribbon */}
             <div className="absolute top-0 right-0 bg-gradient-to-r from-[#0078D4] to-[#005A9E] text-white text-[10px] sm:text-xs font-mono font-black uppercase px-5 py-1.5 rounded-bl-2xl tracking-wider flex items-center gap-1.5 shadow-md z-20">
@@ -1047,102 +1085,238 @@ export const HackathonsPage: React.FC = () => {
               <span>MARQUEE NATIONAL COMPETITION</span>
             </div>
 
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-3 sm:pt-2">
-              <div className="lg:col-span-7 space-y-4">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {getStatusBadge(FEATURED_HACKATHON.status)}
-                  <span className="text-xs font-mono text-cyan-400 bg-cyan-950/80 px-2.5 py-1 rounded-lg border border-cyan-800/60">
-                    {FEATURED_HACKATHON.edition}
-                  </span>
-                </div>
+            {featuredHackathon && featuredHackathon.name ? (
+              featuredHackathon.isComingSoon || featuredHackathon.status === 'Coming Soon' ? (
+                <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center py-4 sm:py-6">
+                  {/* Left Column (7 cols): Highlighted Pre-Announcement Info */}
+                  <div className="lg:col-span-7 space-y-5 text-left">
+                    {/* Highlighted Pulsing Beacon Badge */}
+                    <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full text-xs font-mono font-bold bg-[#0078D4]/15 border border-[#50E6FF]/40 text-[#50E6FF] backdrop-blur-md shadow-[0_0_20px_rgba(80,230,255,0.25)]">
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-400"></span>
+                      </span>
+                      <span className="tracking-widest uppercase">
+                        {featuredHackathon.comingSoonBanner?.badge || 'COMING SOON • PRE-ANNOUNCEMENT'}
+                      </span>
+                    </div>
 
-                <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
-                  {FEATURED_HACKATHON.name}: <br />
-                  <span className="text-[#50E6FF]">{FEATURED_HACKATHON.theme}</span>
-                </h2>
+                    {/* Highlight Hero Title & Theme */}
+                    <div className="space-y-2">
+                      <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#50E6FF] tracking-tight leading-tight">
+                        {featuredHackathon.name}
+                      </h2>
+                      {featuredHackathon.theme && (
+                        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-xl bg-cyan-950/60 border border-cyan-800/60 text-sm sm:text-base font-bold text-[#50E6FF] shadow-sm">
+                          <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                          <span>{featuredHackathon.theme}</span>
+                        </div>
+                      )}
+                    </div>
 
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
-                  {FEATURED_HACKATHON.tagline}
-                </p>
+                    {/* Clean Teaser Headline */}
+                    <p className="text-xs sm:text-sm md:text-base text-slate-300 leading-relaxed font-normal max-w-xl">
+                      {featuredHackathon.comingSoonBanner?.headline ||
+                        featuredHackathon.tagline ||
+                        'Official challenge tracks, team registrations, and Azure cloud sandbox quotas will be revealed soon. Get your squad ready!'}
+                    </p>
 
-                {/* Quick specs */}
-                <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-slate-300 pt-1">
-                  <div className="flex items-center gap-2">
-                    <Trophy className="w-4 h-4 text-amber-400" />
-                    <span>
-                      Grand Prize: <strong className="text-amber-300">{FEATURED_HACKATHON.grandPrize}</strong>
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Users className="w-4 h-4 text-cyan-400" />
-                    <span>
-                      Team:{' '}
-                      <strong className="text-white">
-                        {FEATURED_HACKATHON.teamSizeMin}–{FEATURED_HACKATHON.teamSizeMax} Members
-                      </strong>
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-emerald-400" />
-                    <span>
-                      Sprint: <strong className="text-white">{FEATURED_HACKATHON.timelineRange}</strong>
-                    </span>
-                  </div>
-                </div>
+                    {/* Minimal Specs Chip */}
+                    <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-400">
+                      <div className="inline-flex items-center gap-2 bg-slate-900/80 border border-slate-800 px-3.5 py-1.5 rounded-xl">
+                        <span className="text-cyan-400 font-semibold">{featuredHackathon.edition}</span>
+                        <span className="text-slate-600">•</span>
+                        <span>{featuredHackathon.venue || 'UWU Badulla Innovation Center'}</span>
+                      </div>
+                    </div>
 
-                <div className="flex flex-wrap items-center gap-3 pt-3">
-                  <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} transition={pressSpring}>
-                    <Link
-                      to={`/hackathons/${FEATURED_HACKATHON.id}`}
-                      className="group/btn inline-flex items-center gap-2 bg-[#50E6FF] hover:bg-[#34d8f5] text-slate-950 font-extrabold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-lg shadow-cyan-500/20 transition-colors"
-                    >
-                      <span>Explore Hackathon Details</span>
-                      <ArrowRight className="w-4 h-4 text-slate-950 transition-transform group-hover/btn:translate-x-1" />
-                    </Link>
-                  </motion.div>
-
-                  <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} transition={pressSpring}>
-                    <Link
-                      to={`/hackathons/register?hackathon=${FEATURED_HACKATHON.id}`}
-                      className="inline-flex items-center gap-2 bg-[#0078D4] hover:bg-[#106EBE] text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-md shadow-blue-600/30 transition-colors"
-                    >
-                      <Rocket className="w-4 h-4" />
-                      <span>Register Squad</span>
-                    </Link>
-                  </motion.div>
-                </div>
-              </div>
-
-              {/* Right Countdown Box */}
-              <div className="lg:col-span-5 bg-[#06101E]/95 backdrop-blur-md border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-inner">
-                <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
-                  <div>
-                    <span className="text-[10px] uppercase font-mono tracking-wider text-slate-400 block">
-                      REGISTRATION CUTOFF
-                    </span>
-                    <div className="text-sm font-bold text-white mt-0.5 flex items-center gap-2">
-                      <span>Countdown Active</span>
-                      <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+                    {/* High-Impact Glowing CTA Button */}
+                    <div className="pt-2">
+                      <Link
+                        to={`/hackathons/${featuredHackathon.id}`}
+                        className="group relative inline-flex items-center gap-2.5 bg-gradient-to-r from-[#0078D4] to-[#00A4EF] hover:from-[#006cbd] hover:to-[#50E6FF] text-white font-extrabold text-xs sm:text-sm px-8 py-3.5 rounded-xl shadow-[0_0_25px_rgba(0,120,212,0.45)] hover:shadow-[0_0_35px_rgba(80,230,255,0.6)] transition-all duration-300 transform hover:-translate-y-0.5"
+                      >
+                        <span>View Pre-Announcement</span>
+                        <ArrowRight className="w-4 h-4 text-white group-hover:translate-x-1 transition-transform" />
+                      </Link>
                     </div>
                   </div>
-                  <span className="text-xs font-mono font-bold text-cyan-400 bg-cyan-950 px-2.5 py-1 rounded-lg border border-cyan-800/80">
-                    {FEATURED_HACKATHON.registrationCutoff.split('•')[0]}
-                  </span>
+
+                  {/* Right Column (5 cols): THE VISUAL BANNER */}
+                  <div className="lg:col-span-5">
+                    <div className="relative group rounded-2xl overflow-hidden border border-cyan-500/40 shadow-[0_0_40px_rgba(0,120,212,0.35)] bg-slate-900 aspect-[16/10] sm:aspect-[16/9] lg:aspect-[4/3] flex items-center justify-center">
+                      <TechBanner
+                        title={featuredHackathon.name}
+                        category={featuredHackathon.theme || featuredHackathon.edition}
+                        imageUrl={featuredHackathon.bannerImage}
+                        type="hackathon"
+                        size="lg"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      {/* Banner corner tag */}
+                      <div className="absolute top-3 right-3 px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-slate-950/80 backdrop-blur-md border border-cyan-500/40 text-cyan-300 shadow-md">
+                        PRE-ANNOUNCEMENT
+                      </div>
+                      {/* Banner subtle bottom gradient strip */}
+                      <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent flex items-center justify-between text-[11px] font-mono text-slate-300 pointer-events-none">
+                        <span className="text-white font-semibold truncate max-w-[65%]">{featuredHackathon.name}</span>
+                        <span className="text-cyan-400 font-bold shrink-0">{featuredHackathon.edition}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-3 sm:pt-2">
+                  <div className="lg:col-span-7 space-y-4">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {getStatusBadge(featuredHackathon.status)}
+                      <span className="text-xs font-mono text-cyan-400 bg-cyan-950/80 px-2.5 py-1 rounded-lg border border-cyan-800/60">
+                        {featuredHackathon.edition}
+                      </span>
+                    </div>
+
+                    <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
+                      {featuredHackathon.name}: <br />
+                      <span className="text-[#50E6FF]">{featuredHackathon.theme}</span>
+                    </h2>
+
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
+                      {featuredHackathon.tagline}
+                    </p>
+
+                    {/* Quick specs */}
+                    <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-slate-300 pt-1">
+                      {!featuredHackathon.hidePrizePool && (
+                        <div className="flex items-center gap-2">
+                          <Trophy className="w-4 h-4 text-amber-400" />
+                          <span>
+                            Grand Prize: <strong className="text-amber-300">{featuredHackathon.grandPrize}</strong>
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-2">
+                        <Users className="w-4 h-4 text-cyan-400" />
+                        <span>
+                          Team:{' '}
+                          <strong className="text-white">
+                            {featuredHackathon.teamSizeMin}–{featuredHackathon.teamSizeMax} Members
+                          </strong>
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-emerald-400" />
+                        <span>
+                          Sprint: <strong className="text-white">{featuredHackathon.timelineRange}</strong>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 pt-3">
+                      <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} transition={pressSpring}>
+                        <Link
+                          to={`/hackathons/${featuredHackathon.id}`}
+                          className="group/btn inline-flex items-center gap-2 bg-[#50E6FF] hover:bg-[#34d8f5] text-slate-950 font-extrabold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-lg shadow-cyan-500/20 transition-colors"
+                        >
+                          <span>Explore Hackathon Details</span>
+                          <ArrowRight className="w-4 h-4 text-slate-950 transition-transform group-hover/btn:translate-x-1" />
+                        </Link>
+                      </motion.div>
+
+                      <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} transition={pressSpring}>
+                        <Link
+                          to={`/hackathons/register?hackathon=${featuredHackathon.id}`}
+                          className="inline-flex items-center gap-2 bg-[#0078D4] hover:bg-[#106EBE] text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-md shadow-blue-600/30 transition-colors"
+                        >
+                          <Rocket className="w-4 h-4" />
+                          <span>Register Squad</span>
+                        </Link>
+                      </motion.div>
+                    </div>
+                  </div>
+
+                  {/* Right Countdown Box */}
+                  <div className="lg:col-span-5 bg-[#06101E]/95 backdrop-blur-md border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-inner">
+                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
+                      <div>
+                        <span className="text-[10px] uppercase font-mono tracking-wider text-slate-400 block">
+                          REGISTRATION CUTOFF
+                        </span>
+                        <div className="text-sm font-bold text-white mt-0.5 flex items-center gap-2">
+                          <span>Countdown Active</span>
+                          <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+                        </div>
+                      </div>
+                      <span className="text-xs font-mono font-bold text-cyan-400 bg-cyan-950 px-2.5 py-1 rounded-lg border border-cyan-800/80">
+                        {(featuredHackathon.registrationCutoff || 'Mar 01, 2027').split('•')[0]}
+                      </span>
+                    </div>
+
+                    <CountdownTimer
+                      initialDays={featuredHackathon.daysRemaining || 30}
+                      initialHours={featuredHackathon.hoursRemaining || 12}
+                      initialMins={featuredHackathon.minsRemaining || 0}
+                      initialSecs={featuredHackathon.secsRemaining || 0}
+                    />
+
+                    <div className="text-[11px] text-slate-400 flex items-center gap-2 pt-1">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span>Azure sandbox subscriptions auto-issued to verified team leaders.</span>
+                    </div>
+                  </div>
+                </div>
+              )
+            ) : (
+              /* Hackathons Added Soon Card */
+              <div className="relative z-10 py-10 px-4 text-center max-w-3xl mx-auto space-y-5">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>NATIONAL COMPETITIONS • SEASON PREVIEW</span>
+                </div>
+                <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+                  Next National Hackathon <br className="hidden sm:inline" />
+                  <span className="text-[#50E6FF]">Added Soon</span>
+                </h2>
+                <p className="text-base font-semibold text-slate-200">
+                  Autonomous AI, Cloud Architecture &amp; University Innovation Sprint
+                </p>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl mx-auto">
+                  Get your squad ready! MS Club of Uva Wellassa University is preparing the next premier national hackathon. Expect 36-hour non-stop cloud innovation, Azure sandboxes, expert mentor clinics, and massive prize pools. Official registration will open soon!
+                </p>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto text-left pt-3 text-xs">
+                  <div className="bg-[#06101E]/80 border border-slate-800 rounded-xl p-3">
+                    <span className="text-[10px] uppercase font-mono text-cyan-400 block font-bold">SQUAD SIZE</span>
+                    <strong className="text-white block mt-0.5">3–5 Members</strong>
+                    <span className="text-slate-400 text-[10px] block">Cross-faculty welcome</span>
+                  </div>
+                  <div className="bg-[#06101E]/80 border border-slate-800 rounded-xl p-3">
+                    <span className="text-[10px] uppercase font-mono text-emerald-400 block font-bold">AZURE PASS</span>
+                    <strong className="text-white block mt-0.5">$300+ Credits</strong>
+                    <span className="text-slate-400 text-[10px] block">Free cloud sandboxes</span>
+                  </div>
+                  <div className="bg-[#06101E]/80 border border-slate-800 rounded-xl p-3">
+                    <span className="text-[10px] uppercase font-mono text-amber-400 block font-bold">PRIZE POOL</span>
+                    <strong className="text-amber-300 block mt-0.5">LKR 300,000+</strong>
+                    <span className="text-slate-400 text-[10px] block">Trophies &amp; devices</span>
+                  </div>
+                  <div className="bg-[#06101E]/80 border border-slate-800 rounded-xl p-3">
+                    <span className="text-[10px] uppercase font-mono text-blue-400 block font-bold">FORMAT</span>
+                    <strong className="text-white block mt-0.5">36-Hr Sprint</strong>
+                    <span className="text-slate-400 text-[10px] block">UWU Campus &amp; Teams</span>
+                  </div>
                 </div>
 
-                <CountdownTimer
-                  initialDays={FEATURED_HACKATHON.daysRemaining}
-                  initialHours={FEATURED_HACKATHON.hoursRemaining}
-                  initialMins={FEATURED_HACKATHON.minsRemaining}
-                  initialSecs={FEATURED_HACKATHON.secsRemaining}
-                />
-
-                <div className="text-[11px] text-slate-400 flex items-center gap-2 pt-1">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Azure sandbox subscriptions auto-issued to verified team leaders.</span>
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                  <Link
+                    to="/about"
+                    className="inline-flex items-center gap-2 bg-[#50E6FF] hover:bg-[#34d8f5] text-slate-950 font-extrabold text-xs sm:text-sm px-6 py-2.5 rounded-xl shadow-lg transition-transform"
+                  >
+                    <span>About MS Club UWU</span>
+                    <ArrowRight className="w-4 h-4 text-slate-950" />
+                  </Link>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Cursor spotlight overlay */}
             <motion.div
@@ -1302,22 +1476,30 @@ export const HackathonsPage: React.FC = () => {
                   className="bg-white p-12 text-center border border-slate-200 shadow-xs max-w-lg mx-auto"
                 >
                   <Trophy className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                  <h3 className="text-lg font-extrabold text-[#0B1426]">No hackathons match your search</h3>
+                  <h3 className="text-lg font-extrabold text-[#0B1426]">
+                    {hackathonsList.length === 0
+                      ? 'No hackathons or competitions currently published'
+                      : 'No hackathons match your search'}
+                  </h3>
                   <p className="text-xs text-slate-500 mt-1">
-                    Try searching with different keywords or switch your filter category to "All".
+                    {hackathonsList.length === 0
+                      ? 'Stay tuned! Exciting national sprints and challenges will be announced here soon.'
+                      : 'Try searching with different keywords or switch your filter category to "All".'}
                   </p>
-                  <motion.button
-                    whileHover={{ scale: 1.04 }}
-                    whileTap={{ scale: 0.96 }}
-                    transition={pressSpring}
-                    onClick={() => {
-                      setSearchQuery('');
-                      setFilterCategory('All');
-                    }}
-                    className="mt-4 px-5 py-2 bg-[#0078D4] text-white rounded-xl text-xs font-bold shadow-sm"
-                  >
-                    Reset Filters
-                  </motion.button>
+                  {hackathonsList.length > 0 && (
+                    <motion.button
+                      whileHover={{ scale: 1.04 }}
+                      whileTap={{ scale: 0.96 }}
+                      transition={pressSpring}
+                      onClick={() => {
+                        setSearchQuery('');
+                        setFilterCategory('All');
+                      }}
+                      className="mt-4 px-5 py-2 bg-[#0078D4] text-white rounded-xl text-xs font-bold shadow-sm"
+                    >
+                      Reset Filters
+                    </motion.button>
+                  )}
                 </motion.div>
               ) : (
                 <motion.div
@@ -1344,8 +1526,8 @@ export const HackathonsPage: React.FC = () => {
                         ? 'md:col-span-2 lg:col-span-1'
                         : 'md:col-span-2 lg:col-span-3'
                     }
-                    totalCount={HACKATHONS_DATA.length}
-                    openCount={HACKATHONS_DATA.filter((item) => item.status === 'Registration Open').length}
+                    totalCount={hackathonsList.length}
+                    openCount={hackathonsList.filter((item) => item.status === 'Registration Open').length}
                   />
                 </motion.div>
               )}
@@ -1378,6 +1560,7 @@ export const HackathonsPage: React.FC = () => {
       </section>
 
       {/* 5. HALL OF FAME TEASER SECTION */}
+      {hackathonsList.some((h) => h.status === 'Completed' || (h.winnerTeams && h.winnerTeams.length > 0)) && (
       <section className="py-16 sm:py-20 bg-[#061324] text-white relative overflow-hidden">
         {/* Ambient golden glow */}
         <div className="pointer-events-none absolute -bottom-24 right-1/4 w-96 h-96 rounded-full bg-amber-500/10 blur-3xl" />
@@ -1406,10 +1589,10 @@ export const HackathonsPage: React.FC = () => {
                       className="inline-block"
                     >
                       <Link
-                        to="/hackathons/inventrix-2025"
+                        to="/hackathons"
                         className="group/hof inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition-colors"
                       >
-                        <span>Explore INVENTRIX 2025 Champions</span>
+                        <span>Explore Past Champions</span>
                         <ArrowRight className="w-4 h-4 text-slate-950 transition-transform group-hover/hof:translate-x-1" />
                       </Link>
                     </motion.div>
@@ -1454,7 +1637,7 @@ export const HackathonsPage: React.FC = () => {
                         <span>LKR 150,000 + Surface Go Bundle</span>
                       </span>
                       <Link
-                        to="/hackathons/inventrix-2025"
+                        to="/hackathons"
                         className="text-cyan-400 hover:text-cyan-300 underline font-bold text-xs"
                       >
                         Read Case Study →
@@ -1467,6 +1650,7 @@ export const HackathonsPage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 };

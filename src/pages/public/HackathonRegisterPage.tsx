@@ -22,10 +22,20 @@ import {
   Building2,
   Layers,
   ChevronRight,
+  Printer,
+  Download,
 } from 'lucide-react';
 import { MicrosoftLogoQuad } from '../../components/common/MicrosoftBanner';
 import { useNotification } from '../../context/NotificationContext';
 import { HACKATHONS_DATA } from '../../data/hackathonsData';
+import { HackathonItem } from '../../types';
+import { apiGetHackathons, apiRegisterForHackathon } from '../../services/api';
+import {
+  EventPassData,
+  downloadPassFile,
+  printPass,
+  formatUwuEnrolmentId,
+} from '../../utils/passGenerator';
 import {
   FadeIn,
   StaggerContainer,
@@ -40,89 +50,97 @@ export const HackathonRegisterPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const hackathonParam = searchParams.get('hackathon');
 
-  const [selectedHackathonId, setSelectedHackathonId] = useState<string>(
-    hackathonParam && HACKATHONS_DATA.some((h) => h.id === hackathonParam)
-      ? hackathonParam
-      : 'inventrix-2026'
-  );
-
-  const currentHackathon =
-    HACKATHONS_DATA.find((h) => h.id === selectedHackathonId) || HACKATHONS_DATA[0];
-
-  const [activeStep, setActiveStep] = useState(2);
-  const [teamName, setTeamName] = useState('Nexus Innovators');
-  const [track, setTrack] = useState(
-    currentHackathon.tracks[0]?.title || 'AgriTech & Climate Intelligence'
-  );
+  const [hackathonsList, setHackathonsList] = useState<HackathonItem[]>([]);
+  const [selectedHackathonId, setSelectedHackathonId] = useState<string>(hackathonParam || '');
 
   useEffect(() => {
-    if (hackathonParam && HACKATHONS_DATA.some((h) => h.id === hackathonParam)) {
-      setSelectedHackathonId(hackathonParam);
-      const match = HACKATHONS_DATA.find((h) => h.id === hackathonParam);
-      if (match && match.tracks.length > 0) {
-        setTrack(match.tracks[0].title);
+    apiGetHackathons()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setHackathonsList(data);
+          const match = hackathonParam
+            ? data.find((h) => h.id === hackathonParam || (h as any).slug === hackathonParam)
+            : null;
+          const chosen = match || data.find((h) => h.status !== 'Completed') || data[0];
+          setSelectedHackathonId(chosen.id);
+          if (chosen.tracks && chosen.tracks.length > 0) {
+            setTrack(chosen.tracks[0].title);
+          }
+        }
+      })
+      .catch((err) => console.warn('Could not fetch hackathons from backend:', err));
+  }, [hackathonParam]);
+
+  const currentHackathon =
+    hackathonsList.find((h) => h.id === selectedHackathonId) || hackathonsList[0] || null;
+
+  const [activeStep, setActiveStep] = useState(1);
+  const [teamName, setTeamName] = useState('');
+  const [track, setTrack] = useState(
+    currentHackathon?.tracks?.[0]?.title || ''
+  );
+  const [registeredPass, setRegisteredPass] = useState<EventPassData | null>(null);
+  const [confirmedSquad, setConfirmedSquad] = useState<{
+    ticketNumber: string;
+    teamName: string;
+    leaderName: string;
+    trackName: string;
+    membersCount: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (hackathonParam && hackathonsList.length > 0) {
+      const match = hackathonsList.find((h) => h.id === hackathonParam || (h as any).slug === hackathonParam);
+      if (match) {
+        setSelectedHackathonId(match.id);
+        if (match.tracks && match.tracks.length > 0) {
+          setTrack(match.tracks[0].title);
+        }
       }
     }
-  }, [hackathonParam]);
+  }, [hackathonParam, hackathonsList]);
 
   const handleHackathonChange = (id: string) => {
     setSelectedHackathonId(id);
     setSearchParams({ hackathon: id });
-    const target = HACKATHONS_DATA.find((h) => h.id === id);
-    if (target && target.tracks.length > 0) {
+    const target = hackathonsList.find((h) => h.id === id);
+    if (target && target.tracks && target.tracks.length > 0) {
       setTrack(target.tracks[0].title);
     }
   };
 
   const [leader, setLeader] = useState({
-    name: 'Danuka Kaveen Bandara',
-    email: 'cst21045@std.uwu.ac.lk',
-    regNo: 'UWU/CST/21/045',
-    faculty: 'Uva Wellassa University of Sri Lanka (FAS)',
-    phone: '+94 77 412 8890',
-    emergencyPhone: '+94 71 889 0012',
+    name: '',
+    email: '',
+    regNo: '',
+    faculty: 'Faculty of Technological Studies',
+    phone: '',
+    emergencyPhone: '',
   });
 
   const [members, setMembers] = useState([
     {
       id: '2',
       roleTitle: 'Frontend & UI Specialist',
-      name: 'Sanuthmi Jayawardane',
-      email: 'sanu.j@ict.kln.ac.lk',
-      regId: 'KLN/FCT/2021/119',
-      role: 'Frontend & UX / UI Designer',
+      name: '',
+      email: '',
+      regId: '',
+      role: 'Frontend & UI Specialist',
     },
     {
       id: '3',
       roleTitle: 'Cloud & Backend Engineer',
-      name: 'Mohamed Rizwan',
-      email: 'm.rizwan@eng.pdn.ac.lk',
-      regId: 'E/19/284',
-      role: 'Cloud Infrastructure Engineer',
-    },
-    {
-      id: '4',
-      roleTitle: 'AI & Data Specialist',
-      name: 'Tharushi Wickramasinghe',
-      email: 'tharushi.w@iit.ac.lk',
-      regId: 'IIT/2022/6721',
-      role: 'AI / Machine Learning Specialist',
+      name: '',
+      email: '',
+      regId: '',
+      role: 'Cloud & Backend Engineer',
     },
   ]);
 
-  const [solutionTitle, setSolutionTitle] = useState(
-    'AgriSense: Autonomous Crop Stress & Soil Microclimate Predictor'
-  );
-  const [pitch, setPitch] = useState(
-    'AgriSense combines lightweight edge IoT telemetry with Microsoft Azure OpenAI models to predict crop pathology 72 hours before visible symptoms arise in commercial tea and vegetable cultivations. Using Azure IoT Hub for sensor telemetry ingestion and Azure Cosmos DB for real-time spatial indexing, our model delivers actionable fertilizer adjustments straight to rural farmers.'
-  );
-
-  const [azureServices, setAzureServices] = useState<string[]>([
-    'Azure OpenAI Service',
-    'Azure IoT Hub',
-    'Cosmos DB',
-    'Azure Cognitive Search',
-  ]);
+  const [solutionTitle, setSolutionTitle] = useState('');
+  const [pitch, setPitch] = useState('');
+  const [azureServices, setAzureServices] = useState<string[]>([]);
+  const [customAnswers, setCustomAnswers] = useState<Record<string, any>>({});
 
   const [agreed, setAgreed] = useState(true);
 
@@ -167,7 +185,7 @@ export const HackathonRegisterPage: React.FC = () => {
     ]);
   };
 
-  const handleFinalSubmit = (e: React.FormEvent) => {
+  const handleFinalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!agreed) {
       showToast({
@@ -178,13 +196,226 @@ export const HackathonRegisterPage: React.FC = () => {
       return;
     }
 
-    showToast({
-      type: 'success',
-      title: 'Squad Registration Submitted!',
-      message: `Team "${teamName}" registered with code IX25-984. Azure sandbox will be provisioned.`,
-    });
-    navigate('/hackathons');
+    const formattedLeaderRegNo = formatUwuEnrolmentId(leader.regNo.trim());
+    const validMembers = members.filter((m) => m.name.trim());
+    const formattedMembers = validMembers.map((m) => ({
+      name: m.name.trim(),
+      email: m.email.trim(),
+      regNo: formatUwuEnrolmentId(m.regId.trim()),
+      role: m.role || m.roleTitle || 'Member',
+    }));
+
+    const selectedTrackObj =
+      currentHackathon.tracks.find((t) => t.title === track) || currentHackathon.tracks[0];
+    const finalTeamName = teamName.trim() || `${leader.name.trim() || 'Student'}'s Squad`;
+
+    const payload = {
+      registrationType: 'team' as const,
+      teamName: finalTeamName,
+      trackId: selectedTrackObj?.id || 'track-01',
+      trackName: selectedTrackObj?.title || track || 'General Innovation Track',
+      leaderName: leader.name.trim(),
+      leaderEmail: leader.email.trim(),
+      leaderRegNo: formattedLeaderRegNo,
+      leaderPhone: leader.phone.trim() || '+94 77 123 4567',
+      faculty: leader.faculty || 'Applied Sciences',
+      membersCount: formattedMembers.length + 1,
+      members: formattedMembers,
+      solutionTitle: solutionTitle.trim() || `${finalTeamName} Azure Project`,
+      pitchSummary:
+        pitch.trim() ||
+        'Innovative solution utilizing Microsoft Azure cloud architecture and AI microservices for sustainable enterprise problem-solving.',
+      azureServices: azureServices.length > 0 ? azureServices : ['Azure OpenAI', 'Azure App Service'],
+      customResponses: customAnswers,
+    };
+
+    try {
+      const res = await apiRegisterForHackathon(currentHackathon.id, payload);
+      const ticket = (res as any)?.ticketNumber || (res as any)?.id || `SQUAD-${Date.now().toString().slice(-4)}`;
+
+      const passData: EventPassData = {
+        ticketNumber: ticket,
+        studentName: `${leader.name.trim()} (Captain, ${finalTeamName})`,
+        enrolmentId: formattedLeaderRegNo,
+        email: leader.email.trim(),
+        faculty: leader.faculty,
+        eventTitle: currentHackathon.name,
+        eventDate: currentHackathon.timelineRange || 'TBD',
+        eventTime: 'Live Hackathon Sprint',
+        eventVenue: currentHackathon.venue || 'UWU Campus',
+      };
+
+      setRegisteredPass(passData);
+      setConfirmedSquad({
+        ticketNumber: ticket,
+        teamName: finalTeamName,
+        leaderName: leader.name.trim(),
+        trackName: payload.trackName,
+        membersCount: formattedMembers.length + 1,
+      });
+
+      showToast({
+        type: 'success',
+        title: 'Squad Registration Submitted!',
+        message: `Team "${finalTeamName}" registered with code ${ticket}. Azure sandbox will be provisioned.`,
+      });
+    } catch (err: any) {
+      const duplicateData = err.data || err.response?.data?.data;
+      if (err.status === 409 || err.message?.toLowerCase().includes('already registered')) {
+        const ticket = duplicateData?.ticketNumber || duplicateData?.id || 'SQUAD-PASS';
+        const passData: EventPassData = {
+          ticketNumber: ticket,
+          studentName: `${leader.name.trim()} (Captain, ${finalTeamName})`,
+          enrolmentId: formattedLeaderRegNo,
+          email: leader.email.trim(),
+          faculty: leader.faculty,
+          eventTitle: currentHackathon.name,
+          eventDate: currentHackathon.timelineRange || 'TBD',
+          eventTime: 'Live Hackathon Sprint',
+          eventVenue: currentHackathon.venue || 'UWU Campus',
+        };
+        setRegisteredPass(passData);
+        setConfirmedSquad({
+          ticketNumber: ticket,
+          teamName: finalTeamName,
+          leaderName: leader.name.trim(),
+          trackName: payload.trackName,
+          membersCount: formattedMembers.length + 1,
+        });
+        showToast({
+          type: 'info',
+          title: 'Registration Found',
+          message: 'Your squad is already registered. Your pass has been retrieved.',
+        });
+        return;
+      }
+
+      showToast({
+        type: 'error',
+        title: 'Registration Failed',
+        message: err.message || 'Could not submit squad registration. Please try again.',
+      });
+    }
   };
+
+  const isRegistrationClosed =
+    !currentHackathon ||
+    currentHackathon.showRegistration === false ||
+    currentHackathon.status === 'Completed' ||
+    (currentHackathon as any).registrationType === 'none';
+
+  if (isRegistrationClosed) {
+    return (
+      <div className="min-h-screen bg-[#061324] text-white flex items-center justify-center px-4">
+        <div className="text-center max-w-md bg-slate-900/90 border border-slate-800 p-8 rounded-3xl shadow-xl space-y-4">
+          <Trophy className="w-12 h-12 text-slate-500 mx-auto" />
+          <h2 className="text-2xl font-extrabold text-white">Registration Portal Closed</h2>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            {currentHackathon
+              ? `Registrations are currently closed for "${currentHackathon.name}". Stay tuned for schedule updates and finalist announcements.`
+              : 'There are currently no active hackathons open for team registration.'}
+          </p>
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+            {currentHackathon && (
+              <Link
+                to={`/hackathons/${currentHackathon.id}`}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition-colors"
+              >
+                <span>View Hackathon Details</span>
+              </Link>
+            )}
+            <Link
+              to="/hackathons"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] text-white font-bold text-xs shadow-sm transition-colors"
+            >
+              <span>Explore All Competitions</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (registeredPass) {
+    return (
+      <div className="min-h-screen bg-[#FAFAFC] py-16 px-4">
+        <div className="max-w-xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden animate-in zoom-in-95 duration-200">
+          <div className="bg-[#061324] text-white p-6 sm:p-8 text-center border-b border-slate-800">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto mb-3">
+              <Check className="w-6 h-6 text-emerald-400" />
+            </div>
+            <span className="text-[10px] font-mono uppercase font-bold text-cyan-400 tracking-wider">
+              SQUAD REGISTRATION CONFIRMED
+            </span>
+            <h2 className="text-2xl font-extrabold mt-1 text-white">
+              {confirmedSquad?.teamName || 'Squad Registration Verified'}
+            </h2>
+            <p className="text-xs text-slate-300 mt-1 max-w-sm mx-auto">
+              Your squad has been enrolled for {currentHackathon.name}. Keep your official ticket pass for check-in and cloud provisioning.
+            </p>
+          </div>
+
+          <div className="p-6 sm:p-8 space-y-5">
+            <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Official Pass Code:</span>
+                <span className="font-mono font-bold text-[#0078D4]">{registeredPass.ticketNumber}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Squad Captain:</span>
+                <span className="font-semibold text-slate-900">{leader.name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Student Enrolment ID:</span>
+                <span className="font-mono font-bold text-slate-800">{registeredPass.enrolmentId}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Selected Track:</span>
+                <span className="font-semibold text-slate-900">{confirmedSquad?.trackName || track}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Squad Strength:</span>
+                <span className="font-semibold text-slate-900">{confirmedSquad?.membersCount || 1} Registered Members</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Venue:</span>
+                <span className="font-semibold text-slate-900">{currentHackathon.venue}</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => downloadPassFile(registeredPass)}
+                className="py-3 px-4 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] text-white font-bold text-xs shadow-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download Squad Pass</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => printPass(registeredPass)}
+                className="py-3 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <Printer className="w-4 h-4 text-slate-500" />
+                <span>Print / Save PDF</span>
+              </button>
+            </div>
+
+            <div className="pt-2 text-center">
+              <Link
+                to={`/hackathons/${currentHackathon.id}`}
+                className="text-xs text-[#0078D4] hover:underline font-semibold"
+              >
+                Back to Hackathon Overview →
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#FAFAFC]">
@@ -231,9 +462,11 @@ export const HackathonRegisterPage: React.FC = () => {
                 <div className="text-2xl font-black text-cyan-300 font-mono mt-0.5">
                   {currentHackathon.daysRemaining ?? 12} <span className="text-sm font-sans font-normal text-slate-300">Days Left</span>
                 </div>
-                <div className="text-[10px] text-amber-300 font-mono mt-1">
-                  Total Prize Pool: {currentHackathon.totalPool}
-                </div>
+                {!currentHackathon.hidePrizePool && (
+                  <div className="text-[10px] text-amber-300 font-mono mt-1">
+                    Total Prize Pool: {currentHackathon.totalPool}
+                  </div>
+                )}
               </div>
             </div>
           </FadeIn>
@@ -291,41 +524,52 @@ export const HackathonRegisterPage: React.FC = () => {
             <FadeIn direction="up">
               <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono uppercase text-slate-400 font-bold">
-                        CONFIRMED TEAM IDENTITY
-                      </span>
-                      <span className="text-[10px] font-mono bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded border border-emerald-200">
-                        Verified Code: IX25-984
-                      </span>
-                    </div>
-                    <h3 className="text-xl font-extrabold text-slate-900 mt-1">{teamName}</h3>
-                    <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
-                      <span className="text-[#0078D4] font-medium">{track}</span>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-mono uppercase text-slate-400 font-bold">
+                      HACKATHON COMPETITION SQUAD
+                    </span>
+                    <h3 className="text-xl font-extrabold text-slate-900">
+                      {teamName || 'Register Your Hackathon Squad'}
+                    </h3>
+                    <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2">
+                      <span className="text-[#0078D4] font-medium">{track || 'Select Track'}</span>
                       <span>•</span>
                       <span>Configuration: <strong>{members.length + 1} of 5 Members</strong></span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 self-start sm:self-auto">
-                    <div className="text-right">
-                      <label className="text-[10px] font-mono text-slate-400 block uppercase">
-                        Target Competition:
+                    <div>
+                      <label className="text-[10px] font-mono text-slate-400 block uppercase font-bold mb-1">
+                        Selected Hackathon:
                       </label>
                       <select
                         value={selectedHackathonId}
                         onChange={(e) => handleHackathonChange(e.target.value)}
-                        className="text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                        className="text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
                       >
-                        {HACKATHONS_DATA.filter((h) => h.status !== 'Completed').map((h) => (
+                        {hackathonsList.map((h) => (
                           <option key={h.id} value={h.id}>
-                            {h.name}
+                            {h.name} {h.edition ? `• ${h.edition}` : ''}
                           </option>
                         ))}
                       </select>
                     </div>
                   </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Squad / Team Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Enter your team name (e.g. Azure Titans)"
+                    value={teamName}
+                    onChange={(e) => setTeamName(e.target.value)}
+                    className="w-full text-xs font-bold px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                  />
                 </div>
               </div>
             </FadeIn>
@@ -379,14 +623,17 @@ export const HackathonRegisterPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Student Enrolment / Reg Number *
+                    <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
+                      <span>Student Enrolment / Reg Number *</span>
+                      <span className="text-[10px] text-[#0078D4] font-mono">UWU/FAC/YY/XXX</span>
                     </label>
                     <input
                       type="text"
                       required
+                      placeholder="e.g. UWU/CST/22/045"
                       value={leader.regNo}
                       onChange={(e) => setLeader({ ...leader, regNo: e.target.value })}
+                      onBlur={() => setLeader({ ...leader, regNo: formatUwuEnrolmentId(leader.regNo) })}
                       className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
                     />
                   </div>
@@ -513,7 +760,7 @@ export const HackathonRegisterPage: React.FC = () => {
                           </div>
 
                           <div>
-                            <label className="text-slate-500 block mb-1">Student Reg ID *</label>
+                            <label className="text-slate-500 block mb-1">Student Reg ID * (UWU/FAC/YY/XXX)</label>
                             <input
                               type="text"
                               required
@@ -523,7 +770,12 @@ export const HackathonRegisterPage: React.FC = () => {
                                 updated[idx].regId = e.target.value;
                                 setMembers(updated);
                               }}
-                              placeholder="e.g. KLN/FCT/2021/119"
+                              onBlur={() => {
+                                const updated = [...members];
+                                updated[idx].regId = formatUwuEnrolmentId(updated[idx].regId);
+                                setMembers(updated);
+                              }}
+                              placeholder="e.g. UWU/CST/22/089"
                               className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white"
                             />
                           </div>
@@ -568,6 +820,100 @@ export const HackathonRegisterPage: React.FC = () => {
                 </div>
               </div>
             </FadeIn>
+
+            {/* Dynamic Custom Competition Questions (Configured in Form Builder) */}
+            {currentHackathon?.customFormFields && currentHackathon.customFormFields.length > 0 && (
+              <FadeIn direction="up" delay={0.14}>
+                <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-5">
+                  <div className="pb-3 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">
+                        Competition Specific Questions
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Additional questions configured by the committee for {currentHackathon.name}.
+                      </p>
+                    </div>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 text-[#0078D4] border border-blue-200 font-bold">
+                      FORM BUILDER
+                    </span>
+                  </div>
+
+                  <div className="space-y-4">
+                    {currentHackathon.customFormFields.map((f: any) => (
+                      <div key={f.id}>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {f.label} {f.required && <span className="text-rose-500">*</span>}
+                        </label>
+                        {f.type === 'select' ? (
+                          <select
+                            value={customAnswers[f.id] || ''}
+                            onChange={(e) =>
+                              setCustomAnswers({ ...customAnswers, [f.id]: e.target.value })
+                            }
+                            required={f.required}
+                            className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                          >
+                            <option value="">{f.placeholder || 'Select an option'}</option>
+                            {(f.options || []).map((opt: string) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                        ) : f.type === 'textarea' ? (
+                          <textarea
+                            rows={3}
+                            value={customAnswers[f.id] || ''}
+                            onChange={(e) =>
+                              setCustomAnswers({ ...customAnswers, [f.id]: e.target.value })
+                            }
+                            placeholder={f.placeholder || ''}
+                            required={f.required}
+                            className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                          />
+                        ) : f.type === 'checkbox' ? (
+                          <label className="flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(customAnswers[f.id])}
+                              onChange={(e) =>
+                                setCustomAnswers({ ...customAnswers, [f.id]: e.target.checked })
+                              }
+                              required={f.required}
+                              className="rounded text-[#0078D4]"
+                            />
+                            <span className="text-xs text-slate-700">{f.label}</span>
+                          </label>
+                        ) : (
+                          <input
+                            type={
+                              f.type === 'email'
+                                ? 'email'
+                                : f.type === 'number'
+                                ? 'number'
+                                : f.type === 'tel'
+                                ? 'tel'
+                                : 'text'
+                            }
+                            value={customAnswers[f.id] || ''}
+                            onChange={(e) =>
+                              setCustomAnswers({ ...customAnswers, [f.id]: e.target.value })
+                            }
+                            placeholder={f.placeholder || ''}
+                            required={f.required}
+                            className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                          />
+                        )}
+                        {f.helperText && (
+                          <p className="text-[10px] text-slate-400 mt-1">{f.helperText}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </FadeIn>
+            )}
 
             {/* Track & Solution Blueprint */}
             <FadeIn direction="up" delay={0.16}>
@@ -721,45 +1067,47 @@ export const HackathonRegisterPage: React.FC = () => {
           <div className="lg:col-span-4">
             <StaggerContainer staggerDelay={0.1} className="space-y-6">
               {/* Prize Pool Card */}
-              <StaggerItem>
-                <HoverCard lift={4} className="bg-[#0B1426] text-white rounded-3xl p-6 border border-slate-800 shadow-xl space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                    <h4 className="text-sm font-bold flex items-center gap-2 text-white">
-                      <Trophy className="w-4 h-4 text-amber-400" />
-                      <span>Prize Pool</span>
-                    </h4>
-                    <span className="text-[10px] font-mono text-cyan-400 bg-cyan-950 px-2 py-0.5 rounded">
-                      OFFICIAL
-                    </span>
-                  </div>
+              {!currentHackathon.hidePrizePool && currentHackathon.prizes && currentHackathon.prizes.length > 0 && (
+                <StaggerItem>
+                  <HoverCard lift={4} className="bg-[#0B1426] text-white rounded-3xl p-6 border border-slate-800 shadow-xl space-y-4">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                      <h4 className="text-sm font-bold flex items-center gap-2 text-white">
+                        <Trophy className="w-4 h-4 text-amber-400" />
+                        <span>Prize Pool</span>
+                      </h4>
+                      <span className="text-[10px] font-mono text-cyan-400 bg-cyan-950 px-2 py-0.5 rounded">
+                        OFFICIAL
+                      </span>
+                    </div>
 
-                  <div className="space-y-3 text-xs">
-                    {currentHackathon.prizes.map((p, idx) => (
-                      <div
-                        key={p.place}
-                        className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className={`w-5 h-5 rounded-full flex items-center justify-center font-mono font-bold text-[10px] ${
-                            idx === 0 ? 'bg-amber-400/20 text-amber-300' : 'bg-slate-700/40 text-slate-300'
-                          }`}>
-                            {idx + 1}
-                          </span>
-                          <div>
-                            <strong className="block text-white">{p.title || p.place}</strong>
-                            <span className="text-[10px] text-slate-400 line-clamp-1">
-                              {p.perks?.[0] || 'Official Accolade'}
+                    <div className="space-y-3 text-xs">
+                      {currentHackathon.prizes.map((p, idx) => (
+                        <div
+                          key={p.place}
+                          className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className={`w-5 h-5 rounded-full flex items-center justify-center font-mono font-bold text-[10px] ${
+                              idx === 0 ? 'bg-amber-400/20 text-amber-300' : 'bg-slate-700/40 text-slate-300'
+                            }`}>
+                              {idx + 1}
                             </span>
+                            <div>
+                              <strong className="block text-white">{p.title || p.place}</strong>
+                              <span className="text-[10px] text-slate-400 line-clamp-1">
+                                {p.perks?.[0] || 'Official Accolade'}
+                              </span>
+                            </div>
                           </div>
+                          <span className={`font-mono font-bold ${idx === 0 ? 'text-amber-300' : 'text-white'}`}>
+                            {p.amount}
+                          </span>
                         </div>
-                        <span className={`font-mono font-bold ${idx === 0 ? 'text-amber-300' : 'text-white'}`}>
-                          {p.amount}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </HoverCard>
-              </StaggerItem>
+                      ))}
+                    </div>
+                  </HoverCard>
+                </StaggerItem>
+              )}
 
               {/* Eligibility Checklist */}
               <StaggerItem>

@@ -1,37 +1,57 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Shield, Lock, Mail, ArrowRight, CheckCircle2, AlertCircle, Zap } from 'lucide-react';
+import { Shield, Lock, Mail, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import { MicrosoftBanner, MicrosoftLogoQuad } from '../../components/common/MicrosoftBanner';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { ScaleIn, FadeIn } from '../../components/common/MotionWrapper';
 
 export const AdminLoginPage: React.FC = () => {
-  const [email, setEmail] = useState('charuka.k@msclubuwu.org');
-  const [password, setPassword] = useState('••••••••••••');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const { login } = useAdminAuth();
+  const [isLoading, setIsLoading] = useState(false);
+  const { login, isAuthenticated } = useAdminAuth();
   const { showToast } = useNotification();
   const navigate = useNavigate();
 
-  const handleLogin = (e: React.FormEvent) => {
+  // If already authenticated with a valid token, redirect to dashboard
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/admin', { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
-      setError('Please provide valid credentials.');
+    setError('');
+
+    const cleanEmail = email.trim();
+    const cleanPassword = password.trim();
+
+    if (!cleanEmail || !cleanPassword) {
+      setError('Please enter both your admin username/email and password.');
       return;
     }
 
-    const success = login(email, password);
-    if (success) {
-      showToast({
-        type: 'success',
-        title: 'Authentication Successful',
-        message: 'Welcome back to MS Club UWU Admin Console.',
-      });
-      navigate('/admin');
-    } else {
-      setError('Invalid username or password.');
+    setIsLoading(true);
+    try {
+      const success = await login(cleanEmail, cleanPassword);
+      if (success) {
+        showToast({
+          type: 'success',
+          title: 'Authentication Successful',
+          message: 'Welcome to MS Club UWU Admin Console.',
+        });
+        navigate('/admin', { replace: true });
+      } else {
+        setError('Invalid admin credentials. Please try again.');
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Authentication failed. Please verify credentials and network.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -95,19 +115,23 @@ export const AdminLoginPage: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form onSubmit={handleLogin} autoComplete="off" className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Admin Email
+                  Admin Username or Email
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
-                    type="email"
+                    type="text"
                     required
+                    name="ms_admin_username"
+                    id="ms_admin_username"
+                    autoComplete="off"
+                    autoFocus={false}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@msclubuwu.org"
+                    placeholder="Enter admin username or email"
                     className="w-full text-xs pl-10 pr-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-400"
                   />
                 </div>
@@ -122,6 +146,9 @@ export const AdminLoginPage: React.FC = () => {
                   <input
                     type="password"
                     required
+                    name="ms_admin_password"
+                    id="ms_admin_password"
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
@@ -131,40 +158,28 @@ export const AdminLoginPage: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-between text-xs text-slate-400">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <input type="checkbox" defaultChecked className="rounded text-[#0078D4]" />
-                  <span>Keep session active</span>
-                </label>
-                <span className="text-[11px] text-cyan-400">SSO Enabled</span>
+                <span className="text-[11px] text-slate-400">Manual authentication required</span>
+                <span className="text-[11px] text-cyan-400">Protected Endpoint</span>
               </div>
 
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 type="submit"
-                className="w-full py-3 px-4 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2"
+                disabled={isLoading}
+                className="w-full py-3 px-4 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                <span>Authenticate into Console</span>
+                <span>{isLoading ? 'Verifying Credentials...' : 'Authenticate into Console'}</span>
                 <ArrowRight className="w-4 h-4" />
               </motion.button>
             </form>
-
-            {/* Quick Demo Credential Hint */}
-            <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px] text-slate-400 space-y-1">
-              <span className="font-bold text-cyan-300 flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400/20" />
-                <span>Quick Demo Access:</span>
-              </span>
-              <div>Pre-filled as: <code className="text-white">charuka.k@msclubuwu.org</code></div>
-              <div>Role: Superuser (Central Operations & Telemetry)</div>
-            </div>
           </div>
         </ScaleIn>
       </div>
 
       {/* Bottom Footer */}
       <div className="py-6 text-center text-xs text-slate-500 border-t border-slate-900 z-10">
-        UWU-MS-CORE v2.4 • Production Cluster [Passara Datacenter / Azure Southeast Asia]
+        MS Club UWU Admin Console • Uva Wellassa University
       </div>
     </div>
   );
