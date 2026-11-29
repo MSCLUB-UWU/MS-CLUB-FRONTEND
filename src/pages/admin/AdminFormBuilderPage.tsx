@@ -33,7 +33,7 @@ import {
 
 export interface FormFieldItem {
   id: string;
-  type: 'text' | 'email' | 'tel' | 'number' | 'select' | 'textarea' | 'checkbox';
+  type: 'text' | 'email' | 'tel' | 'number' | 'select' | 'textarea' | 'checkbox' | 'team_roster';
   label: string;
   placeholder?: string;
   helperText?: string;
@@ -167,10 +167,10 @@ const HACKATHON_TEAM_PRESET: FormFieldItem[] = [
   },
   {
     id: 'members_roster',
-    type: 'textarea',
-    label: 'Team Members Roster',
-    placeholder: 'Member 2: Full Name (UWU/CST/22/XXX)\nMember 3: Full Name (UWU/IIT/22/XXX)\nMember 4: Full Name (UWU/CST/22/XXX)',
-    helperText: 'Provide full names, university email, and reg numbers for all teammates',
+    type: 'team_roster',
+    label: 'Team Members Intake (Add One-by-One)',
+    placeholder: 'Add squad members one by one with name and enrollment number',
+    helperText: 'Applicants can add teammates one by one with their full name and student enrolment ID',
     required: true,
   },
   {
@@ -795,15 +795,15 @@ export const AdminFormBuilderPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() =>
-                  handleAddField('textarea', 'Team Members Roster')
+                  handleAddField('team_roster', 'Team Members Intake (One-by-One)')
                 }
                 className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-blue-50/50 hover:border-blue-300 text-left transition-all flex items-center justify-between group"
               >
                 <div>
                   <span className="font-semibold text-slate-800 block group-hover:text-[#0078D4]">
-                    Team Members Roster
+                    Team Members Intake (One-by-One)
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono">Full names & student IDs</span>
+                  <span className="text-[10px] text-slate-400 font-mono">Add teammates by name &amp; UWU ID</span>
                 </div>
                 <Plus className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#0078D4]" />
               </button>
@@ -929,7 +929,22 @@ export const AdminFormBuilderPage: React.FC = () => {
                   </div>
 
                   {/* Visual mockup of the field input */}
-                  {field.type === 'textarea' ? (
+                  {field.type === 'team_roster' ? (
+                    <div className="w-full p-3 rounded-xl border border-dashed border-blue-200 bg-blue-50/50 text-xs text-[#0078D4] space-y-1">
+                      <div className="flex items-center justify-between font-bold">
+                        <span className="flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5" />
+                          <span>Squad Members One-by-One Intake</span>
+                        </span>
+                        <span className="text-[10px] bg-blue-100 text-[#0078D4] px-2 py-0.5 rounded font-mono">
+                          Name &amp; UWU Reg No
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Applicants add teammates one by one with validated UWU enrolment numbers.
+                      </p>
+                    </div>
+                  ) : field.type === 'textarea' ? (
                     <div className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-400 font-sans italic">
                       {field.placeholder || 'Applicant multiline answer...'}
                     </div>
@@ -1020,6 +1035,7 @@ export const AdminFormBuilderPage: React.FC = () => {
                   <option value="select">Dropdown Select</option>
                   <option value="textarea">Multi-line Textarea</option>
                   <option value="checkbox">Checkbox / Agreement</option>
+                  <option value="team_roster">Team Members Intake (One-by-One)</option>
                 </select>
               </div>
 
@@ -1164,7 +1180,28 @@ export const AdminFormBuilderPage: React.FC = () => {
                       {field.required && <span className="text-red-500 ml-1">*</span>}
                     </label>
 
-                    {field.type === 'textarea' ? (
+                    {field.type === 'team_roster' ? (
+                      <div className="p-3.5 rounded-xl border border-dashed border-blue-200 bg-blue-50/50 space-y-2">
+                        <div className="flex items-center justify-between text-xs font-bold text-[#0078D4]">
+                          <span className="flex items-center gap-1.5">
+                            <Users className="w-3.5 h-3.5" />
+                            <span>Team Members Intake Preview</span>
+                          </span>
+                          <span className="text-[10px] bg-blue-100 px-2 py-0.5 rounded font-mono">1–5 Members</span>
+                        </div>
+                        <div className="p-2.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+                          <span>Teammate 02: Full Name &amp; UWU/CST/22/XXX</span>
+                          <span className="text-[10px] text-emerald-600 font-bold">Validated</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="w-full py-2 rounded-lg border border-dashed border-blue-300 text-[#0078D4] text-xs font-bold hover:bg-blue-100/50 flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>+ Add Team Member (Name &amp; Enrolment Number)</span>
+                        </button>
+                      </div>
+                    ) : field.type === 'textarea' ? (
                       <textarea
                         rows={3}
                         value={previewValues[field.id] || ''}

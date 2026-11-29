@@ -181,11 +181,11 @@ export interface TeamMember {
   academicYear: string;
   mlsaBadge?: 'MLSA Gold' | 'MLSA Beta' | 'MLSA Alpha' | 'Fiscal Lead' | 'Lead Designer' | 'OSS Maintainer' | 'Competition Lead' | 'Lead Facilitator';
   category:
-    | 'Executive Leadership'
-    | 'Committee Lead'
-    | 'Committee Member'
-    | 'Domain Specialists'
-    | 'Faculty & Advisors';
+  | 'Executive Leadership'
+  | 'Committee Lead'
+  | 'Committee Member'
+  | 'Domain Specialists'
+  | 'Faculty & Advisors';
   avatar: string;
   bio?: string;
   skills?: string[];
@@ -201,19 +201,29 @@ export interface RegistrationRecord {
   email: string;
   enrolmentId: string;
   faculty: string;
-  department: string;
+  department?: string;
   eventTitle: string;
-  eventSlug: string;
+  eventSlug?: string;
+  eventDate?: string;
   timestamp: string;
-  status: 'Approved' | 'Pending Review' | 'Waitlisted' | 'Checked-In';
+  status: 'Approved' | 'Pending Review' | 'Waitlisted' | 'Checked-In' | string;
   qrCode?: string;
   azureSandboxStatus?: string;
   ticketNumber?: string;
+  phone?: string;
+  academicYear?: string;
+  experienceLevel?: string;
+  github?: string;
+  notes?: string;
+  registrationType?: 'event' | 'hackathon' | string;
+  rawHackathonData?: any;
   customResponses?: Record<string, any>;
 }
 
 export interface HackathonTeamRecord {
   id: string;
+  hackathonId?: string;
+  hackathonName?: string;
   teamName: string;
   trackId: string;
   trackName: string;
@@ -232,9 +242,11 @@ export interface HackathonTeamRecord {
   solutionTitle: string;
   pitchSummary: string;
   azureServices: string[];
-  status: 'Approved' | 'Pending Review';
+  customResponses?: Record<string, any>;
+  status: 'Approved' | 'Pending Review' | 'Waitlisted' | string;
   submittedAt: string;
   ticketNumber?: string;
+  createdAt?: string;
 }
 
 export interface ContactMessage {

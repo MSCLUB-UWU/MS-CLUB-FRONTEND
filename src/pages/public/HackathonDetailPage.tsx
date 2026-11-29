@@ -541,10 +541,10 @@ export const HackathonDetailPage: React.FC = () => {
                     CHALLENGE TRACKS
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-                    Innovation Tracks &amp; Problem Statements
+                    Challenge Tracks &amp; Problem Statements
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">
-                    Select your team's primary innovation track. Multidisciplinary teams across computing, technology, and applied sciences are warmly encouraged.
+                    Select your squad's primary problem track. Cross-faculty teams combining software, hardware, business, or domain expertise are warmly welcomed!
                   </p>
                 </div>
                 {hackathon.status === 'Registration Open' && (
@@ -629,10 +629,10 @@ export const HackathonDetailPage: React.FC = () => {
                   EVENT SCHEDULE
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-                  Sprint Timeline &amp; Key Milestones
+                  Hackathon Schedule &amp; Milestones
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-xl mx-auto">
-                  From initial idea proposals to the energetic live sprint and pitching at Uva Wellassa University.
+                  From initial proposal submission to mentorship checkpoints, the live coding sprint, and final pitches.
                 </p>
               </div>
             </FadeIn>
@@ -703,10 +703,10 @@ export const HackathonDetailPage: React.FC = () => {
                   AWARDS &amp; RECOGNITION
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-                  Prizes, Cloud Passports &amp; Incubation
+                  Prizes, Awards &amp; Recognition
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-xl mx-auto">
-                  Over {hackathon.totalPool} in cash awards, official Microsoft devices, Azure cloud credits, and accelerator support.
+                  {hackathon.totalPool ? `Over ${hackathon.totalPool} in` : 'Prestigious'} cash rewards, Microsoft awards, Azure cloud credits, and accelerator support for winning prototypes.
                 </p>
               </div>
             </FadeIn>
@@ -810,10 +810,10 @@ export const HackathonDetailPage: React.FC = () => {
                     PARTICIPATION GUIDELINES
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-                    Eligibility &amp; Competition Standards
+                    Eligibility &amp; Ground Rules
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    All MS Club UWU hackathons strictly enforce national academic guidelines, institutional identity checks, and complete student intellectual property rights.
+                    Clear, transparent guidelines designed to support undergraduate innovation and ensure complete student ownership of their creations.
                   </p>
                   <div className="pt-2">
                     <div className="inline-flex items-center gap-2 p-3 bg-blue-50 text-[#0078D4] rounded-2xl border border-blue-200 text-xs font-semibold">
@@ -827,10 +827,10 @@ export const HackathonDetailPage: React.FC = () => {
               <div className="lg:col-span-7">
                 <StaggerContainer staggerDelay={0.08} className="space-y-3">
                   {(hackathon.eligibility || [
-                    'All team members must hold valid student IDs from recognized Sri Lankan State or Private universities.',
-                    'Team sizes strictly bound to 3 - 5 members. Solo or 6+ entries are automatically disqualified.',
-                    'Bonus Point Rule: Squads demonstrating gender diversity or cross-faculty collaboration receive a +5 seed weighting.',
-                    '$200 in Microsoft Azure cloud credits will be allocated upon successful pitch acceptance.',
+                    'Open to all undergraduate students with a valid university student ID.',
+                    'Squad sizes are 3 to 5 members. Cross-faculty teams combining computing, tech, and science are warmly encouraged.',
+                    'All software, code, and designs created during the event remain 100% your squad’s intellectual property.',
+                    'Direct Microsoft Azure student cloud subscription passes are provided to each accepted team to deploy functional prototypes.',
                   ]).map((rule, idx) => (
                     <StaggerItem key={rule}>
                       <div className="flex items-start gap-3 p-4 rounded-2xl bg-white border border-slate-200 shadow-xs text-xs text-slate-700">
@@ -859,14 +859,14 @@ export const HackathonDetailPage: React.FC = () => {
                     PARTICIPANT BENEFITS
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-                    Hackathon Perks &amp; Deliverables
+                    What Every Squad Receives
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">
-                    Every approved engineering team receives Microsoft development licenses, cloud passes, and direct ecosystem support.
+                    Every registered student squad receives dedicated Microsoft development resources, cloud passes, and direct mentorship support.
                   </p>
                 </div>
                 <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-blue-50 text-[#0078D4] font-bold border border-blue-200 self-start sm:self-auto">
-                  INCLUDED WITH REGISTRATION
+                  FREE SQUAD PERKS
                 </span>
               </div>
             </FadeIn>
@@ -876,18 +876,18 @@ export const HackathonDetailPage: React.FC = () => {
                 ? hackathon.perks
                 : [
                     {
-                      title: '$200 Azure Cloud Passports',
-                      desc: 'Direct Microsoft Azure subscription passes for each accepted team member to build scalable prototypes.',
+                      title: 'Azure Student Cloud Pass',
+                      desc: 'Direct Microsoft Azure subscription passes for each squad member to deploy and test functional cloud prototypes.',
                       icon: 'Cloud',
                     },
                     {
-                      title: 'National Innovation Certificate',
-                      desc: 'Officially verified MS Club & UWU certificate celebrating participation & prototype milestones.',
+                      title: 'Verified Innovation Certificate',
+                      desc: 'Official digital certificate signed by Microsoft Club UWU recognizing your participation and team prototype.',
                       icon: 'Award',
                     },
                     {
-                      title: 'Industry Mentorship Sessions',
-                      desc: '1-on-1 virtual design reviews with Microsoft MVPs and senior cloud engineers.',
+                      title: '1-on-1 Mentor Guidance',
+                      desc: 'Design reviews and technical troubleshooting clinics with senior student leads, MLSA mentors, and guest engineers.',
                       icon: 'Users',
                     },
                   ]
@@ -918,19 +918,19 @@ export const HackathonDetailPage: React.FC = () => {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
                   <div>
                     <span className="text-[10px] font-mono font-bold text-cyan-400 uppercase tracking-wider">
-                      DIRECT DESK • FAST-TRACK
+                      ASSEMBLE YOUR TEAM
                     </span>
                     <h3 className="text-2xl font-extrabold text-white mt-0.5">
                       Ready to Assemble Your Squad?
                     </h3>
                   </div>
                   <span className="text-xs font-mono px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold self-start sm:self-auto">
-                    Slots Filling Fast
+                    Registration Active
                   </span>
                 </div>
 
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  Start the multi-member roster registration for <strong>{hackathon.name}</strong>. Provide your team leader credentials, squad roster, and innovation track proposal. Zero student accounts or passwords required.
+                  Register your team for this edition of <strong>{hackathon.name}</strong>. Simply submit your squad leader and member student IDs to claim your spot and receive your verified team pass.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -939,7 +939,7 @@ export const HackathonDetailPage: React.FC = () => {
                       to={`/hackathons/register?hackathon=${hackathon.id}`}
                       className="inline-flex items-center gap-2 bg-[#50E6FF] hover:bg-[#32d4f0] text-slate-950 font-extrabold text-xs sm:text-sm px-7 py-3.5 rounded-xl shadow-lg transition-transform"
                     >
-                      <span>Launch Full Registration Console</span>
+                      <span>Register Your Squad Now</span>
                       <Rocket className="w-4 h-4 text-slate-950" />
                     </Link>
                   </motion.div>
@@ -963,13 +963,13 @@ export const HackathonDetailPage: React.FC = () => {
             <FadeIn direction="up">
               <div className="text-center mb-10">
                 <span className="text-xs font-bold uppercase tracking-wider text-amber-500 font-mono">
-                  HALL OF CHAMPIONS
+                  COMMUNITY SHOWCASE
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-                  Winning Innovations &amp; Podium
+                  Past Winners &amp; Community Showcase
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-xl mx-auto">
-                  Celebrated student engineering teams who built award-winning prototypes in this edition.
+                  Celebrating creative student engineering teams and innovative prototypes built in previous editions.
                 </p>
               </div>
             </FadeIn>
@@ -1012,13 +1012,13 @@ export const HackathonDetailPage: React.FC = () => {
           <FadeIn direction="up">
             <div className="text-center mb-10">
               <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4] font-mono">
-                CLARIFICATIONS
+                GOT QUESTIONS?
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
                 Frequently Asked Questions
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                Everything you need to know about team formations, travel accommodations, and IP ownership for {hackathon.name}.
+                Everything you need to know about team formations, submissions, and student intellectual property for {hackathon.name}.
               </p>
             </div>
           </FadeIn>
@@ -1123,7 +1123,7 @@ export const HackathonDetailPage: React.FC = () => {
                       </div>
 
                       <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                        <span className="font-mono font-bold text-amber-600 text-xs">
+                        <span className={`font-mono font-bold text-xs ${item.hidePrizePool ? 'text-cyan-700' : 'text-amber-600'}`}>
                           {item.hidePrizePool ? 'Competitive Sprint' : item.totalPool}
                         </span>
                         <Link

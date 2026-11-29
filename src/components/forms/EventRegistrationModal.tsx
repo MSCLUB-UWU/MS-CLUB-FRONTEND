@@ -157,6 +157,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
         eventTime: event.time,
         eventVenue: event.venue,
         isHybrid: event.isHybrid,
+        customResponses: Object.keys(customResponses).length > 0 ? customResponses : undefined,
       };
 
       setRegisteredAttendee(passData);
@@ -185,6 +186,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
           eventTime: event.time,
           eventVenue: event.venue,
           isHybrid: event.isHybrid,
+          customResponses: Object.keys(customResponses).length > 0 ? customResponses : undefined,
         };
         setRegisteredAttendee(passData);
         setTicketId(passNumber);

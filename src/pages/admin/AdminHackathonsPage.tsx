@@ -30,6 +30,12 @@ import {
   Tag,
   ListPlus,
   Sliders,
+  RefreshCw,
+  Printer,
+  FileSpreadsheet,
+  UserCheck,
+  GraduationCap,
+  Table,
 } from 'lucide-react';
 import { INITIAL_HACKATHON_TEAMS } from '../../data/registrationsData';
 import { HACKATHONS_DATA } from '../../data/hackathonsData';
@@ -39,6 +45,7 @@ import {
   HackathonPrize,
   HackathonTimelineItem,
   HackathonWinner,
+  HackathonTeamRecord,
 } from '../../types';
 import {
   apiGetHackathons,
@@ -47,9 +54,18 @@ import {
   apiDeleteHackathon,
   apiGetAllRegistrations,
   apiGetFormSchemas,
+  apiUpdateRegistrationStatus,
+  apiDeleteRegistration,
 } from '../../services/api';
 import { useNotification } from '../../context/NotificationContext';
 import { TechBanner } from '../../components/common/TechVisual';
+import { downloadPassFile, EventPassData } from '../../utils/passGenerator';
+import {
+  exportHackathonSquadsToExcel,
+  exportSingleSquadToExcel,
+  CORE_COLUMN_OPTIONS,
+  ColumnDefinition,
+} from '../../utils/excelExporter';
 
 export type HackathonEditorTab =
   | 'general'
@@ -493,7 +509,7 @@ const HackathonEditorFormBody: React.FC<{
       showToast({
         type: 'success',
         title: 'Form Schema Assigned',
-        message: `Imported ${match.fields.length} questions from "${match.formTitle || 'Selected Schema'}".`,
+        message: `Imported ${match.fields.length} questions from "${match.title || match.formTitle || 'Selected Schema'}".`,
       });
     } else {
       showToast({
@@ -1577,7 +1593,7 @@ const HackathonEditorFormBody: React.FC<{
                   <option value="">-- Select Existing Form Schema --</option>
                   {availableSchemas.map((schema: any) => (
                     <option key={schema.id || schema._id} value={schema.id || schema._id}>
-                      {schema.formTitle || schema.targetId || 'Form Schema'} ({schema.fields?.length || 0} fields)
+                      {schema.title || schema.formTitle || schema.targetId || 'Form Schema'} ({schema.fields?.length || 0} fields)
                     </option>
                   ))}
                 </select>
@@ -1671,14 +1687,18 @@ const HackathonEditorFormBody: React.FC<{
                             onChange={(e) => handleUpdateQuestion(qIdx, 'type', e.target.value)}
                             className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold"
                           >
-                            <option value="short_text">Short Text</option>
-                            <option value="email">Email Address</option>
-                            <option value="student_id">Student ID</option>
+                            <option value="short_text">Short Text (Single Line)</option>
+                            <option value="multi_text">Multi-line Paragraph / Textarea</option>
                             <option value="dropdown">Dropdown Select</option>
                             <option value="radio">Radio Options</option>
-                            <option value="checkboxes">Checkboxes (Multiple)</option>
-                            <option value="multi_text">Multi-line Paragraph</option>
+                            <option value="checkboxes">Checkboxes (Multiple Choice)</option>
+                            <option value="checkbox">Single Checkbox (Consent / Agreement)</option>
+                            <option value="email">Email Address</option>
+                            <option value="tel">Phone Number</option>
+                            <option value="number">Numeric Value</option>
+                            <option value="student_id">UWU Student ID / Reg No</option>
                             <option value="file_upload">File Upload / URL</option>
+                            <option value="team_roster">Team Members Intake (One-by-One)</option>
                           </select>
                         </div>
 
@@ -1696,7 +1716,7 @@ const HackathonEditorFormBody: React.FC<{
                         </div>
                       </div>
 
-                      {['dropdown', 'radio', 'checkboxes'].includes(q.type) && (
+                      {['dropdown', 'select', 'radio', 'checkboxes'].includes(q.type) && (
                         <div>
                           <label className="text-[10px] font-semibold text-slate-600 block mb-0.5">
                             Options (separated by comma)
@@ -1774,20 +1794,51 @@ export const AdminHackathonsPage: React.FC = () => {
       })
       .catch((err) => console.warn('Could not load form schemas:', err));
 
+  }, []);
+
+  const currentHackathon =
+    hackathonsList.find((h) => h.id === selectedHackathonId) || hackathonsList[0] || null;
+
+  const [squads, setSquads] = useState<HackathonTeamRecord[]>(INITIAL_HACKATHON_TEAMS as any);
+  const [selectedSquad, setSelectedSquad] = useState<HackathonTeamRecord | null>(null);
+  const [isSquadDetailsModalOpen, setIsSquadDetailsModalOpen] = useState(false);
+  const [squadFilterMode, setSquadFilterMode] = useState<'this_hackathon' | 'all'>('this_hackathon');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [squadViewTab, setSquadViewTab] = useState<'squads' | 'form_fields' | 'members'>('squads');
+  const [isColumnsModalOpen, setIsColumnsModalOpen] = useState(false);
+  const [columnsSearchTerm, setColumnsSearchTerm] = useState('');
+  const [selectedColumnIds, setSelectedColumnIds] = useState<Set<string>>(() => {
+    const initial = new Set<string>();
+    CORE_COLUMN_OPTIONS.filter((c) => c.defaultVisible).forEach((c) => initial.add(c.id));
+    return initial;
+  });
+
+  const fetchSquads = () => {
     apiGetAllRegistrations({ type: 'hackathon' })
       .then((res) => {
         if (res && res.hackathonRegistrations && res.hackathonRegistrations.length > 0) {
-          const mappedSquads = res.hackathonRegistrations.map((r: any) => ({
+          const mappedSquads: HackathonTeamRecord[] = res.hackathonRegistrations.map((r: any) => ({
             id: r.ticketNumber || r.id,
-            teamName: r.teamName,
-            trackName: r.trackName,
-            leaderName: r.leaderName,
-            leaderRegNo: r.leaderRegNo,
+            teamName: r.teamName || (r.leaderName ? `${r.leaderName}'s Squad` : 'Squad'),
+            trackId: r.trackId || '',
+            trackName: r.trackName || '',
+            leaderName: r.leaderName || 'Student Participant',
+            leaderEmail: r.leaderEmail || '',
+            leaderRegNo: r.leaderRegNo || '',
+            leaderPhone: r.leaderPhone || '',
+            faculty: r.faculty || '',
             membersCount: r.membersCount || (r.members ? r.members.length + 1 : 1),
-            status: r.status,
+            members: r.members || [],
+            solutionTitle: r.solutionTitle || '',
+            pitchSummary: r.pitchSummary || '',
+            azureServices: r.azureServices || [],
+            customResponses: r.customResponses || {},
+            status: r.status || 'Approved',
+            submittedAt: r.submittedAt || r.createdAt || new Date().toISOString(),
             hackathonId: r.hackathonId || (r.hackathon ? r.hackathon.id : undefined),
+            hackathonName: r.hackathonName || '',
           }));
-          setSquads(mappedSquads as any);
+          setSquads(mappedSquads);
         } else {
           setSquads([]);
         }
@@ -1796,13 +1847,11 @@ export const AdminHackathonsPage: React.FC = () => {
         console.warn('Could not fetch squads from backend:', err);
         setSquads([]);
       });
-  }, []);
+  };
 
-  const currentHackathon =
-    hackathonsList.find((h) => h.id === selectedHackathonId) || hackathonsList[0] || null;
-
-  const [squads, setSquads] = useState(INITIAL_HACKATHON_TEAMS);
-  const [searchTerm, setSearchTerm] = useState('');
+  useEffect(() => {
+    fetchSquads();
+  }, [selectedHackathonId]);
   const [bannerUrl, setBannerUrl] = useState(
     currentHackathon?.bannerImage ||
       'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=800&q=80'
@@ -1892,8 +1941,9 @@ export const AdminHackathonsPage: React.FC = () => {
     customFormFields: [] as any[],
   });
 
-  const handleOpenEditModal = () => {
+  const handleOpenEditModal = (tab?: HackathonEditorTab | React.MouseEvent) => {
     if (!currentHackathon) return;
+    const initialTab: HackathonEditorTab = typeof tab === 'string' ? tab : 'general';
     setEditHackathonForm({
       name: currentHackathon.name || '',
       edition: currentHackathon.edition || 'National Hackathon Edition',
@@ -1946,7 +1996,7 @@ export const AdminHackathonsPage: React.FC = () => {
       registrationType: (currentHackathon as any).registrationType || 'team',
       customFormFields: currentHackathon.customFormFields ? [...currentHackathon.customFormFields] : [],
     });
-    setEditActiveTab('general');
+    setEditActiveTab(initialTab);
     setIsEditModalOpen(true);
   };
 
@@ -2069,20 +2119,14 @@ export const AdminHackathonsPage: React.FC = () => {
       showToast({
         type: 'success',
         title: 'Hackathon Updated',
-        message: `"${editHackathonForm.name}" details updated successfully.`,
+        message: `"${editHackathonForm.name}" details updated successfully in database.`,
       });
     } catch (err: any) {
-      const updatedList = hackathonsList.map((h) =>
-        h.id === selectedHackathonId ? { ...h, ...updatedData } : h
-      );
-      setHackathonsList(updatedList);
-      setBannerUrl(editHackathonForm.bannerImage || '');
-      setTracksState(editHackathonForm.tracks || []);
-      setIsEditModalOpen(false);
+      console.error('Failed to update hackathon in backend:', err);
       showToast({
-        type: 'info',
-        title: 'Hackathon Updated Locally',
-        message: err.message || 'Saved locally in session.',
+        type: 'error',
+        title: 'Update Failed',
+        message: err.message || 'Could not update hackathon in database.',
       });
     }
   };
@@ -2209,22 +2253,70 @@ export const AdminHackathonsPage: React.FC = () => {
 
   const handleSaveHackathon = async () => {
     try {
+      const { _id, __v, createdAt, updatedAt, ...cleanHackathon } = currentHackathon as any;
       const updatedData: Partial<HackathonItem> = {
-        ...currentHackathon,
+        ...cleanHackathon,
         bannerImage: bannerUrl,
         tracks: tracksState,
       };
-      await apiUpdateHackathon(selectedHackathonId, updatedData);
+      const saved = await apiUpdateHackathon(selectedHackathonId, updatedData);
+      setHackathonsList((prev) =>
+        prev.map((h) => (h.id === selectedHackathonId ? { ...h, ...updatedData, ...(saved || {}) } : h))
+      );
       showToast({
         type: 'success',
         title: 'Hackathon Updated',
-        message: `Changes for "${currentHackathon.name}" saved successfully.`,
+        message: `Changes for "${currentHackathon.name}" saved successfully to database.`,
       });
     } catch (err: any) {
       showToast({
         type: 'error',
         title: 'Update Failed',
         message: err.message || 'Could not update hackathon in backend.',
+      });
+    }
+  };
+
+  const handleQuickAssignSchema = async () => {
+    if (!selectedSchemaId || !currentHackathon) {
+      showToast({
+        type: 'warning',
+        title: 'Select a Form Schema',
+        message: 'Please choose a form schema from the dropdown to assign.',
+      });
+      return;
+    }
+    const match = availableSchemas.find((s) => s.id === selectedSchemaId || s._id === selectedSchemaId);
+    if (!match || !match.fields || match.fields.length === 0) {
+      showToast({
+        type: 'warning',
+        title: 'Empty Schema',
+        message: 'The selected schema contains no form questions.',
+      });
+      return;
+    }
+
+    try {
+      const updatedData: Partial<HackathonItem> = {
+        name: currentHackathon.name,
+        customFormFields: [...match.fields],
+      };
+      const saved = await apiUpdateHackathon(selectedHackathonId, updatedData);
+      setHackathonsList((prev) =>
+        prev.map((h) =>
+          h.id === selectedHackathonId ? { ...h, customFormFields: [...match.fields], ...(saved || {}) } : h
+        )
+      );
+      showToast({
+        type: 'success',
+        title: 'Form Schema Assigned',
+        message: `Assigned ${match.fields.length} questions from "${match.title || match.formTitle || 'Selected Schema'}" to "${currentHackathon.name}".`,
+      });
+    } catch (err: any) {
+      showToast({
+        type: 'error',
+        title: 'Assignment Failed',
+        message: err.message || 'Could not assign form schema to hackathon in database.',
       });
     }
   };
@@ -2290,11 +2382,883 @@ export const AdminHackathonsPage: React.FC = () => {
     showToast({ type: 'info', title: 'Track Removed', message: 'Track deleted from this competition.' });
   };
 
-  const filteredSquads = squads.filter(
-    (s) =>
-      s.teamName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.leaderName.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredSquads = squads.filter((s) => {
+    const matchesHackathon =
+      squadFilterMode === 'all' ||
+      !s.hackathonId ||
+      !selectedHackathonId ||
+      s.hackathonId === selectedHackathonId;
+    const term = searchTerm.toLowerCase().trim();
+    const matchesSearch =
+      !term ||
+      (s.teamName || '').toLowerCase().includes(term) ||
+      (s.leaderName || '').toLowerCase().includes(term) ||
+      (s.leaderEmail || '').toLowerCase().includes(term) ||
+      (s.leaderRegNo || '').toLowerCase().includes(term) ||
+      (s.id || '').toLowerCase().includes(term) ||
+      (s.trackName || '').toLowerCase().includes(term) ||
+      (s.solutionTitle || '').toLowerCase().includes(term) ||
+      (s.members || []).some(
+        (m: any) =>
+          (m.name || '').toLowerCase().includes(term) ||
+          (m.regNo || '').toLowerCase().includes(term) ||
+          (m.email || '').toLowerCase().includes(term) ||
+          (m.role || '').toLowerCase().includes(term)
+      );
+    return matchesHackathon && matchesSearch;
+  });
+
+  // Flattened list of every student and squad member for individual viewing and auditing
+  const allParticipants = React.useMemo(() => {
+    const res: Array<{
+      id: string;
+      squadId: string;
+      teamName: string;
+      hackathonName: string;
+      trackName: string;
+      participantType: string;
+      isLeader: boolean;
+      memberIndex: number;
+      name: string;
+      regNo: string;
+      email: string;
+      phone: string;
+      faculty: string;
+      role: string;
+      status: string;
+      solutionTitle: string;
+      submittedAt: string;
+      squad: HackathonTeamRecord;
+    }> = [];
+
+    filteredSquads.forEach((s) => {
+      const hackName = currentHackathon?.name || s.hackathonName || 'Hackathon';
+
+      // 1. Leader / Captain
+      res.push({
+        id: `${s.id}-leader`,
+        squadId: s.id,
+        teamName: s.teamName,
+        hackathonName: hackName,
+        trackName: s.trackName,
+        participantType: 'Squad Leader / Captain',
+        isLeader: true,
+        memberIndex: 1,
+        name: s.leaderName,
+        regNo: s.leaderRegNo || 'N/A',
+        email: s.leaderEmail || 'N/A',
+        phone: s.leaderPhone || 'N/A',
+        faculty: s.faculty,
+        role: 'Team Captain / Lead',
+        status: s.status,
+        solutionTitle: s.solutionTitle || '',
+        submittedAt: s.submittedAt || (s as any).createdAt || '',
+        squad: s,
+      });
+
+      // 2. Squad Members
+      if (s.members && s.members.length > 0) {
+        s.members.forEach((m: any, idx: number) => {
+          res.push({
+            id: `${s.id}-member-${idx}`,
+            squadId: s.id,
+            teamName: s.teamName,
+            hackathonName: hackName,
+            trackName: s.trackName,
+            participantType: `Squad Member ${idx + 2}`,
+            isLeader: false,
+            memberIndex: idx + 2,
+            name: m.name || `Member ${idx + 2}`,
+            regNo: m.regNo || '',
+            email: m.email || '',
+            phone: m.phone || s.leaderPhone || '',
+            faculty: m.faculty || s.faculty || '',
+            role: m.role || 'Member',
+            status: s.status,
+            solutionTitle: s.solutionTitle || '',
+            submittedAt: s.submittedAt || (s as any).createdAt || '',
+            squad: s,
+          });
+        });
+      }
+    });
+
+    return res;
+  }, [filteredSquads, currentHackathon]);
+
+  const totalRegisteredStudents = React.useMemo(() => {
+    return squads.reduce((acc, s) => {
+      const memCount =
+        s.members && s.members.length > 0 ? s.members.length + 1 : s.membersCount || 1;
+      return acc + memCount;
+    }, 0);
+  }, [squads]);
+
+  // Dynamically extract genuine custom form fields/questions as individual columns (excluding core/internal keys)
+  const registrationFormFields = React.useMemo(() => {
+    const fieldsMap = new Map<string, string>(); // fieldId -> human label
+
+    const isInternalOrCoreKey = (rawKey: string): boolean => {
+      const norm = rawKey.toLowerCase().replace(/[\s\-_]+/g, '');
+      return (
+        norm === 'membersroster' ||
+        norm === 'teammembers' ||
+        norm === 'members' ||
+        norm === 'teamname' ||
+        norm === 'squadname' ||
+        norm === 'team' ||
+        norm === 'leadername' ||
+        norm === 'leaderemail' ||
+        norm === 'leaderregno' ||
+        norm === 'leaderphone' ||
+        norm === 'phone' ||
+        norm === 'contactphone' ||
+        norm === 'contact' ||
+        norm === 'mobile' ||
+        norm === 'faculty' ||
+        norm === 'department' ||
+        norm === 'track' ||
+        norm === 'trackname' ||
+        norm === 'competitiontrack' ||
+        norm === 'solutiontitle' ||
+        norm === 'projecttitle' ||
+        norm === 'pitchsummary' ||
+        norm === 'summary' ||
+        norm === 'azureservices' ||
+        norm === 'rulesaccepted' ||
+        norm === 'agreed' ||
+        norm === 'terms' ||
+        norm === 'codeofconduct' ||
+        norm === 'memberscount' ||
+        norm === 'teamsize' ||
+        norm === 'registrationtype'
+      );
+    };
+
+    // 1. Configured custom form fields from current hackathon
+    if (currentHackathon?.customFormFields && Array.isArray(currentHackathon.customFormFields)) {
+      currentHackathon.customFormFields.forEach((f: any) => {
+        if (f && f.id && !isInternalOrCoreKey(f.id)) {
+          fieldsMap.set(f.id, f.label || f.id.replace(/_/g, ' '));
+        }
+      });
+    }
+
+    // 2. Any additional custom form response fields submitted by squads
+    const list = filteredSquads.length > 0 ? filteredSquads : squads;
+    list.forEach((s) => {
+      if (s.customResponses && typeof s.customResponses === 'object') {
+        Object.keys(s.customResponses).forEach((key) => {
+          if (!isInternalOrCoreKey(key) && !fieldsMap.has(key)) {
+            // Try case-insensitive lookup in currentHackathon.customFormFields
+            const matched = currentHackathon?.customFormFields?.find(
+              (cf: any) => cf.id?.toLowerCase() === key.toLowerCase()
+            );
+            if (matched && matched.label) {
+              fieldsMap.set(key, matched.label);
+            } else {
+              const formatted = key
+                .replace(/_/g, ' ')
+                .replace(/([A-Z])/g, ' $1')
+                .trim()
+                .split(' ')
+                .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                .join(' ');
+              fieldsMap.set(key, formatted);
+            }
+          }
+        });
+      }
+    });
+
+    return Array.from(fieldsMap.entries()).map(([id, label]) => ({ id, label }));
+  }, [currentHackathon, filteredSquads, squads]);
+
+  // All customizable column definitions including standard core and dynamic custom form questions
+  const allAvailableColumns = React.useMemo(() => {
+    const list: ColumnDefinition[] = [...CORE_COLUMN_OPTIONS];
+    registrationFormFields.forEach((rf) => {
+      list.push({
+        id: `custom_${rf.id}`,
+        label: rf.label,
+        category: 'custom',
+        defaultVisible: true,
+      });
+    });
+    return list;
+  }, [registrationFormFields]);
+
+  // Synchronize new custom form fields into selectedColumnIds
+  useEffect(() => {
+    setSelectedColumnIds((prev) => {
+      const next = new Set(prev);
+      registrationFormFields.forEach((rf) => {
+        const key = `custom_${rf.id}`;
+        if (!prev.has(`removed_${key}`)) {
+          next.add(key);
+        }
+      });
+      return next;
+    });
+  }, [registrationFormFields]);
+
+  const handleToggleColumn = (colId: string) => {
+    setSelectedColumnIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(colId)) {
+        next.delete(colId);
+        next.add(`removed_${colId}`);
+      } else {
+        next.add(colId);
+        next.delete(`removed_${colId}`);
+      }
+      return next;
+    });
+  };
+
+  const handleSelectAllColumns = () => {
+    const all = new Set<string>();
+    allAvailableColumns.forEach((c) => all.add(c.id));
+    setSelectedColumnIds(all);
+  };
+
+  const handleDeselectAllColumns = () => {
+    setSelectedColumnIds(new Set(['squadId', 'teamName']));
+  };
+
+  const handleResetColumns = () => {
+    const defaults = new Set<string>();
+    allAvailableColumns.filter((c) => c.defaultVisible).forEach((c) => defaults.add(c.id));
+    setSelectedColumnIds(defaults);
+  };
+
+  const handleExportExcel = (useCustomizedOnly: boolean = false) => {
+    const listToExport = filteredSquads.length > 0 ? filteredSquads : squads;
+    if (listToExport.length === 0) {
+      showToast({
+        type: 'warning',
+        title: 'No Registrations to Export',
+        message: 'There are no registered squads available to export.',
+      });
+      return;
+    }
+
+    exportHackathonSquadsToExcel(
+      listToExport,
+      currentHackathon?.name || 'Hackathon',
+      useCustomizedOnly ? selectedColumnIds : undefined,
+      registrationFormFields
+    );
+
+    showToast({
+      type: 'success',
+      title: 'Excel Workbook Downloaded',
+      message: `Exported ${listToExport.length} squads with full team and member details to Excel (.xlsx).`,
+    });
+  };
+
+  const handleExportSingleSquadExcel = (squad: HackathonTeamRecord) => {
+    exportSingleSquadToExcel(
+      squad,
+      currentHackathon?.name || 'Hackathon',
+      registrationFormFields
+    );
+    showToast({
+      type: 'success',
+      title: 'Squad Excel Sheet Downloaded',
+      message: `Exported clean Excel sheet for "${squad.teamName}".`,
+    });
+  };
+
+  const formatCustomFieldForExport = (val: any): string => {
+    if (val === undefined || val === null || val === '') return '';
+    if (typeof val === 'boolean') return val ? 'Yes' : 'No';
+    if (Array.isArray(val)) return val.join('; ');
+    return String(val);
+  };
+
+  // Export 1: ALL SQUAD MEMBERS & PARTICIPANTS CSV (1 row per participant, beautifully organized)
+  const handleExportEveryMemberCsv = () => {
+    const listToExport = filteredSquads.length > 0 ? filteredSquads : squads;
+    if (listToExport.length === 0) {
+      showToast({
+        type: 'warning',
+        title: 'No Registrations to Export',
+        message: 'There are no registered squads or members available to export.',
+      });
+      return;
+    }
+
+    const escape = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const baseHeaders = [
+      'Squad ID',
+      'Team Name',
+      'Competition Track',
+      'Squad Strength',
+      'Member #',
+      'Participant Role',
+      'Student Full Name',
+      'Student Enrolment ID',
+      'University Email',
+      'Contact Phone',
+      'Solution Title',
+      'Pitch Summary',
+      'Registration Status',
+      'Submission Date',
+    ];
+
+    const customHeaders = registrationFormFields.map((f) => escape(f.label));
+    const allHeaders = [...baseHeaders.map(escape), ...customHeaders].join(',');
+    let csv = `${allHeaders}\n`;
+
+    let rowCount = 0;
+    listToExport.forEach((s) => {
+      const squadSize = s.membersCount || (s.members ? s.members.length + 1 : 1);
+      const customColValues = registrationFormFields.map((f) => {
+        const val = s.customResponses ? s.customResponses[f.id] : undefined;
+        return escape(formatCustomFieldForExport(val));
+      });
+
+      // 1. Leader / Captain row
+      const leaderRow = [
+        escape(s.id),
+        escape(s.teamName),
+        escape(s.trackName || 'General Track'),
+        squadSize,
+        '1',
+        escape('Squad Captain / Lead'),
+        escape(s.leaderName),
+        escape(s.leaderRegNo),
+        escape(s.leaderEmail),
+        escape(s.leaderPhone),
+        escape(s.solutionTitle),
+        escape(s.pitchSummary),
+        escape(s.status),
+        escape(s.submittedAt || (s as any).createdAt),
+        ...customColValues,
+      ];
+      csv += leaderRow.join(',') + '\n';
+      rowCount++;
+
+      // 2. Teammates rows
+      if (s.members && s.members.length > 0) {
+        s.members.forEach((m: any, idx: number) => {
+          const memberRow = [
+            escape(s.id),
+            escape(s.teamName),
+            escape(s.trackName || 'General Track'),
+            squadSize,
+            String(idx + 2),
+            escape(`Squad Member 0${idx + 2}`),
+            escape(m.name || `Member ${idx + 2}`),
+            escape(m.regNo || ''),
+            escape(m.email || ''),
+            escape(m.phone || s.leaderPhone || ''),
+            escape(s.solutionTitle),
+            escape(s.pitchSummary),
+            escape(s.status),
+            escape(s.submittedAt || (s as any).createdAt),
+            ...customColValues,
+          ];
+          csv += memberRow.join(',') + '\n';
+          rowCount++;
+        });
+      }
+    });
+
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const cleanName = (currentHackathon?.name || 'Hackathon').replace(/[^a-z0-9]/gi, '_');
+    const filename = `${cleanName}_All_Members_Details.csv`;
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    showToast({
+      type: 'success',
+      title: 'Member Details Exported',
+      message: `Exported ${rowCount} total participant records with organized columns to ${filename}.`,
+    });
+  };
+
+  // Export 2: SQUADS SUMMARY CSV (1 row per squad with dedicated member columns + custom fields)
+  const handleExportRosterCsv = () => {
+    const listToExport = filteredSquads.length > 0 ? filteredSquads : squads;
+    if (listToExport.length === 0) {
+      showToast({
+        type: 'warning',
+        title: 'No Registrations to Export',
+        message: 'There are no registered squads available to export.',
+      });
+      return;
+    }
+
+    const escape = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+    // Determine max teammates across all squads (at least 3 member slots: Member 2, 3, 4)
+    const maxTeammates = Math.max(
+      3,
+      ...listToExport.map((s) => (s.members ? s.members.length : 0))
+    );
+
+    const baseHeaders = [
+      'Squad ID',
+      'Team Name',
+      'Competition Track',
+      'Squad Strength',
+      'Registration Status',
+      'Submission Date',
+      'Captain Name',
+      'Captain Enrolment ID',
+      'Captain Email',
+      'Captain Phone',
+    ];
+
+    const memberHeaders: string[] = [];
+    for (let i = 2; i <= maxTeammates + 1; i++) {
+      memberHeaders.push(`Member 0${i} Name`, `Member 0${i} Enrolment ID`, `Member 0${i} Email`);
+    }
+
+    const summaryAndProjectHeaders = [
+      'All Teammates Summary',
+      'Solution Title',
+      'Pitch Summary',
+    ];
+
+    const customHeaders = registrationFormFields.map((f) => escape(f.label));
+    const allHeaders = [
+      ...baseHeaders.map(escape),
+      ...memberHeaders.map(escape),
+      ...summaryAndProjectHeaders.map(escape),
+      ...customHeaders,
+    ].join(',');
+    let csv = `${allHeaders}\n`;
+
+    listToExport.forEach((s) => {
+      const squadSize = s.membersCount || (s.members ? s.members.length + 1 : 1);
+
+      // Dedicated member cells
+      const memberCells: string[] = [];
+      for (let i = 0; i < maxTeammates; i++) {
+        const m = s.members && s.members[i] ? s.members[i] : null;
+        memberCells.push(
+          escape(m ? m.name : ''),
+          escape(m ? m.regNo : ''),
+          escape(m ? m.email : '')
+        );
+      }
+
+      // Readable roster summary
+      const rosterSummaryParts = [
+        `1. [Captain] ${s.leaderName} (${s.leaderRegNo || 'No ID'})`,
+        ...(s.members || []).map(
+          (m: any, idx: number) =>
+            `${idx + 2}. ${m.name || 'Member'} (${m.regNo || 'No ID'})`
+        ),
+      ];
+      const rosterSummary = rosterSummaryParts.join(' | ');
+
+      const customColValues = registrationFormFields.map((f) => {
+        const val = s.customResponses ? s.customResponses[f.id] : undefined;
+        return escape(formatCustomFieldForExport(val));
+      });
+
+      const squadRow = [
+        escape(s.id),
+        escape(s.teamName),
+        escape(s.trackName || 'General Track'),
+        squadSize,
+        escape(s.status),
+        escape(s.submittedAt || (s as any).createdAt),
+        escape(s.leaderName),
+        escape(s.leaderRegNo),
+        escape(s.leaderEmail),
+        escape(s.leaderPhone),
+        ...memberCells,
+        escape(rosterSummary),
+        escape(s.solutionTitle),
+        escape(s.pitchSummary),
+        ...customColValues,
+      ];
+      csv += squadRow.join(',') + '\n';
+    });
+
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const cleanName = (currentHackathon?.name || 'Hackathon').replace(/[^a-z0-9]/gi, '_');
+    const filename = `${cleanName}_Squads_Summary.csv`;
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    showToast({
+      type: 'success',
+      title: 'Squads Summary CSV Downloaded',
+      message: `Exported ${listToExport.length} team registrations with structured member columns to ${filename}.`,
+    });
+  };
+
+  // Export 3: SINGLE SQUAD CSV (1 clean tabular sheet for Excel/Sheets)
+  const handleExportSingleSquadCsv = (squad: HackathonTeamRecord) => {
+    const escape = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const squadSize = squad.membersCount || (squad.members ? squad.members.length + 1 : 1);
+
+    const baseHeaders = [
+      'Squad ID',
+      'Team Name',
+      'Competition Track',
+      'Squad Strength',
+      'Member #',
+      'Participant Role',
+      'Student Full Name',
+      'Student Enrolment ID',
+      'University Email',
+      'Contact Phone',
+      'Solution Title',
+      'Pitch Summary',
+      'Registration Status',
+      'Submission Date',
+    ];
+
+    const customHeaders = registrationFormFields.map((f) => escape(f.label));
+    const allHeaders = [...baseHeaders.map(escape), ...customHeaders].join(',');
+    let csv = `${allHeaders}\n`;
+
+    const customColValues = registrationFormFields.map((f) => {
+      const val = squad.customResponses ? squad.customResponses[f.id] : undefined;
+      return escape(formatCustomFieldForExport(val));
+    });
+
+    // 1. Leader row
+    const leaderRow = [
+      escape(squad.id),
+      escape(squad.teamName),
+      escape(squad.trackName || 'General Track'),
+      squadSize,
+      '1',
+      escape('Squad Captain / Lead'),
+      escape(squad.leaderName),
+      escape(squad.leaderRegNo),
+      escape(squad.leaderEmail),
+      escape(squad.leaderPhone),
+      escape(squad.solutionTitle),
+      escape(squad.pitchSummary),
+      escape(squad.status),
+      escape(squad.submittedAt || (squad as any).createdAt),
+      ...customColValues,
+    ];
+    csv += leaderRow.join(',') + '\n';
+
+    // 2. Teammates rows
+    if (squad.members && squad.members.length > 0) {
+      squad.members.forEach((m: any, idx: number) => {
+        const memberRow = [
+          escape(squad.id),
+          escape(squad.teamName),
+          escape(squad.trackName || 'General Track'),
+          squadSize,
+          String(idx + 2),
+          escape(`Squad Member 0${idx + 2}`),
+          escape(m.name || `Member ${idx + 2}`),
+          escape(m.regNo || ''),
+          escape(m.email || ''),
+          escape(m.phone || squad.leaderPhone || ''),
+          escape(squad.solutionTitle),
+          escape(squad.pitchSummary),
+          escape(squad.status),
+          escape(squad.submittedAt || (squad as any).createdAt),
+          ...customColValues,
+        ];
+        csv += memberRow.join(',') + '\n';
+      });
+    }
+
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const cleanTeam = (squad.teamName || 'Squad').replace(/[^a-z0-9]/gi, '_');
+    const filename = `${cleanTeam}_Squad_Roster.csv`;
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    showToast({
+      type: 'success',
+      title: 'Squad Roster Downloaded',
+      message: `Exported clean roster for "${squad.teamName}" to ${filename}.`,
+    });
+  };
+
+  // Export 4: PRINT / SAVE PDF DOSSIER (Opens a clean printable sheet in a new window)
+  const handlePrintSquadDossier = (squad: HackathonTeamRecord) => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      showToast({
+        type: 'warning',
+        title: 'Popup Blocked',
+        message: 'Please allow popups to open the printable squad dossier.',
+      });
+      return;
+    }
+
+    const membersHtml = (squad.members || [])
+      .map(
+        (m: any, idx: number) => `
+      <div style="padding: 10px; border: 1px solid #E2E8F0; border-radius: 8px; margin-bottom: 8px; background: #F8FAFC;">
+        <div style="font-weight: bold; color: #0F172A; font-size: 13px;">${idx + 2}. ${m.name} &mdash; <span style="font-family: monospace; color: #0078D4;">${m.regNo || 'N/A'}</span></div>
+        <div style="font-size: 11px; color: #64748B; margin-top: 2px;">Role: <strong>${m.role || 'Member'}</strong> &bull; Email: ${m.email || 'N/A'}</div>
+      </div>`
+      )
+      .join('');
+
+    const customResponsesHtml = squad.customResponses
+      ? Object.entries(squad.customResponses)
+          .map(
+            ([k, v]) => {
+              const matchedField = currentHackathon?.customFormFields?.find(
+                (f: any) => f.id === k || f.id?.toLowerCase() === k.toLowerCase()
+              );
+              const label = matchedField?.label || k.replace(/_/g, ' ');
+              return `
+        <tr>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #E2E8F0; font-weight: 600; color: #475569; font-size: 11px; width: 40%; text-transform: capitalize;">${label}</td>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #E2E8F0; color: #0F172A; font-size: 11px;">${Array.isArray(v) ? v.join(', ') : String(v)}</td>
+        </tr>`;
+            }
+          )
+          .join('')
+      : '';
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>${squad.teamName} - Official Squad Dossier</title>
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 24px; color: #0F172A; background: #FFF; line-height: 1.4; }
+          .header { border-bottom: 2px solid #0078D4; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-start; }
+          .title { font-size: 20px; font-weight: 800; color: #0B1426; }
+          .sub { font-size: 11px; color: #64748B; margin-top: 4px; font-family: monospace; }
+          .section { margin-bottom: 20px; }
+          .section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #0078D4; margin-bottom: 8px; border-bottom: 1px solid #E2E8F0; padding-bottom: 4px; }
+          .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: bold; background: #EFF6FF; color: #0078D4; border: 1px solid #BFDBFE; }
+          table { width: 100%; border-collapse: collapse; }
+          @media print {
+            body { padding: 0; }
+            button { display: none; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div>
+            <div class="title">${squad.teamName}</div>
+            <div class="sub">Squad ID: ${squad.id} &bull; Hackathon: ${currentHackathon?.name || squad.hackathonName || 'Hackathon'}</div>
+            <div style="font-size: 12px; font-weight: 600; color: #0078D4; margin-top: 4px;">Track: ${squad.trackName}</div>
+          </div>
+          <div style="text-align: right;">
+            <span class="badge">${squad.status}</span>
+            <div style="font-size: 10px; color: #64748B; margin-top: 4px;">Strength: ${squad.membersCount || (squad.members ? squad.members.length + 1 : 1)} Participants</div>
+          </div>
+        </div>
+
+        ${customResponsesHtml ? `
+        <div class="section">
+          <div class="section-title">Submitted Form Details (Official Application Answers)</div>
+          <table>${customResponsesHtml}</table>
+        </div>` : ''}
+
+        <div class="section">
+          <div class="section-title">Team Leader & Captain</div>
+          <div style="padding: 12px; border: 1px solid #CBD5E1; border-radius: 8px; background: #F1F5F9;">
+            <div style="font-size: 14px; font-weight: 700; color: #0F172A;">${squad.leaderName}</div>
+            ${squad.leaderRegNo ? `<div style="font-size: 11px; font-family: monospace; color: #0078D4; font-weight: bold; margin-top: 2px;">Student Reg No: ${squad.leaderRegNo}</div>` : ''}
+            <div style="font-size: 11px; color: #475569; margin-top: 4px;">
+              ${squad.leaderEmail ? `Email: <strong>${squad.leaderEmail}</strong>` : ''} ${squad.leaderPhone ? `&bull; Phone: <strong>${squad.leaderPhone}</strong>` : ''}
+            </div>
+          </div>
+        </div>
+
+        ${squad.members && squad.members.length > 0 ? `
+        <div class="section">
+          <div class="section-title">Squad Members Roster (${squad.members.length} Members)</div>
+          ${membersHtml}
+        </div>` : ''}
+
+        ${Boolean(squad.solutionTitle || squad.pitchSummary || (squad.azureServices && squad.azureServices.length > 0)) ? `
+        <div class="section">
+          <div class="section-title">Technical Proposal & Solution Blueprint</div>
+          ${squad.solutionTitle ? `<div style="font-size: 13px; font-weight: bold; color: #0F172A;">${squad.solutionTitle}</div>` : ''}
+          ${squad.pitchSummary ? `<div style="font-size: 11px; color: #334155; margin-top: 4px; white-space: pre-wrap; background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid #E2E8F0;">${squad.pitchSummary}</div>` : ''}
+          ${squad.azureServices?.length ? `<div style="margin-top: 8px; font-size: 11px; color: #64748B;">Planned Azure Services: <strong>${squad.azureServices.join(', ')}</strong></div>` : ''}
+        </div>` : ''}
+
+        <div style="margin-top: 30px; text-align: center;">
+          <button onclick="window.print()" style="padding: 8px 16px; background: #0078D4; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;">Print / Save PDF</button>
+        </div>
+      </body>
+      </html>
+    `;
+
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+  };
+
+  // Export 5: COMPLETE JSON DATASET (Clean, structured, formatted hierarchy)
+  const handleExportDatasetJson = () => {
+    const listToExport = filteredSquads.length > 0 ? filteredSquads : squads;
+    if (listToExport.length === 0) {
+      showToast({
+        type: 'warning',
+        title: 'No Data to Export',
+        message: 'No registrations are available.',
+      });
+      return;
+    }
+
+    const structuredData = listToExport.map((s) => ({
+      squadId: s.id,
+      teamName: s.teamName,
+      competitionTrack: s.trackName || 'General Track',
+      status: s.status,
+      submittedDate: s.submittedAt || (s as any).createdAt,
+      totalSquadStrength: s.membersCount || (s.members ? s.members.length + 1 : 1),
+      captain: {
+        name: s.leaderName,
+        enrolmentId: s.leaderRegNo,
+        email: s.leaderEmail,
+        phone: s.leaderPhone,
+      },
+      teammates: (s.members || []).map((m: any, idx: number) => ({
+        memberNumber: idx + 2,
+        name: m.name,
+        enrolmentId: m.regNo || '',
+        email: m.email || '',
+        phone: m.phone || '',
+        role: m.role || 'Member',
+      })),
+      projectSubmission: {
+        solutionTitle: s.solutionTitle || '',
+        pitchSummary: s.pitchSummary || '',
+        plannedAzureServices: s.azureServices || [],
+      },
+      customQuestionResponses: s.customResponses || {},
+    }));
+
+    const jsonStr = JSON.stringify(structuredData, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const cleanName = (currentHackathon?.name || 'Hackathon').replace(/[^a-z0-9]/gi, '_');
+    const filename = `${cleanName}_Organized_Dataset.json`;
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    showToast({
+      type: 'success',
+      title: 'JSON Dataset Downloaded',
+      message: `Exported clean, structured dataset for ${listToExport.length} squads to ${filename}.`,
+    });
+  };
+
+  const handleDownloadSquadPass = (squad: HackathonTeamRecord) => {
+    const passData: EventPassData = {
+      ticketNumber: squad.id || squad.ticketNumber || 'SQUAD-PASS',
+      teamName: squad.teamName,
+      studentName: squad.leaderName,
+      enrolmentId: squad.leaderRegNo || '',
+      email: squad.leaderEmail || '',
+      phone: squad.leaderPhone || '',
+      faculty: '',
+      trackName: squad.trackName || '',
+      membersCount: squad.membersCount || (squad.members ? squad.members.length + 1 : 1),
+      members: squad.members || [],
+      solutionTitle: squad.solutionTitle || '',
+      eventTitle: currentHackathon?.name || squad.hackathonName || 'Hackathon Competition',
+      eventDate:
+        currentHackathon?.timelineRange && currentHackathon.timelineRange !== 'TBD'
+          ? currentHackathon.timelineRange
+          : '',
+      eventTime: (currentHackathon as any)?.eventTime || '',
+      eventVenue: currentHackathon?.venue || '',
+      customResponses: squad.customResponses,
+    };
+    downloadPassFile(passData);
+    showToast({
+      type: 'success',
+      title: 'Squad Pass Downloaded',
+      message: `Generated QR pass for squad "${squad.teamName}".`,
+    });
+  };
+
+  const handleUpdateSquadStatus = async (squadId: string, newStatus: string) => {
+    try {
+      await apiUpdateRegistrationStatus(squadId, newStatus);
+      setSquads((prev) =>
+        prev.map((s) => (s.id === squadId ? { ...s, status: newStatus as any } : s))
+      );
+      if (selectedSquad?.id === squadId) {
+        setSelectedSquad((prev) => (prev ? { ...prev, status: newStatus as any } : null));
+      }
+      showToast({
+        type: 'success',
+        title: 'Status Updated',
+        message: `Squad status set to "${newStatus}".`,
+      });
+    } catch (err: any) {
+      showToast({
+        type: 'error',
+        title: 'Status Update Failed',
+        message: err.message || 'Could not update status.',
+      });
+    }
+  };
+
+  const handleDeleteSquad = async (squadId: string, teamName: string) => {
+    if (!window.confirm(`Are you sure you want to delete squad registration for "${teamName}"?`)) {
+      return;
+    }
+    try {
+      await apiDeleteRegistration(squadId);
+      setSquads((prev) => prev.filter((s) => s.id !== squadId));
+      if (selectedSquad?.id === squadId) {
+        setIsSquadDetailsModalOpen(false);
+        setSelectedSquad(null);
+      }
+      showToast({
+        type: 'success',
+        title: 'Squad Registration Deleted',
+        message: `Removed squad "${teamName}" from database.`,
+      });
+    } catch (err: any) {
+      setSquads((prev) => prev.filter((s) => s.id !== squadId));
+      if (selectedSquad?.id === squadId) {
+        setIsSquadDetailsModalOpen(false);
+        setSelectedSquad(null);
+      }
+      showToast({
+        type: 'info',
+        title: 'Squad Removed',
+        message: err.message || 'Removed from active roster.',
+      });
+    }
+  };
 
   return (
     <div className="space-y-8 pb-12">
@@ -2329,7 +3293,7 @@ export const AdminHackathonsPage: React.FC = () => {
             <>
               <button
                 onClick={handleOpenEditModal}
-                className="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50/80 hover:bg-blue-100 text-[#0078D4] text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50/80 hover:bg-blue-100 text-[#0078D4] text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Edit competition name, theme, edition, dates, venue, and prizes"
               >
                 <Edit className="w-3.5 h-3.5" />
@@ -2346,16 +3310,11 @@ export const AdminHackathonsPage: React.FC = () => {
                 <span>Public View</span>
               </Link>
               <button
-                onClick={() =>
-                  showToast({
-                    type: 'info',
-                    title: 'Export Generated',
-                    message: `${currentHackathon.name}-Squads-Master.csv exported.`,
-                  })
-                }
-                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs flex items-center gap-1.5"
+                onClick={handleExportRosterCsv}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer"
+                title="Download full squad roster with all details as CSV"
               >
-                <Download className="w-3.5 h-3.5" />
+                <Download className="w-3.5 h-3.5 text-slate-500" />
                 <span>Export Roster (CSV)</span>
               </button>
               <button
@@ -2475,11 +3434,20 @@ export const AdminHackathonsPage: React.FC = () => {
               <span>•</span>
               <button
                 type="button"
-                onClick={handleOpenEditModal}
+                onClick={() => handleOpenEditModal('general')}
                 className="text-xs text-white hover:text-cyan-300 underline font-sans flex items-center gap-1 cursor-pointer"
               >
                 <Edit className="w-3 h-3" />
                 <span>Edit All Details</span>
+              </button>
+              <span>•</span>
+              <button
+                type="button"
+                onClick={() => handleOpenEditModal('form')}
+                className="text-xs text-white hover:text-cyan-300 underline font-sans flex items-center gap-1 cursor-pointer"
+              >
+                <FileText className="w-3 h-3" />
+                <span>Reg Form Questions ({(currentHackathon.customFormFields || []).length})</span>
               </button>
             </div>
           </div>
@@ -2489,9 +3457,11 @@ export const AdminHackathonsPage: React.FC = () => {
             <div className="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800 text-center">
               <span className="text-[10px] text-slate-400 uppercase font-mono block">Prize Pool</span>
               <div className="text-sm sm:text-base font-bold text-amber-300 font-mono mt-0.5 truncate">
-                {currentHackathon.totalPool}
+                {currentHackathon.totalPool || 'Hidden'}
               </div>
-              <span className="text-[10px] text-cyan-400 font-mono">Guaranteed</span>
+              <span className={`text-[10px] font-mono ${currentHackathon.hidePrizePool ? 'text-amber-400' : 'text-cyan-400'}`}>
+                {currentHackathon.hidePrizePool ? 'Hidden from Public' : 'Guaranteed'}
+              </span>
             </div>
 
             <div className="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800 text-center">
@@ -2612,9 +3582,16 @@ export const AdminHackathonsPage: React.FC = () => {
                 <Trophy className="w-4 h-4 text-amber-500" />
                 <span>Prize Pool Breakdown</span>
               </h3>
-              <span className="text-xs font-mono font-bold text-emerald-600">
-                {currentHackathon.totalPool}
-              </span>
+              <div className="flex items-center gap-2">
+                {currentHackathon.hidePrizePool && (
+                  <span className="text-[10px] bg-amber-50 text-amber-700 border border-amber-200 font-mono font-bold px-2 py-0.5 rounded">
+                    HIDDEN ON PUBLIC
+                  </span>
+                )}
+                <span className="text-xs font-mono font-bold text-emerald-600">
+                  {currentHackathon.totalPool}
+                </span>
+              </div>
             </div>
 
             <div className="space-y-2 text-xs">
@@ -2672,6 +3649,80 @@ export const AdminHackathonsPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Registration Form & Questions Card */}
+          <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#0078D4]" />
+                <span>Registration Form Questions</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => handleOpenEditModal('form')}
+                className="text-xs font-semibold text-[#0078D4] hover:underline flex items-center gap-1 cursor-pointer"
+              >
+                <Edit className="w-3 h-3" />
+                <span>Customize Form ({(currentHackathon.customFormFields || []).length})</span>
+              </button>
+            </div>
+
+            {/* Quick Schema Assigner */}
+            <div className="p-3.5 bg-blue-50/60 rounded-2xl border border-blue-200/70 space-y-2">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+                <span>Assign Form Builder Schema:</span>
+                <Link
+                  to="/admin/forms"
+                  className="text-[11px] text-[#0078D4] hover:underline font-mono"
+                >
+                  Manage Schemas &gt;
+                </Link>
+              </div>
+              <div className="flex flex-col sm:flex-row items-center gap-2">
+                <select
+                  value={selectedSchemaId}
+                  onChange={(e) => setSelectedSchemaId(e.target.value)}
+                  className="w-full flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800"
+                >
+                  <option value="">-- Select Form Schema --</option>
+                  {availableSchemas.map((schema: any) => (
+                    <option key={schema.id || schema._id} value={schema.id || schema._id}>
+                      {schema.title || schema.formTitle || schema.targetId || 'Form Schema'} ({schema.fields?.length || 0} fields)
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleQuickAssignSchema}
+                  className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-bold shadow-xs transition-colors shrink-0 cursor-pointer"
+                >
+                  Assign Form
+                </button>
+              </div>
+            </div>
+
+            {/* Questions Preview */}
+            <div className="space-y-2 text-xs">
+              {(currentHackathon.customFormFields && currentHackathon.customFormFields.length > 0) ? (
+                currentHackathon.customFormFields.map((q, idx) => (
+                  <div key={q.id || idx} className="p-2.5 rounded-xl border border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 truncate">
+                      <span className="font-mono text-[10px] text-slate-400 font-bold">#{idx + 1}</span>
+                      <span className="font-semibold text-slate-800 truncate">{q.label}</span>
+                      {q.required && <span className="text-[10px] text-rose-500 font-bold">*Required</span>}
+                    </div>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 text-[#0078D4] border border-blue-200 shrink-0">
+                      {q.type}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="p-4 rounded-xl border border-dashed border-slate-200 text-center text-slate-400 text-xs">
+                  No custom form questions assigned yet. Select a schema above or click "Customize Form".
+                </div>
+              )}
+            </div>
+          </div>
+
         </div>
 
         {/* Right: Active Tracks & Squad Roster */}
@@ -2717,67 +3768,629 @@ export const AdminHackathonsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Registered Squads Roster Table */}
+          {/* Registered Squads & Student Roster Section */}
           <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2">
+            {/* Top Toolbar */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-slate-100">
               <div>
-                <h3 className="font-bold text-sm text-slate-900">
-                  Registered Squads Roster
-                </h3>
-                <p className="text-[11px] text-slate-400">
-                  Showing squads registered for {currentHackathon.name}
+                <div className="flex items-center gap-2">
+                  <h3 className="font-extrabold text-base text-slate-900 tracking-tight">
+                    Hackathon Registrations: Squads &amp; Student Roster
+                  </h3>
+                  <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0078D4] border border-blue-200">
+                    {filteredSquads.length} Teams
+                  </span>
+                  <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    {allParticipants.length} Participants
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Showing live registrations for {currentHackathon.name}. Audit groups, inspect individual student credentials, and export comprehensive rosters.
                 </p>
               </div>
-              <div className="relative w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search squad or leader..."
-                  className="w-full text-xs pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-[#0078D4]"
-                />
+
+              {/* View Switcher, Filter & Download Actions */}
+              <div className="flex flex-wrap items-center gap-2">
+                {/* 1. View Switcher Tab (Squads vs Form Fields vs Every Member) */}
+                <div className="inline-flex p-0.5 bg-slate-100 rounded-xl text-xs font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setSquadViewTab('squads')}
+                    className={`px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-1.5 cursor-pointer ${
+                      squadViewTab === 'squads'
+                        ? 'bg-white text-[#0078D4] font-bold shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    <span>Squads ({filteredSquads.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSquadViewTab('form_fields')}
+                    className={`px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-1.5 cursor-pointer ${
+                      squadViewTab === 'form_fields'
+                        ? 'bg-white text-[#0078D4] font-bold shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <Table className="w-3.5 h-3.5" />
+                    <span>Form Fields View ({filteredSquads.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSquadViewTab('members')}
+                    className={`px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-1.5 cursor-pointer ${
+                      squadViewTab === 'members'
+                        ? 'bg-white text-[#0078D4] font-bold shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <GraduationCap className="w-3.5 h-3.5" />
+                    <span>Every Student &amp; Member ({allParticipants.length})</span>
+                  </button>
+                </div>
+
+                {/* 2. Hackathon Scope Toggle */}
+                <div className="inline-flex p-0.5 bg-slate-100 rounded-xl text-xs font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setSquadFilterMode('this_hackathon')}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] transition-colors cursor-pointer ${
+                      squadFilterMode === 'this_hackathon'
+                        ? 'bg-white text-[#0078D4] font-bold shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    This Hackathon
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSquadFilterMode('all')}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] transition-colors cursor-pointer ${
+                      squadFilterMode === 'all'
+                        ? 'bg-white text-[#0078D4] font-bold shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    All ({squads.length})
+                  </button>
+                </div>
+
+                {/* 3. Search Bar */}
+                <div className="relative w-full sm:w-56">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search student, squad, reg no..."
+                    className="w-full text-xs pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-[#0078D4]"
+                  />
+                </div>
+
+                {/* 4. Refresh */}
+                <button
+                  type="button"
+                  onClick={fetchSquads}
+                  className="p-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+                  title="Refresh squads list"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                </button>
+
+                {/* Download Excel (.xlsx) Option */}
+                <button
+                  type="button"
+                  onClick={() => handleExportExcel(false)}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                  title="Download complete multi-sheet Excel workbook with all team details (.xlsx)"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-200" />
+                  <span>Download Excel (.xlsx)</span>
+                </button>
+
+                {/* Customize Columns Option */}
+                <button
+                  type="button"
+                  onClick={() => setIsColumnsModalOpen(true)}
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                  title="Customize columns for tables and exports"
+                >
+                  <Sliders className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Customize Columns</span>
+                  <span className="px-1.5 py-0.2 rounded-full bg-blue-100 text-[#0078D4] text-[10px] font-bold">
+                    {selectedColumnIds.size}
+                  </span>
+                </button>
+
+                {/* Download Every Member Details (CSV) */}
+                <button
+                  type="button"
+                  onClick={handleExportEveryMemberCsv}
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title="Download Every Student & Member Details CSV"
+                >
+                  <Download className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Members CSV</span>
+                </button>
+
+                {/* Download Squads Summary (CSV) */}
+                <button
+                  type="button"
+                  onClick={handleExportRosterCsv}
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title="Export Squads Summary to CSV"
+                >
+                  <Download className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Squads CSV</span>
+                </button>
+
+                {/* Download JSON Dataset */}
+                <button
+                  type="button"
+                  onClick={handleExportDatasetJson}
+                  className="p-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+                  title="Download full JSON dataset"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-700">
-                <thead className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50 border-y border-slate-100">
-                  <tr>
-                    <th className="py-2.5 px-3">Squad ID &amp; Name</th>
-                    <th className="py-2.5 px-3">Track</th>
-                    <th className="py-2.5 px-3">Team Leader</th>
-                    <th className="py-2.5 px-3">Size</th>
-                    <th className="py-2.5 px-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredSquads.map((squad) => (
-                    <tr key={squad.id} className="hover:bg-slate-50/80">
-                      <td className="py-3 px-3">
-                        <span className="font-bold text-slate-900 block">{squad.teamName}</span>
-                        <span className="text-[10px] font-mono text-cyan-600">{squad.id}</span>
-                      </td>
-                      <td className="py-3 px-3">
-                        <span className="text-[11px] text-[#0078D4]">{squad.trackName.split('&')[0]}</span>
-                      </td>
-                      <td className="py-3 px-3 text-slate-600">
-                        <div className="text-slate-900">{squad.leaderName}</div>
-                        <div className="text-[10px] text-slate-400 font-mono">{squad.leaderRegNo}</div>
-                      </td>
-                      <td className="py-3 px-3 font-mono">
-                        {squad.membersCount} / {currentHackathon.teamSizeMax || 5}
-                      </td>
-                      <td className="py-3 px-3">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          {squad.status}
-                        </span>
-                      </td>
+            {/* TAB VIEW 1: SQUADS / GROUPS OVERVIEW TABLE */}
+            {squadViewTab === 'squads' && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-700">
+                  <thead className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50 border-y border-slate-100">
+                    <tr>
+                      <th className="py-2.5 px-3">Squad ID &amp; Name</th>
+                      <th className="py-2.5 px-3">Track</th>
+                      <th className="py-2.5 px-3">Team Leader (Captain)</th>
+                      <th className="py-2.5 px-3">Squad Members (Roster)</th>
+                      <th className="py-2.5 px-3">Size</th>
+                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-3 text-right">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium">
+                    {filteredSquads.map((squad) => (
+                      <tr key={squad.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-3 px-3">
+                          <span className="font-bold text-slate-900 block text-xs">{squad.teamName}</span>
+                          <span className="text-[10px] font-mono text-cyan-600 font-semibold">{squad.id}</span>
+                        </td>
+                        <td className="py-3 px-3">
+                          <span className="text-[11px] text-[#0078D4] font-medium block">
+                            {squad.trackName ? squad.trackName.split('&')[0] : '—'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 text-slate-600">
+                          <div className="text-slate-900 font-semibold flex items-center gap-1.5">
+                            <span className="text-[10px]">👑</span>
+                            <span>{squad.leaderName}</span>
+                          </div>
+                          <div className="text-[10px] text-[#0078D4] font-mono font-bold">
+                            {squad.leaderRegNo || 'N/A'}
+                          </div>
+                          {squad.leaderEmail && (
+                            <div className="text-[10px] text-slate-400 truncate max-w-[160px]">
+                              {squad.leaderEmail}
+                            </div>
+                          )}
+                        </td>
+                        {/* Squad Members Preview Badges */}
+                        <td className="py-3 px-3">
+                          {squad.members && squad.members.length > 0 ? (
+                            <div className="flex flex-wrap gap-1 max-w-xs">
+                              {squad.members.map((m: any, idx: number) => (
+                                <span
+                                  key={idx}
+                                  className="text-[9px] font-mono px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/80 inline-flex items-center gap-1"
+                                  title={`${m.name} (${m.role || 'Member'}) • Reg: ${m.regNo || 'N/A'} • Email: ${m.email || 'N/A'}`}
+                                >
+                                  <span className="font-semibold text-slate-800">{m.name.split(' ')[0]}</span>
+                                  {m.regNo && <span className="text-[#0078D4] font-bold">({m.regNo})</span>}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 italic">Solo Captain Entry</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 font-mono font-semibold">
+                          {squad.membersCount || (squad.members ? squad.members.length + 1 : 1)} /{' '}
+                          {currentHackathon.teamSizeMax || 5}
+                        </td>
+                        <td className="py-3 px-3">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                              squad.status === 'Approved'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : squad.status === 'Waitlisted'
+                                ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                : 'bg-slate-100 text-slate-700 border-slate-200'
+                            }`}
+                          >
+                            {squad.status}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedSquad(squad);
+                                setIsSquadDetailsModalOpen(true);
+                              }}
+                              className="p-1.5 rounded-lg border border-slate-200 hover:bg-blue-50 hover:border-blue-300 text-[#0078D4] transition-colors cursor-pointer"
+                              title="View full squad & member details"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleExportSingleSquadExcel(squad)}
+                              className="p-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer"
+                              title="Download this squad's Excel sheet (.xlsx)"
+                            >
+                              <FileSpreadsheet className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleExportSingleSquadCsv(squad)}
+                              className="p-1.5 rounded-lg border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-emerald-600 transition-colors cursor-pointer"
+                              title="Download this squad's full CSV sheet"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadSquadPass(squad)}
+                              className="p-1.5 rounded-lg border border-slate-200 hover:bg-cyan-50 hover:border-cyan-300 text-cyan-700 transition-colors cursor-pointer"
+                              title="Download official squad pass (QR)"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSquad(squad.id, squad.teamName)}
+                              className="p-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 hover:border-rose-300 text-rose-500 transition-colors cursor-pointer"
+                              title="Delete squad registration"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                    {filteredSquads.length === 0 && (
+                      <tr>
+                        <td colSpan={7} className="py-12 text-center text-slate-400">
+                          <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                          <p className="text-xs font-semibold text-slate-600">No registered squads found</p>
+                          <p className="text-[11px] text-slate-400 mt-0.5">
+                            When teams register for {currentHackathon.name}, they will appear here with full details.
+                          </p>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* TAB VIEW 2: DYNAMIC FORM SUBMISSIONS (EVERY REGISTRATION FIELD AS COLUMN HEADER) */}
+            {squadViewTab === 'form_fields' && (
+              <div className="overflow-x-auto">
+                {registrationFormFields.length === 0 ? (
+                  <div className="py-12 text-center text-slate-400">
+                    <Table className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                    <p className="text-xs font-semibold text-slate-600">No Custom Form Fields Configured</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Configure custom registration questions in the "Customize Form" tab above to display their column headers here.
+                    </p>
+                  </div>
+                ) : (
+                  <table className="w-full text-left text-xs text-slate-700">
+                    <thead className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50 border-y border-slate-100">
+                      <tr>
+                        <th className="py-2.5 px-3 sticky left-0 bg-slate-50 z-10 shadow-xs">Squad ID &amp; Team</th>
+                        <th className="py-2.5 px-3 whitespace-nowrap">Captain (Leader)</th>
+                        {registrationFormFields
+                          .filter((field) => selectedColumnIds.has(`custom_${field.id}`))
+                          .map((field) => (
+                            <th key={field.id} className="py-2.5 px-3 whitespace-nowrap min-w-[160px] max-w-[280px]">
+                              <div className="flex flex-col">
+                                <span className="font-bold text-slate-700 normal-case text-xs">{field.label}</span>
+                                <span className="text-[9px] font-mono text-slate-400 font-normal lowercase">{field.id}</span>
+                              </div>
+                            </th>
+                          ))}
+                        <th className="py-2.5 px-3 whitespace-nowrap">Status</th>
+                        <th className="py-2.5 px-3 text-right whitespace-nowrap">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-medium">
+                      {filteredSquads.map((squad) => (
+                        <tr key={squad.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-3 px-3 sticky left-0 bg-white z-10 shadow-xs">
+                            <span className="font-bold text-slate-900 block text-xs">{squad.teamName}</span>
+                            <span className="text-[10px] font-mono text-cyan-600 font-semibold">{squad.id}</span>
+                          </td>
+                          <td className="py-3 px-3 text-slate-600 whitespace-nowrap">
+                            <div className="text-slate-900 font-semibold flex items-center gap-1.5">
+                              <span className="text-[10px]">👑</span>
+                              <span>{squad.leaderName}</span>
+                            </div>
+                            <div className="text-[10px] text-[#0078D4] font-mono font-bold">
+                              {squad.leaderRegNo || 'N/A'}
+                            </div>
+                          </td>
+                          {registrationFormFields
+                            .filter((field) => selectedColumnIds.has(`custom_${field.id}`))
+                            .map((field) => {
+                            const val = squad.customResponses ? squad.customResponses[field.id] : undefined;
+                            const isUrl =
+                              typeof val === 'string' && (val.startsWith('http://') || val.startsWith('https://'));
+                            const isEmail =
+                              typeof val === 'string' && val.includes('@') && !val.includes(' ');
+                            const isEmpty = val === undefined || val === null || val === '';
+
+                            return (
+                              <td key={field.id} className="py-3 px-3 min-w-[160px] max-w-[280px]">
+                                {isEmpty ? (
+                                  <span className="text-slate-300 italic text-[11px]">—</span>
+                                ) : typeof val === 'boolean' ? (
+                                  <span
+                                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                      val
+                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                        : 'bg-slate-100 text-slate-600 border border-slate-200'
+                                    }`}
+                                  >
+                                    {val ? 'Yes / Agreed' : 'No'}
+                                  </span>
+                                ) : Array.isArray(val) ? (
+                                  <div className="flex flex-wrap gap-1">
+                                    {val.map((item: any, i: number) => (
+                                      <span
+                                        key={i}
+                                        className="text-[9px] px-1.5 py-0.5 rounded bg-blue-50 text-[#0078D4] border border-blue-100 font-medium"
+                                      >
+                                        {String(item)}
+                                      </span>
+                                    ))}
+                                  </div>
+                                ) : isUrl ? (
+                                  <a
+                                    href={val}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[#0078D4] hover:underline flex items-center gap-1 text-[11px] font-mono truncate"
+                                    title={val}
+                                  >
+                                    <span className="truncate">{val.replace(/^https?:\/\//, '')}</span>
+                                    <ExternalLink className="w-3 h-3 shrink-0" />
+                                  </a>
+                                ) : isEmail ? (
+                                  <a
+                                    href={`mailto:${val}`}
+                                    className="text-[#0078D4] hover:underline text-[11px] truncate block"
+                                    title={val}
+                                  >
+                                    {val}
+                                  </a>
+                                ) : (
+                                  <span
+                                    className="text-[11px] text-slate-700 block truncate"
+                                    title={String(val)}
+                                  >
+                                    {String(val)}
+                                  </span>
+                                )}
+                              </td>
+                            );
+                          })}
+                          <td className="py-3 px-3 whitespace-nowrap">
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                squad.status === 'Approved'
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : squad.status === 'Waitlisted'
+                                  ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                  : 'bg-slate-100 text-slate-700 border-slate-200'
+                              }`}
+                            >
+                              {squad.status}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-right whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedSquad(squad);
+                                  setIsSquadDetailsModalOpen(true);
+                                }}
+                                className="p-1.5 rounded-lg border border-slate-200 hover:bg-blue-50 hover:border-blue-300 text-[#0078D4] transition-colors cursor-pointer"
+                                title="View full squad & member details"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleExportSingleSquadExcel(squad)}
+                                className="p-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer"
+                                title="Download this squad's Excel sheet (.xlsx)"
+                              >
+                                <FileSpreadsheet className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleExportSingleSquadCsv(squad)}
+                                className="p-1.5 rounded-lg border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-emerald-600 transition-colors cursor-pointer"
+                                title="Download this squad's full CSV sheet"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDownloadSquadPass(squad)}
+                                className="p-1.5 rounded-lg border border-slate-200 hover:bg-cyan-50 hover:border-cyan-300 text-cyan-700 transition-colors cursor-pointer"
+                                title="Download official squad pass (QR)"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteSquad(squad.id, squad.teamName)}
+                                className="p-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 hover:border-rose-300 text-rose-500 transition-colors cursor-pointer"
+                                title="Delete squad registration"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                      {filteredSquads.length === 0 && (
+                        <tr>
+                          <td
+                            colSpan={
+                              registrationFormFields.filter((f) =>
+                                selectedColumnIds.has(`custom_${f.id}`)
+                              ).length + 4
+                            }
+                            className="py-12 text-center text-slate-400"
+                          >
+                            <Table className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                            <p className="text-xs font-semibold text-slate-600">No form submissions found</p>
+                            <p className="text-[11px] text-slate-400 mt-0.5">
+                              When teams submit registration form responses for {currentHackathon.name}, they will appear here under their respective column headers.
+                            </p>
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
+
+            {/* TAB VIEW 3: EVERY STUDENT & MEMBER INDIVIDUAL ROSTER */}
+            {squadViewTab === 'members' && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-700">
+                  <thead className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50 border-y border-slate-100">
+                    <tr>
+                      <th className="py-2.5 px-3">Participant Name &amp; Role</th>
+                      <th className="py-2.5 px-3">Student Enrolment ID</th>
+                      <th className="py-2.5 px-3">Squad / Team</th>
+                      <th className="py-2.5 px-3">Specialization / Track</th>
+                      <th className="py-2.5 px-3">University Email</th>
+                      <th className="py-2.5 px-3">Contact Phone</th>
+                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium">
+                    {allParticipants.map((p) => (
+                      <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-3 px-3">
+                          <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                            <span>{p.isLeader ? '👑' : '👤'}</span>
+                            <span>{p.name}</span>
+                          </div>
+                          <span
+                            className={`text-[9px] font-semibold px-2 py-0.2 rounded-full inline-block mt-0.5 ${
+                              p.isLeader
+                                ? 'bg-blue-50 text-[#0078D4] border border-blue-200'
+                                : 'bg-slate-100 text-slate-600 border border-slate-200'
+                            }`}
+                          >
+                            {p.participantType}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 font-mono font-bold text-[#0078D4]">
+                          <span className="bg-blue-50/80 px-2 py-0.5 rounded border border-blue-100">
+                            {p.regNo}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedSquad(p.squad);
+                              setIsSquadDetailsModalOpen(true);
+                            }}
+                            className="font-bold text-slate-800 hover:text-[#0078D4] hover:underline text-left cursor-pointer"
+                            title="Inspect squad details"
+                          >
+                            {p.teamName}
+                          </button>
+                          <span className="text-[10px] font-mono text-cyan-600 block">{p.squadId}</span>
+                        </td>
+                        <td className="py-3 px-3">
+                          <span className="text-[11px] text-slate-800 font-medium block">{p.role}</span>
+                          <span className="text-[10px] text-[#0078D4] font-medium">{p.trackName}</span>
+                        </td>
+                        <td className="py-3 px-3">
+                          {p.email && p.email !== 'N/A' ? (
+                            <a
+                              href={`mailto:${p.email}`}
+                              className="text-[#0078D4] hover:underline truncate block max-w-[150px]"
+                            >
+                              {p.email}
+                            </a>
+                          ) : (
+                            <span className="text-slate-400">N/A</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 font-mono text-slate-600">{p.phone}</td>
+                        <td className="py-3 px-3">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                              p.status === 'Approved'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : p.status === 'Waitlisted'
+                                ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                : 'bg-slate-100 text-slate-700 border-slate-200'
+                            }`}
+                          >
+                            {p.status}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedSquad(p.squad);
+                              setIsSquadDetailsModalOpen(true);
+                            }}
+                            className="p-1.5 rounded-lg border border-slate-200 hover:bg-blue-50 hover:border-blue-300 text-[#0078D4] transition-colors cursor-pointer"
+                            title="View full squad & participant dossier"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {allParticipants.length === 0 && (
+                      <tr>
+                        <td colSpan={9} className="py-12 text-center text-slate-400">
+                          <GraduationCap className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                          <p className="text-xs font-semibold text-slate-600">No participants recorded</p>
+                          <p className="text-[11px] text-slate-400 mt-0.5">
+                            Individual student and squad member records will appear here as teams register.
+                          </p>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
         </div>
@@ -3000,6 +4613,512 @@ export const AdminHackathonsPage: React.FC = () => {
               >
                 Done
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 6. MODAL: SQUAD DETAILS INSPECTOR */}
+      {isSquadDetailsModalOpen && selectedSquad && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm overflow-hidden animate-in fade-in duration-150">
+          <div className="bg-white rounded-3xl max-w-3xl w-full border border-slate-200 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden my-auto animate-in zoom-in-95 duration-150">
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 sm:px-8 py-4 border-b border-slate-100 bg-white shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-blue-50 text-[#0078D4] flex items-center justify-center border border-blue-200/60 shrink-0 font-bold">
+                  <Users className="w-5 h-5 text-[#0078D4]" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+                      {selectedSquad.teamName}
+                    </h3>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200">
+                      {selectedSquad.id}
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                    <span className="text-[#0078D4] font-medium">{selectedSquad.trackName}</span>
+                    <span>•</span>
+                    <span
+                      className={`font-semibold px-2 py-0.2 rounded-full text-[10px] border ${
+                        selectedSquad.status === 'Approved'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : selectedSquad.status === 'Waitlisted'
+                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                          : 'bg-slate-100 text-slate-700 border-slate-200'
+                      }`}
+                    >
+                      {selectedSquad.status}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleExportSingleSquadCsv(selectedSquad)}
+                  className="px-2.5 py-1 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#0078D4] text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                  title="Export this squad's full roster to CSV"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Export CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsSquadDetailsModalOpen(false)}
+                  className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                  aria-label="Close modal"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Content */}
+            {/* Scrollable Content */}
+            <div className="p-6 sm:p-8 space-y-6 overflow-y-auto max-h-[calc(92vh-140px)] text-xs">
+              {/* 1. Submitted Form Details (Primary when customResponses exist) */}
+              {selectedSquad.customResponses && Object.keys(selectedSquad.customResponses).length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between pb-1 border-b border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#0078D4]" />
+                      <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                        Submitted Form Details ({Object.keys(selectedSquad.customResponses).length} Fields)
+                      </h4>
+                    </div>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#0078D4] border border-blue-200">
+                      OFFICIAL APPLICATION RESPONSES
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {Object.entries(selectedSquad.customResponses).map(([key, val]) => {
+                      const matchedField = currentHackathon?.customFormFields?.find(
+                        (f: any) => f.id === key || f.id?.toLowerCase() === key.toLowerCase()
+                      );
+                      const fieldLabel = matchedField?.label || key.replace(/_/g, ' ');
+
+                      const displayVal =
+                        typeof val === 'boolean'
+                          ? val
+                            ? 'Yes / Agreed'
+                            : 'No'
+                          : Array.isArray(val)
+                          ? val.join(', ')
+                          : String(val || '—');
+                      const isUrl =
+                        typeof val === 'string' &&
+                        (val.startsWith('http://') || val.startsWith('https://'));
+
+                      return (
+                        <div
+                          key={key}
+                          className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1"
+                        >
+                          <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide block truncate">
+                            {fieldLabel}
+                          </span>
+                          {isUrl ? (
+                            <a
+                              href={String(val)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[#0078D4] hover:underline font-semibold flex items-center gap-1 break-all text-xs"
+                            >
+                              <span>{String(val)}</span>
+                              <ExternalLink className="w-3 h-3 shrink-0" />
+                            </a>
+                          ) : (
+                            <span className="font-bold text-slate-900 text-xs block break-words">
+                              {displayVal}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* 2. Team Leader / Submitter Profile (Only show if leaderName or leaderRegNo exists) */}
+              {(selectedSquad.leaderName || selectedSquad.leaderRegNo) && (
+                <div className="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/80 space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
+                    <span className="text-[10px] font-mono uppercase text-slate-400 font-bold">
+                      PARTICIPANT / TEAM LEADER
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Leader Name</span>
+                      <strong className="text-slate-900 block font-semibold">{selectedSquad.leaderName}</strong>
+                    </div>
+                    {selectedSquad.leaderRegNo && (
+                      <div>
+                        <span className="text-slate-400 block text-[10px]">Student Reg No</span>
+                        <strong className="text-[#0078D4] font-mono block font-bold">{selectedSquad.leaderRegNo}</strong>
+                      </div>
+                    )}
+                    {selectedSquad.leaderEmail && (
+                      <div>
+                        <span className="text-slate-400 block text-[10px]">Email Address</span>
+                        <a
+                          href={`mailto:${selectedSquad.leaderEmail}`}
+                          className="text-[#0078D4] hover:underline font-semibold block truncate"
+                        >
+                          {selectedSquad.leaderEmail}
+                        </a>
+                      </div>
+                    )}
+                    {selectedSquad.leaderPhone && (
+                      <div>
+                        <span className="text-slate-400 block text-[10px]">Contact Phone</span>
+                        <strong className="text-slate-900 block font-semibold">{selectedSquad.leaderPhone}</strong>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* 3. Squad Members Roster (ONLY if members were actually submitted) */}
+              {selectedSquad.members && selectedSquad.members.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between pb-1 border-b border-slate-100">
+                    <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                      Squad Members ({selectedSquad.members.length} Members)
+                    </h4>
+                    <span className="text-[10px] font-mono text-slate-400">
+                      Total Strength: {selectedSquad.membersCount || selectedSquad.members.length + 1}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {selectedSquad.members.map((m: any, idx: number) => (
+                      <div
+                        key={idx}
+                        className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 shadow-2xs space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1.5">
+                            <span className="w-5 h-5 rounded-full bg-blue-100 text-[#0078D4] text-[10px] flex items-center justify-center font-bold font-mono">
+                              0{idx + 2}
+                            </span>
+                            <strong className="text-slate-900 text-xs font-bold">{m.name}</strong>
+                          </div>
+                          {m.regNo && (
+                            <span className="text-[10px] font-mono font-bold bg-blue-50 text-[#0078D4] border border-blue-200 px-2 py-0.5 rounded">
+                              {m.regNo}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-[#0078D4] font-semibold flex items-center justify-between">
+                          <span>{m.role || 'Squad Member'}</span>
+                        </div>
+                        {(m.email || m.phone) && (
+                          <div className="text-[10px] text-slate-500 flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-slate-200/60">
+                            {m.email && (
+                              <a href={`mailto:${m.email}`} className="text-[#0078D4] hover:underline truncate max-w-[180px]">
+                                {m.email}
+                              </a>
+                            )}
+                            {m.phone && <span className="font-mono text-slate-600">{m.phone}</span>}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 4. Technical Proposal & Solution Blueprint (ONLY if actually submitted) */}
+              {Boolean(
+                selectedSquad.solutionTitle ||
+                selectedSquad.pitchSummary ||
+                (selectedSquad.azureServices && selectedSquad.azureServices.length > 0)
+              ) && (
+                <div className="space-y-3 p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs">
+                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                    Technical Proposal &amp; Solution Blueprint
+                  </h4>
+                  {selectedSquad.solutionTitle && (
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-bold">Solution Title</span>
+                      <p className="text-xs font-extrabold text-slate-900 mt-0.5">
+                        {selectedSquad.solutionTitle}
+                      </p>
+                    </div>
+                  )}
+                  {selectedSquad.pitchSummary && (
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-bold">Pitch Synopsis</span>
+                      <p className="text-xs text-slate-700 mt-0.5 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100 whitespace-pre-wrap">
+                        {selectedSquad.pitchSummary}
+                      </p>
+                    </div>
+                  )}
+                  {selectedSquad.azureServices && selectedSquad.azureServices.length > 0 && (
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-bold mb-1.5">
+                        Planned Azure Cloud Services
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedSquad.azureServices.map((srv: string) => (
+                          <span
+                            key={srv}
+                            className="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0078D4] border border-blue-200 text-[10px] font-semibold"
+                          >
+                            {srv}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Footer with Actions */}
+            <div className="px-6 sm:px-8 py-3.5 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-3 shrink-0">
+              {/* Quick Status Setter */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-mono text-slate-400 uppercase font-bold mr-1">Status:</span>
+                {(['Approved', 'Pending Review', 'Waitlisted'] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => handleUpdateSquadStatus(selectedSquad.id, st)}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                      selectedSquad.status === st
+                        ? 'bg-[#0078D4] text-white shadow-2xs'
+                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleExportSingleSquadExcel(selectedSquad)}
+                  className="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+                  title="Download squad roster & details as Excel (.xlsx)"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Export Excel</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExportSingleSquadCsv(selectedSquad)}
+                  className="px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#0078D4] text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+                  title="Download squad roster & details as CSV"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handlePrintSquadDossier(selectedSquad)}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+                  title="Print or Save PDF dossier"
+                >
+                  <Printer className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Print Dossier</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteSquad(selectedSquad.id, selectedSquad.teamName)}
+                  className="px-3 py-1.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                  title="Delete registration"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadSquadPass(selectedSquad)}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Pass</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsSquadDetailsModalOpen(false)}
+                  className="px-4 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CUSTOMIZE COLUMNS MODAL */}
+      {isColumnsModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shadow-2xs">
+                  <Sliders className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900">
+                    Customize Columns &amp; Download Excel
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Select the team and participant columns to include in your spreadsheet downloads and views.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsColumnsModalOpen(false)}
+                className="w-8 h-8 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Quick Search & Bulk Actions */}
+            <div className="px-6 py-3 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="relative w-full sm:w-60">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Filter columns..."
+                  value={columnsSearchTerm}
+                  onChange={(e) => setColumnsSearchTerm(e.target.value)}
+                  className="w-full text-xs pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-[#0078D4]"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSelectAllColumns}
+                  className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-[11px] cursor-pointer"
+                >
+                  Select All
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeselectAllColumns}
+                  className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-[11px] cursor-pointer"
+                >
+                  Deselect All
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetColumns}
+                  className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-[11px] cursor-pointer"
+                >
+                  Reset Defaults
+                </button>
+              </div>
+            </div>
+
+            {/* Column Categories List */}
+            <div className="p-6 overflow-y-auto space-y-6 flex-1">
+              {[
+                { key: 'squad', title: 'Squad Profile & Info', icon: '🏢' },
+                { key: 'captain', title: 'Squad Captain (Leader)', icon: '👑' },
+                { key: 'members', title: 'Teammates & Members', icon: '👥' },
+                { key: 'project', title: 'Project & Technical Blueprint', icon: '💡' },
+                { key: 'custom', title: 'Application Form Questions', icon: '📋' },
+              ].map((cat) => {
+                const cols = allAvailableColumns.filter(
+                  (c) =>
+                    c.category === cat.key &&
+                    (c.label.toLowerCase().includes(columnsSearchTerm.toLowerCase()) ||
+                      c.id.toLowerCase().includes(columnsSearchTerm.toLowerCase()))
+                );
+
+                if (cols.length === 0) return null;
+
+                const activeCount = cols.filter((c) => selectedColumnIds.has(c.id)).length;
+
+                return (
+                  <div key={cat.key} className="space-y-2.5">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                        <span>{cat.icon}</span>
+                        <span>{cat.title}</span>
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-mono font-semibold">
+                        {activeCount} of {cols.length} enabled
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {cols.map((col) => {
+                        const isChecked = selectedColumnIds.has(col.id);
+                        return (
+                          <label
+                            key={col.id}
+                            className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer transition-all ${
+                              isChecked
+                                ? 'bg-blue-50/70 border-blue-200 text-slate-900 font-semibold shadow-2xs'
+                                : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => handleToggleColumn(col.id)}
+                              className="w-4 h-4 rounded text-[#0078D4] focus:ring-blue-500 border-slate-300 cursor-pointer"
+                            />
+                            <div className="flex-1 truncate">
+                              <span className="block truncate">{col.label}</span>
+                              <span className="text-[10px] font-mono text-slate-400 font-normal">
+                                {col.id}
+                              </span>
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 sm:p-5 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-slate-600 font-medium flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span>
+                  <strong className="text-slate-900 font-bold">{selectedColumnIds.size}</strong> columns active
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleExportExcel(true);
+                    setIsColumnsModalOpen(false);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+                  title="Download an Excel spreadsheet containing only the active columns"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-200" />
+                  <span>Download Selected as Excel (.xlsx)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsColumnsModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] text-white font-bold text-xs shadow-sm cursor-pointer transition-colors"
+                >
+                  Apply &amp; Close
+                </button>
+              </div>
             </div>
           </div>
         </div>

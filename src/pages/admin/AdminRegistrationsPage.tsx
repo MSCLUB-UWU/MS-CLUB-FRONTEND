@@ -25,6 +25,7 @@ import {
 } from '../../services/api';
 import { useNotification } from '../../context/NotificationContext';
 import { RegistrationRecord } from '../../types';
+import { downloadPassFile, printPass, EventPassData } from '../../utils/passGenerator';
 
 export const AdminRegistrationsPage: React.FC = () => {
   const { showToast } = useNotification();
@@ -37,11 +38,32 @@ export const AdminRegistrationsPage: React.FC = () => {
   const fetchRegistrations = () => {
     apiGetAllRegistrations()
       .then((res) => {
-        if (res && res.eventRegistrations) {
-          const list = res.eventRegistrations;
-          setRegistrations(list);
-          if (list.length > 0) {
-            setSelectedStudent((prev) => (prev ? list.find((r) => r.id === prev.id) || list[0] : list[0]));
+        if (res) {
+          const eventList: RegistrationRecord[] = res.eventRegistrations || [];
+          const hackList: RegistrationRecord[] = (res.hackathonRegistrations || []).map((h: any) => ({
+            id: h.ticketNumber || h.id,
+            studentName: h.teamName ? `${h.teamName} (Lead: ${h.leaderName})` : h.leaderName,
+            email: h.leaderEmail || '',
+            enrolmentId: h.leaderRegNo || '',
+            faculty: h.faculty || '—',
+            academicYear: `${h.membersCount || (h.members ? h.members.length + 1 : 1)} Members Squad`,
+            eventTitle: h.hackathonName || 'Hackathon Competition',
+            eventDate: h.trackName || 'Live Hackathon',
+            status: h.status || 'Approved',
+            timestamp: h.submittedAt || h.createdAt || new Date().toISOString(),
+            experienceLevel: h.trackName ? `${h.trackName} • Squad` : 'Squad Registration',
+            phone: h.leaderPhone,
+            github: h.solutionTitle || '',
+            notes: h.pitchSummary || '',
+            registrationType: 'hackathon',
+            customResponses: h.customResponses || {},
+            rawHackathonData: h,
+          } as any));
+
+          const combined = [...eventList, ...hackList];
+          setRegistrations(combined);
+          if (combined.length > 0) {
+            setSelectedStudent((prev) => (prev ? combined.find((r) => r.id === prev.id) || combined[0] : combined[0]));
           } else {
             setSelectedStudent(null);
           }
@@ -55,6 +77,59 @@ export const AdminRegistrationsPage: React.FC = () => {
         setRegistrations([]);
         setSelectedStudent(null);
       });
+  };
+
+  const handleDownloadPass = (reg: RegistrationRecord) => {
+    const raw = (reg as any).rawHackathonData;
+    const isHackathon = reg.registrationType === 'hackathon' || Boolean(raw);
+    const passData: EventPassData = {
+      ticketNumber: reg.id,
+      teamName: raw?.teamName,
+      studentName: raw?.leaderName || reg.studentName,
+      enrolmentId: raw?.leaderRegNo || reg.enrolmentId || '',
+      email: raw?.leaderEmail || reg.email || '',
+      phone: raw?.leaderPhone || reg.phone || '',
+      faculty: raw?.faculty || (reg.faculty && reg.faculty !== '—' ? reg.faculty : ''),
+      trackName: raw?.trackName || '',
+      membersCount: raw?.membersCount || (raw?.members ? raw.members.length + 1 : undefined),
+      members: raw?.members || [],
+      solutionTitle: raw?.solutionTitle || (isHackathon ? reg.github : undefined),
+      eventTitle: reg.eventTitle || 'MS Club Event',
+      eventDate: isHackathon ? raw?.timelineRange || '' : reg.eventDate || '',
+      eventTime: (raw as any)?.eventTime || '',
+      eventVenue: (raw as any)?.venue || '',
+      customResponses: raw?.customResponses || reg.customResponses,
+    };
+    downloadPassFile(passData);
+    showToast({
+      type: 'success',
+      title: 'Pass Downloaded',
+      message: `Downloaded official verified pass for ${reg.studentName}.`,
+    });
+  };
+
+  const handlePrintPass = (reg: RegistrationRecord) => {
+    const raw = (reg as any).rawHackathonData;
+    const isHackathon = reg.registrationType === 'hackathon' || Boolean(raw);
+    const passData: EventPassData = {
+      ticketNumber: reg.id,
+      teamName: raw?.teamName,
+      studentName: raw?.leaderName || reg.studentName,
+      enrolmentId: raw?.leaderRegNo || reg.enrolmentId || '',
+      email: raw?.leaderEmail || reg.email || '',
+      phone: raw?.leaderPhone || reg.phone || '',
+      faculty: raw?.faculty || (reg.faculty && reg.faculty !== '—' ? reg.faculty : ''),
+      trackName: raw?.trackName || '',
+      membersCount: raw?.membersCount || (raw?.members ? raw.members.length + 1 : undefined),
+      members: raw?.members || [],
+      solutionTitle: raw?.solutionTitle || (isHackathon ? reg.github : undefined),
+      eventTitle: reg.eventTitle || 'MS Club Event',
+      eventDate: isHackathon ? raw?.timelineRange || '' : reg.eventDate || '',
+      eventTime: (raw as any)?.eventTime || '',
+      eventVenue: (raw as any)?.venue || '',
+      customResponses: raw?.customResponses || reg.customResponses,
+    };
+    printPass(passData);
   };
 
   const handleDeleteRegistration = async (id: string, name: string) => {
@@ -450,17 +525,22 @@ export const AdminRegistrationsPage: React.FC = () => {
                 <span>Delete</span>
               </button>
               <button
-                onClick={() =>
-                  showToast({
-                    type: 'info',
-                    title: 'Badge Generated',
-                    message: `Downloaded Badge-PDF for ${selectedStudent.studentName}`,
-                  })
-                }
-                className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5"
+                type="button"
+                onClick={() => handleDownloadPass(selectedStudent)}
+                className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                title="Download verified gate/squad pass"
               >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Badge PDF</span>
+                <Download className="w-3.5 h-3.5 text-slate-500" />
+                <span>Download Pass</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePrintPass(selectedStudent)}
+                className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                title="Print pass or save as PDF"
+              >
+                <FileText className="w-3.5 h-3.5 text-slate-500" />
+                <span>Print / PDF</span>
               </button>
               <button
                 onClick={() =>
@@ -525,6 +605,30 @@ export const AdminRegistrationsPage: React.FC = () => {
                       <strong className="text-slate-900 mt-0.5 block break-words">
                         {typeof val === 'boolean' ? (val ? 'Yes / Agreed' : 'No') : String(val)}
                       </strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+          {/* Hackathon Squad Members Roster */}
+          {(selectedStudent as any).rawHackathonData?.members &&
+            (selectedStudent as any).rawHackathonData.members.length > 0 && (
+              <div className="pt-3 border-t border-slate-100 space-y-2">
+                <span className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-2">
+                  <span>Squad Members Roster</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 text-[#0078D4] border border-blue-200">
+                    {(selectedStudent as any).rawHackathonData.members.length} Squad Members
+                  </span>
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {(selectedStudent as any).rawHackathonData.members.map((m: any, idx: number) => (
+                    <div key={idx} className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs space-y-1">
+                      <div className="flex items-center justify-between">
+                        <strong className="text-slate-900">{m.name}</strong>
+                        <span className="font-mono text-[10px] font-bold text-[#0078D4]">{m.regNo}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500">{m.role || 'Member'} • {m.email}</div>
                     </div>
                   ))}
                 </div>

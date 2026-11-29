@@ -276,6 +276,7 @@ export const EventDetailPage: React.FC = () => {
         eventTime: event.time,
         eventVenue: event.venue,
         isHybrid: event.isHybrid,
+        customResponses: Object.keys(customResponses).length > 0 ? customResponses : undefined,
       };
 
       setRegisteredAttendee(passData);
@@ -303,6 +304,7 @@ export const EventDetailPage: React.FC = () => {
           eventTime: event.time,
           eventVenue: event.venue,
           isHybrid: event.isHybrid,
+          customResponses: Object.keys(customResponses).length > 0 ? customResponses : undefined,
         };
         setRegisteredAttendee(passData);
         setConfirmedTicket(passNumber);
@@ -439,7 +441,7 @@ export const EventDetailPage: React.FC = () => {
               <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-xs space-y-4">
                 <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
                   <Laptop className="w-5 h-5 text-[#0078D4]" />
-                  <span>Overview & What You'll Build</span>
+                  <span>Workshop Overview &amp; What You'll Learn</span>
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                   {event.fullDescription}
@@ -451,18 +453,21 @@ export const EventDetailPage: React.FC = () => {
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-2">
                       <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                         <Laptop className="w-4 h-4 text-[#0078D4]" />
-                        <span>Hardware Requirements</span>
+                        <span>Prerequisites &amp; What to Bring</span>
                       </h4>
-                      <ul className="text-xs text-slate-600 space-y-1">
+                      <ul className="text-xs text-slate-600 space-y-1.5">
                         {(event.hardwareRequirements && event.hardwareRequirements.length > 0
                           ? event.hardwareRequirements
                           : [
-                              'Personal Laptop (Windows/macOS/Linux)',
-                              'Chromium browser (Edge / Chrome)',
-                              'Free GitHub Personal Account',
+                              'Personal laptop with charger (Windows/macOS/Linux)',
+                              'Modern web browser (Edge, Chrome, or Firefox)',
+                              'Free GitHub account for lab code templates',
                             ]
                         ).map((req) => (
-                          <li key={req}>• {req}</li>
+                          <li key={req} className="flex items-start gap-2">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                            <span>{req}</span>
+                          </li>
                         ))}
                       </ul>
                     </div>
@@ -470,18 +475,21 @@ export const EventDetailPage: React.FC = () => {
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-2">
                       <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                         <GraduationCap className="w-4 h-4 text-emerald-600" />
-                        <span>Entry Requirements</span>
+                        <span>Who Can Attend</span>
                       </h4>
-                      <ul className="text-xs text-slate-600 space-y-1">
+                      <ul className="text-xs text-slate-600 space-y-1.5">
                         {(event.entryRequirements && event.entryRequirements.length > 0
                           ? event.entryRequirements
                           : [
-                              'Valid UWU Student ID card at door',
-                              'Basic programming familiarity (JS/Py/C#)',
-                              'No Microsoft Azure account required',
+                              'Open to all undergraduates of Uva Wellassa University',
+                              'Beginners warmly encouraged — no expert skills required',
+                              'No paid subscriptions needed — sandboxes provided',
                             ]
                         ).map((req) => (
-                          <li key={req}>• {req}</li>
+                          <li key={req} className="flex items-start gap-2">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                            <span>{req}</span>
+                          </li>
                         ))}
                       </ul>
                     </div>
@@ -490,14 +498,14 @@ export const EventDetailPage: React.FC = () => {
               </div>
             </FadeIn>
 
-            {/* Curated Technical Schedule */}
+            {/* Workshop Agenda & Schedule */}
             {event.showSchedule !== false && event.agenda && event.agenda.length > 0 && (
               <FadeIn direction="up" delay={0.1}>
                 <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-xs space-y-6">
                   <div className="flex items-center justify-between">
                     <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
                       <Clock className="w-5 h-5 text-[#0078D4]" />
-                      <span>Curated Technical Schedule</span>
+                      <span>Workshop Agenda &amp; Hands-On Schedule</span>
                     </h2>
                     <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-blue-50 text-[#0078D4] font-bold">
                       {event.agenda.length} Agenda Modules
@@ -551,10 +559,10 @@ export const EventDetailPage: React.FC = () => {
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
                       <Users className="w-5 h-5 text-[#0078D4]" />
-                      <span>Featured Instructors & Speakers ({event.instructors.length})</span>
+                      <span>Meet Your Mentors &amp; Instructors ({event.instructors.length})</span>
                     </h2>
                     <span className="text-[10px] font-mono text-cyan-700 bg-cyan-50 px-2.5 py-1 rounded-full border border-cyan-200 font-bold">
-                      EXPERT SESSIONS
+                      SESSION MENTORS
                     </span>
                   </div>
 
@@ -589,17 +597,17 @@ export const EventDetailPage: React.FC = () => {
               </FadeIn>
             )}
 
-            {/* Workshop Perks & Deliverables */}
+            {/* What's Included & Workshop Perks */}
             {event.showPerks !== false && (
               <FadeIn direction="up" delay={0.2}>
                 <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-xs space-y-6">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
                       <Award className="w-5 h-5 text-amber-500" />
-                      <span>Workshop Perks & Deliverables</span>
+                      <span>What's Included &amp; Workshop Perks</span>
                     </h2>
                     <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
-                      INCLUDED WITH SEAT
+                      FREE FOR ALL ATTENDEES
                     </span>
                   </div>
 
@@ -608,18 +616,18 @@ export const EventDetailPage: React.FC = () => {
                       ? event.perks
                       : [
                           {
-                            title: '$100 Azure Sandbox Pass',
-                            desc: 'Complimentary 30-day student sandbox tenant access with active OpenAI quotas.',
+                            title: 'Azure Cloud Sandbox Pass',
+                            desc: 'Free cloud environment with student credits to build and deploy practical projects.',
                             icon: 'Cloud',
                           },
                           {
-                            title: 'MS Learn Certificate',
-                            desc: 'Digital verified certificate signed by MS Club UWU to boost your LinkedIn.',
+                            title: 'Verified MS Club Certificate',
+                            desc: 'Official digital certificate signed by Microsoft Club UWU for your LinkedIn and developer portfolio.',
                             icon: 'Award',
                           },
                           {
-                            title: 'Lab Code Starter Repos',
-                            desc: 'Production boilerplate with DevContainers, Semantic Kernel configurations, and scripts.',
+                            title: 'Starter Repos & Practice Guides',
+                            desc: 'Clean GitHub starter repositories, DevContainer configs, and lab walk-through documentation.',
                             icon: 'Code2',
                           },
                         ]
@@ -681,19 +689,19 @@ export const EventDetailPage: React.FC = () => {
                     <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                       <div>
                         <span className="text-[10px] font-bold uppercase tracking-wider text-[#0078D4] font-mono">
-                          FAST-TRACK FORM
+                          RESERVE YOUR SEAT
                         </span>
                         <h3 className="text-lg font-extrabold text-slate-900 mt-0.5">
-                          Secure Your Workshop Seat
+                          Register for This Workshop
                         </h3>
                       </div>
                       <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        No Login Required
+                        Open to All Undergrads
                       </span>
                     </div>
 
                     <div className="text-xs text-slate-500">
-                      Takes less than 30 seconds. Your instant QR admittance ticket will be generated upon completion.
+                      Takes under 30 seconds. No password or login required — your verified student pass with QR code will be generated immediately.
                     </div>
 
                     <div className="flex items-center justify-between text-xs py-2 px-3 bg-slate-50 rounded-xl border border-slate-100">

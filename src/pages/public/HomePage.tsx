@@ -350,20 +350,22 @@ export const HomePage: React.FC = () => {
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
                 <div>
                   <div className="flex items-center gap-2.5 mb-3">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-bold tracking-wider uppercase">
-                      <Trophy className="w-3.5 h-3.5" />
-                      FLAGSHIP NATIONAL COMPETITION
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0078D4]/15 border border-[#50E6FF]/30 text-[#50E6FF] text-xs font-bold tracking-wider uppercase">
+                      <Code2 className="w-3.5 h-3.5 text-cyan-400" />
+                      STUDENT HACKATHONS &amp; SQUAD SPRINT
                     </span>
                     <span className="text-xs text-slate-400 hidden sm:inline">
-                      {featuredHackathon?.edition || 'Season 2026/2027'}
+                      {featuredHackathon?.edition || 'MS Club UWU'}
                     </span>
                   </div>
                   <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
-                    Think Big. Build Bold. <br className="hidden sm:inline" />
-                    <span className="text-[#50E6FF]">Hack Together.</span>
+                    Build Real Software. <br className="hidden sm:inline" />
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#50E6FF] via-cyan-200 to-white">
+                      Grow With Your Squad.
+                    </span>
                   </h2>
                   <p className="text-sm sm:text-base text-slate-300 mt-2 max-w-2xl leading-relaxed">
-                    Bring your ideas to life, collaborate with brilliant minds, and create innovative solutions through our hackathon experience.
+                    Where Uva Wellassa students turn ambitious ideas into working software. Team up across faculties, build hands-on prototypes with free Azure cloud credits, and get feedback from experienced mentors.
                   </p>
                 </div>
 
@@ -513,13 +515,27 @@ export const HomePage: React.FC = () => {
                           </div>
 
                           <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-                            <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
-                              <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                              Grand Prize
-                            </div>
-                            <div className="font-bold text-amber-300 mt-1 truncate">
-                              {featuredHackathon.grandPrize || featuredHackathon.totalPool || 'LKR 350,000'}
-                            </div>
+                            {featuredHackathon.hidePrizePool ? (
+                              <>
+                                <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
+                                  <Layers className="w-3.5 h-3.5 text-cyan-400" />
+                                  Format
+                                </div>
+                                <div className="font-bold text-cyan-300 mt-1 truncate">
+                                  Competitive Sprint
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
+                                  <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                                  Grand Prize
+                                </div>
+                                <div className="font-bold text-amber-300 mt-1 truncate">
+                                  {featuredHackathon.grandPrize || featuredHackathon.totalPool || 'LKR 350,000'}
+                                </div>
+                              </>
+                            )}
                           </div>
                         </div>
 
@@ -573,11 +589,14 @@ export const HomePage: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="rounded-2xl overflow-hidden relative border border-slate-700/80 shadow-md">
-                          <img
-                            src={featuredHackathon.bannerImage || '/hackathon-preview.png'}
-                            alt={featuredHackathon.name}
-                            className="w-full h-auto object-cover"
+                        <div className="rounded-2xl overflow-hidden relative border border-cyan-500/30 shadow-md aspect-[16/10] bg-slate-900">
+                          <TechBanner
+                            title={featuredHackathon.name}
+                            category={featuredHackathon.theme || featuredHackathon.edition}
+                            imageUrl={featuredHackathon.bannerImage}
+                            type="hackathon"
+                            size="md"
+                            className="w-full h-full object-cover"
                           />
                         </div>
                       </div>
@@ -591,22 +610,37 @@ export const HomePage: React.FC = () => {
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-400"></span>
                       </span>
                       <span className="tracking-widest uppercase">
-                        HACKATHONS ADDED SOON • SEASON PREVIEW
+                        UPCOMING SEASON PREVIEW
                       </span>
                     </div>
 
                     <div className="space-y-2">
-                      <h3 className="text-3xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#50E6FF] tracking-tight leading-tight">
-                        Next National Hackathon
+                      <h3 className="text-3xl sm:text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#50E6FF] tracking-tight leading-tight">
+                        UWU Hackathon Arena
                       </h3>
                       <p className="text-base sm:text-lg font-bold text-[#50E6FF]">
-                        Autonomous Cloud &amp; AI Innovation Sprint
+                        Hands-On Student Development &amp; Cloud Innovation
                       </p>
                     </div>
 
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-lg mx-auto font-normal">
-                      Get your squad ready! MS Club of Uva Wellassa University is preparing the next premier national hackathon. Expect 36-hour non-stop cloud innovation, Azure sandboxes, expert mentor clinics, and massive prize pools.
+                      The Microsoft Club committee is crafting our next university hackathon. Gather 3 to 5 teammates from any faculty, get access to free Azure student sandboxes, and build software that makes a real impact.
                     </p>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs font-mono text-slate-300 max-w-lg mx-auto">
+                      <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3 flex items-center justify-center gap-2">
+                        <Users className="w-4 h-4 text-cyan-400 shrink-0" />
+                        <span>3–5 Member Squads</span>
+                      </div>
+                      <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3 flex items-center justify-center gap-2">
+                        <Cloud className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <span>Free Azure Credits</span>
+                      </div>
+                      <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3 flex items-center justify-center gap-2">
+                        <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
+                        <span>Awards &amp; Medals</span>
+                      </div>
+                    </div>
 
                     <div className="pt-2">
                       <Link

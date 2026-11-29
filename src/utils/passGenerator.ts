@@ -2,14 +2,22 @@ export interface EventPassData {
   ticketNumber: string;
   studentName: string;
   enrolmentId: string;
-  email: string;
+  email?: string;
+  phone?: string;
   faculty?: string;
   academicYear?: string;
   eventTitle: string;
-  eventDate: string;
-  eventTime: string;
-  eventVenue: string;
+  eventDate?: string;
+  eventTime?: string;
+  eventVenue?: string;
   isHybrid?: boolean;
+  // Squad / Team Registration Fields
+  teamName?: string;
+  trackName?: string;
+  membersCount?: number;
+  members?: Array<{ name: string; regNo?: string; email?: string; role?: string }>;
+  solutionTitle?: string;
+  customResponses?: Record<string, any>;
 }
 
 /**
@@ -81,14 +89,161 @@ function generateSvgQrCode(data: string, size = 120): string {
  * Generate a complete standalone, beautifully styled HTML Pass Document
  */
 export function generatePassHtml(pass: EventPassData): string {
-  const qrSvg = generateSvgQrCode(`${pass.ticketNumber}:${pass.enrolmentId}:${pass.eventTitle}`, 130);
+  const qrSvg = generateSvgQrCode(
+    `${pass.ticketNumber}:${pass.teamName || pass.studentName}:${pass.enrolmentId}:${pass.eventTitle}`,
+    130
+  );
+
+  const isSquad = Boolean(pass.teamName || (pass.members && pass.members.length > 0));
+  const badgeText = isSquad ? 'Official Hackathon Squad Pass' : 'Official Admittance Pass';
+
+  const metaItems: string[] = [];
+  if (pass.eventDate && pass.eventDate.trim() && pass.eventDate !== 'TBD' && pass.eventDate !== 'Live Sprint') {
+    metaItems.push(`<span>Date: <strong>${escapeHtml(pass.eventDate)}</strong></span>`);
+  }
+  if (
+    pass.eventTime &&
+    pass.eventTime.trim() &&
+    pass.eventTime !== 'Sprint Marathon' &&
+    pass.eventTime !== 'Live Hackathon Sprint'
+  ) {
+    metaItems.push(`<span>Time: <strong>${escapeHtml(pass.eventTime)}</strong></span>`);
+  }
+  if (pass.eventVenue && pass.eventVenue.trim()) {
+    metaItems.push(`<span>Venue: <strong>${escapeHtml(pass.eventVenue)}</strong></span>`);
+  }
+
+  const gridItems: Array<{ label: string; val: string; isBadge?: boolean }> = [];
+
+  if (isSquad && pass.teamName) {
+    gridItems.push({ label: 'Squad / Team Name', val: pass.teamName });
+  }
+
+  gridItems.push({
+    label: isSquad ? 'Squad Captain / Leader' : 'Attendee Full Name',
+    val: pass.studentName,
+  });
+
+  if (pass.enrolmentId && pass.enrolmentId.trim() && pass.enrolmentId !== 'UWU/STD/26/001') {
+    gridItems.push({
+      label: isSquad ? 'Captain Enrolment ID' : 'Student Enrolment ID',
+      val: pass.enrolmentId,
+      isBadge: true,
+    });
+  }
+
+  if (pass.trackName && pass.trackName.trim()) {
+    gridItems.push({ label: 'Competition Track', val: pass.trackName });
+  }
+
+  if (pass.email && pass.email.trim() && pass.email !== 'N/A' && pass.email !== 'student@std.uwu.ac.lk') {
+    gridItems.push({ label: 'University Email', val: pass.email });
+  }
+
+  if (pass.phone && pass.phone.trim()) {
+    gridItems.push({ label: 'Contact Phone', val: pass.phone });
+  }
+
+  if (
+    !isSquad &&
+    pass.faculty &&
+    pass.faculty.trim() &&
+    pass.faculty !== '—' &&
+    pass.faculty !== 'N/A' &&
+    pass.faculty !== 'Faculty of Applied Sciences' &&
+    pass.faculty !== 'Faculty of Applied Sciences (FAS)' &&
+    pass.faculty !== 'Undergraduate'
+  ) {
+    gridItems.push({ label: 'Faculty / Department', val: pass.faculty });
+  }
+
+  if (pass.solutionTitle && pass.solutionTitle.trim()) {
+    gridItems.push({ label: 'Solution / Project Title', val: pass.solutionTitle });
+  }
+
+  let membersHtml = '';
+  if (pass.members && pass.members.length > 0) {
+    membersHtml = `
+      <div style="margin-top: 16px; padding: 14px 16px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <span style="font-size: 11px; text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px; color: #50E6FF;">Squad Members Roster</span>
+          <span style="font-size: 10px; font-family: monospace; background: rgba(0, 120, 212, 0.25); color: #50E6FF; padding: 2px 8px; border-radius: 999px; font-weight: 700;">Total Squad: ${pass.membersCount || pass.members.length + 1}</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          ${pass.members
+            .map(
+              (m, idx) => `
+            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; padding: 7px 10px; background: rgba(0, 0, 0, 0.25); border-radius: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-family: monospace; font-size: 10px; color: #94A3B8; font-weight: 700;">0${idx + 2}</span>
+                <strong style="color: #FFFFFF;">${escapeHtml(m.name)}</strong>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                ${m.regNo ? `<span style="font-family: monospace; font-size: 11px; font-weight: 800; color: #38BDF8; background: rgba(56, 189, 248, 0.15); padding: 2px 6px; border-radius: 4px;">${escapeHtml(m.regNo)}</span>` : ''}
+                ${m.email ? `<span style="font-size: 11px; color: #94A3B8;">${escapeHtml(m.email)}</span>` : ''}
+              </div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  let customResponsesHtml = '';
+  if (pass.customResponses && typeof pass.customResponses === 'object') {
+    const ignoredKeys = new Set([
+      'team_name', 'teamname', 'squad_name', 'squadname',
+      'leader_name', 'leadername', 'leader_email', 'leaderemail',
+      'leader_reg_no', 'leaderregno', 'members_roster', 'membersroster',
+      'team_members', 'teammembers', 'solution_title', 'project_title',
+      'pitch_summary', 'rules_accepted', 'agreed', 'track', 'trackname',
+      'competitiontrack', 'faculty', 'phone', 'contactphone', 'phonenumber',
+      'email', 'enrolmentid', 'registrationnumber', 'studentregno'
+    ]);
+    const entries: Array<{ label: string; val: string }> = [];
+    for (const [k, v] of Object.entries(pass.customResponses)) {
+      const norm = k.toLowerCase().replace(/[\s\-_]+/g, '');
+      if (ignoredKeys.has(norm)) continue;
+      if (v === undefined || v === null || v === '') continue;
+      const label = k
+        .replace(/_/g, ' ')
+        .replace(/([A-Z])/g, ' $1')
+        .trim()
+        .split(' ')
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ');
+      const displayVal = typeof v === 'boolean' ? (v ? 'Yes' : 'No') : Array.isArray(v) ? v.join(', ') : String(v);
+      entries.push({ label, val: displayVal });
+    }
+    if (entries.length > 0) {
+      customResponsesHtml = `
+        <div style="margin-top: 14px; padding: 12px 16px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px;">
+          <div style="font-size: 10px; text-transform: uppercase; font-weight: 800; color: #94A3B8; letter-spacing: 0.5px; margin-bottom: 8px;">Submitted Application Details</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            ${entries
+              .map(
+                (it) => `
+              <div>
+                <div style="font-size: 9px; text-transform: uppercase; font-weight: 700; color: #64748B; margin-bottom: 2px;">${escapeHtml(it.label)}</div>
+                <div style="font-size: 12px; font-weight: 600; color: #E2E8F0; word-break: break-word;">${escapeHtml(it.val)}</div>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+  }
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MS Club UWU Pass - ${pass.ticketNumber}</title>
+  <title>MS Club UWU Pass - ${escapeHtml(pass.ticketNumber)}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -104,7 +259,7 @@ export function generatePassHtml(pass: EventPassData): string {
     }
     .ticket-container {
       width: 100%;
-      max-width: 480px;
+      max-width: 520px;
       background: #0B1426;
       color: #FFFFFF;
       border-radius: 24px;
@@ -159,6 +314,12 @@ export function generatePassHtml(pass: EventPassData): string {
       font-weight: 800;
       line-height: 1.25;
       color: #FFFFFF;
+      margin-bottom: 4px;
+    }
+    .event-subtitle {
+      font-size: 12px;
+      color: #38BDF8;
+      font-weight: 600;
       margin-bottom: 8px;
     }
     .event-meta {
@@ -179,7 +340,7 @@ export function generatePassHtml(pass: EventPassData): string {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 16px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
     .field-label {
       font-size: 10px;
@@ -190,7 +351,7 @@ export function generatePassHtml(pass: EventPassData): string {
       margin-bottom: 3px;
     }
     .field-value {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       color: #FFFFFF;
       word-break: break-word;
@@ -198,7 +359,7 @@ export function generatePassHtml(pass: EventPassData): string {
     .enrolment-badge {
       display: inline-block;
       font-family: monospace;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
       color: #0078D4;
       background: #E0F2FE;
@@ -208,6 +369,7 @@ export function generatePassHtml(pass: EventPassData): string {
     }
 
     .qr-section {
+      margin-top: 16px;
       background: rgba(255, 255, 255, 0.05);
       border-radius: 16px;
       padding: 16px;
@@ -266,7 +428,7 @@ export function generatePassHtml(pass: EventPassData): string {
       display: flex;
       gap: 12px;
       width: 100%;
-      max-width: 480px;
+      max-width: 520px;
     }
     .btn {
       flex: 1;
@@ -327,35 +489,34 @@ export function generatePassHtml(pass: EventPassData): string {
     <div class="ticket-header">
       <div class="brand-row">
         <span class="brand-title">Microsoft Club UWU</span>
-        <span class="verified-badge">Official Admittance Pass</span>
+        <span class="verified-badge">${escapeHtml(badgeText)}</span>
       </div>
-      <h1 class="event-title">${escapeHtml(pass.eventTitle)}</h1>
-      <div class="event-meta">
-        <span>Date: <strong>${escapeHtml(pass.eventDate)}</strong></span>
-        <span>Time: <strong>${escapeHtml(pass.eventTime)}</strong></span>
-        <span>Venue: <strong>${escapeHtml(pass.eventVenue)}</strong></span>
-      </div>
+      <h1 class="event-title">${escapeHtml(isSquad && pass.teamName ? pass.teamName : pass.eventTitle)}</h1>
+      ${isSquad && pass.teamName ? `<div class="event-subtitle">${escapeHtml(pass.eventTitle)}</div>` : ''}
+      ${metaItems.length > 0 ? `<div class="event-meta">${metaItems.join('')}</div>` : ''}
     </div>
 
     <div class="ticket-body">
       <div class="grid-2">
-        <div>
-          <div class="field-label">Attendee Name</div>
-          <div class="field-value">${escapeHtml(pass.studentName)}</div>
-        </div>
-        <div>
-          <div class="field-label">Student Enrolment ID</div>
-          <div class="enrolment-badge">${escapeHtml(pass.enrolmentId)}</div>
-        </div>
-        <div>
-          <div class="field-label">University Email</div>
-          <div class="field-value" style="font-size: 12px; color: #94A3B8;">${escapeHtml(pass.email)}</div>
-        </div>
-        <div>
-          <div class="field-label">Faculty / Department</div>
-          <div class="field-value" style="font-size: 12px; color: #CBD5E1;">${escapeHtml(pass.faculty || 'Undergraduate')}</div>
-        </div>
+        ${gridItems
+          .map(
+            (g) => `
+          <div>
+            <div class="field-label">${escapeHtml(g.label)}</div>
+            ${
+              g.isBadge
+                ? `<div class="enrolment-badge">${escapeHtml(g.val)}</div>`
+                : `<div class="field-value">${escapeHtml(g.val)}</div>`
+            }
+          </div>
+        `
+          )
+          .join('')}
       </div>
+
+      ${membersHtml}
+
+      ${customResponsesHtml}
 
       <div class="qr-section">
         <div class="qr-code-box">
@@ -365,7 +526,7 @@ export function generatePassHtml(pass: EventPassData): string {
           <div class="pass-code-label">Gate Pass Code</div>
           <div class="pass-code">${escapeHtml(pass.ticketNumber)}</div>
           <div class="security-note">
-            Please present this digital pass QR code or printed ticket at the venue check-in desk.
+            Please present this official verified pass for check-in and admittance at the venue.
           </div>
         </div>
       </div>
@@ -373,7 +534,7 @@ export function generatePassHtml(pass: EventPassData): string {
 
     <div class="ticket-footer">
       <span>AUTH: UWU SSO VERIFIED</span>
-      <span>DISPATCH: INSTANT PASS</span>
+      <span>DISPATCH: INSTANT SQUAD PASS</span>
     </div>
   </div>
 
@@ -403,10 +564,10 @@ export function downloadPassFile(pass: EventPassData): void {
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
-  const safeTitle = (pass.eventTitle || 'Event')
+  const safeTitle = (pass.teamName || pass.eventTitle || 'Event')
     .replace(/[^a-zA-Z0-9_-]/g, '_')
     .slice(0, 30);
-  const safeId = (pass.enrolmentId || 'student').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeId = (pass.ticketNumber || pass.enrolmentId || pass.studentName || 'pass').replace(/[^a-zA-Z0-9_-]/g, '_');
 
   anchor.href = url;
   anchor.download = `MS_Club_Pass_${safeTitle}_${safeId}.html`;
@@ -631,11 +792,11 @@ export function extractStudentCredentials(
   }
 
   return {
-    studentName: studentName || 'Student Attendee',
+    studentName: studentName || '',
     email: email || '',
     enrolmentId: enrolmentId || '',
-    faculty: faculty || 'Faculty of Applied Sciences (FAS)',
-    year: year || '3rd Year',
+    faculty: faculty || '',
+    year: year || '',
     phone: phone || '',
     agreed,
   };

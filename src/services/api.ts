@@ -234,12 +234,16 @@ export const apiGetAllRegistrations = async (filter?: {
   status?: string;
   faculty?: string;
   search?: string;
+  hackathonId?: string;
+  eventId?: string;
 }) => {
   const params = new URLSearchParams();
   if (filter?.type) params.append('type', filter.type);
   if (filter?.status && filter.status !== 'All') params.append('status', filter.status);
   if (filter?.faculty && filter.faculty !== 'All') params.append('faculty', filter.faculty);
   if (filter?.search) params.append('search', filter.search);
+  if (filter?.hackathonId) params.append('hackathonId', filter.hackathonId);
+  if (filter?.eventId) params.append('eventId', filter.eventId);
 
   const res = await fetch(`${API_BASE_URL}/registrations?${params.toString()}`, {
     headers: getAuthHeaders(),
@@ -272,7 +276,18 @@ export const apiDeleteRegistration = async (id: string) => {
   return handleResponse<any>(res);
 };
 
-export const apiExportRegistrationsCsvUrl = () => `${API_BASE_URL}/registrations/export/csv`;
+export const apiExportRegistrationsCsvUrl = (query?: {
+  type?: string;
+  hackathonId?: string;
+  eventId?: string;
+}) => {
+  const params = new URLSearchParams();
+  if (query?.type) params.append('type', query.type);
+  if (query?.hackathonId) params.append('hackathonId', query.hackathonId);
+  if (query?.eventId) params.append('eventId', query.eventId);
+  const q = params.toString();
+  return `${API_BASE_URL}/registrations/export/csv${q ? `?${q}` : ''}`;
+};
 
 // ----------------- ADMIN DASHBOARD TELEMETRY -----------------
 export const apiGetAdminOverview = async () => {

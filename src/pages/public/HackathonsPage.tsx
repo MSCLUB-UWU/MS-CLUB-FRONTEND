@@ -286,7 +286,7 @@ const MorphHackathonCard: React.FC<MorphHackathonCardProps> = ({
                 <span className="text-[10px] uppercase font-mono text-slate-400 block">
                   {h.hidePrizePool ? 'Format' : 'Prize Pool'}
                 </span>
-                <span className="font-mono font-bold text-amber-600 text-xs mt-0.5 block truncate">
+                <span className={`font-mono font-bold text-xs mt-0.5 block truncate ${h.hidePrizePool ? 'text-cyan-700' : 'text-amber-600'}`}>
                   {h.hidePrizePool ? 'Competitive Sprint' : h.totalPool}
                 </span>
               </div>
@@ -1081,8 +1081,8 @@ export const HackathonsPage: React.FC = () => {
 
             {/* Top-right marquee ribbon */}
             <div className="absolute top-0 right-0 bg-gradient-to-r from-[#0078D4] to-[#005A9E] text-white text-[10px] sm:text-xs font-mono font-black uppercase px-5 py-1.5 rounded-bl-2xl tracking-wider flex items-center gap-1.5 shadow-md z-20">
-              <Flame className="w-3.5 h-3.5 text-amber-300 fill-amber-300" />
-              <span>MARQUEE NATIONAL COMPETITION</span>
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <span>FLAGSHIP UWU HACKATHON</span>
             </div>
 
             {featuredHackathon && featuredHackathon.name ? (
@@ -1273,14 +1273,14 @@ export const HackathonsPage: React.FC = () => {
                   <span>NATIONAL COMPETITIONS • SEASON PREVIEW</span>
                 </div>
                 <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-                  Next National Hackathon <br className="hidden sm:inline" />
-                  <span className="text-[#50E6FF]">Added Soon</span>
+                  Upcoming Hackathon Season <br className="hidden sm:inline" />
+                  <span className="text-[#50E6FF]">Revealing Soon</span>
                 </h2>
                 <p className="text-base font-semibold text-slate-200">
-                  Autonomous AI, Cloud Architecture &amp; University Innovation Sprint
+                  Hands-on Software Sprint &amp; Cloud Innovation
                 </p>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl mx-auto">
-                  Get your squad ready! MS Club of Uva Wellassa University is preparing the next premier national hackathon. Expect 36-hour non-stop cloud innovation, Azure sandboxes, expert mentor clinics, and massive prize pools. Official registration will open soon!
+                  Get your squad ready! Microsoft Club of Uva Wellassa University is organizing our next flagship hackathon. Expect 36 hours of focused building, free Azure cloud sandboxes, direct mentor reviews, and awards for working prototypes.
                 </p>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto text-left pt-3 text-xs">
