@@ -496,10 +496,11 @@ export const ArticlesPage: React.FC = () => {
       </section>
 
       {/* 4. NEWSLETTER / DISPATCH SUBSCRIBE */}
-      {/* <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScaleIn delay={0.1}>
-          <div className="bg-[#061324] text-white rounded-3xl p-8 sm:p-12 border border-slate-800 shadow-2xl">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="bg-[#061324] text-white rounded-3xl p-6 sm:p-10 lg:p-12 border border-slate-800 shadow-2xl relative overflow-hidden">
+            <div className="pointer-events-none absolute -right-24 -top-24 w-80 h-80 rounded-full bg-blue-500/10 blur-3xl" />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
               <div className="lg:col-span-7 space-y-3">
                 <span className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-400">
                   WEEKLY CURATED INTELLIGENCE
@@ -531,7 +532,7 @@ export const ArticlesPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 bg-slate-900/90 rounded-2xl p-6 border border-slate-800 space-y-3">
+              <div className="lg:col-span-5 bg-slate-900/90 rounded-2xl p-5 sm:p-6 border border-slate-800 space-y-3">
                 <span className="text-xs font-semibold text-slate-300 block">
                   Join 1,200+ Campus Technologists
                 </span>
@@ -558,7 +559,7 @@ export const ArticlesPage: React.FC = () => {
             </div>
           </div>
         </ScaleIn>
-      </section> */}
+      </section>
     </div>
   );
 };

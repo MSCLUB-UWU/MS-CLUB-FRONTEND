@@ -427,6 +427,18 @@ export const EventDetailPage: React.FC = () => {
                     {Math.max(0, (event.capacity || 100) - (event.bookedSeats || 0))} Seats Remaining
                   </span>
                 </div>
+
+                {event.allowRegistration !== false && (
+                  <motion.a
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    href="#registration-card"
+                    className="lg:hidden w-full py-2.5 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 mt-2"
+                  >
+                    <span>Register for This Session</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </motion.a>
+                )}
               </div>
             </ScaleIn>
           </div>
@@ -654,7 +666,7 @@ export const EventDetailPage: React.FC = () => {
           </div>
 
           {/* Right Sticky Registration Form */}
-          <div className="lg:col-span-5 sticky top-24">
+          <div id="registration-card" className="lg:col-span-5 sticky top-24 scroll-mt-24">
             {event.allowRegistration === false ? (
               <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-lg text-center space-y-4">
                 <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">

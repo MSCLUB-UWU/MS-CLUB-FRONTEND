@@ -28,6 +28,13 @@ import {
 } from '../../services/api';
 import { useNotification } from '../../context/NotificationContext';
 import { EventItem, HackathonItem, RegistrationRecord } from '../../types';
+import { motion } from 'framer-motion';
+import {
+  FadeIn,
+  StaggerContainer,
+  StaggerItem,
+  HoverCard,
+} from '../../components/common/MotionWrapper';
 
 export const AdminOverviewPage: React.FC = () => {
   const { showToast } = useNotification();
@@ -98,167 +105,189 @@ export const AdminOverviewPage: React.FC = () => {
   return (
     <div className="space-y-8 pb-12">
       {/* 1. TOP HEADER & QUICK PUBLIC SITE ACTIONS */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <div className="text-[11px] font-mono text-slate-500 flex items-center gap-2 mb-1.5">
-            <span className="text-[#0078D4] font-bold">MS CLUB UWU</span>
-            <span>•</span>
-            <span className="flex items-center gap-1.5 text-emerald-600 font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              Website data is up to date
-            </span>
+      <FadeIn direction="up">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <div className="text-[11px] font-mono text-slate-500 flex items-center gap-2 mb-1.5">
+              <span className="text-[#0078D4] font-bold">MS CLUB UWU</span>
+              <span>•</span>
+              <span className="flex items-center gap-1.5 text-emerald-600 font-semibold">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                Website data is up to date
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Welcome to the admin dashboard
+            </h1>
+            <p className="text-xs text-slate-600 mt-1 max-w-2xl leading-relaxed">
+              Manage website content, plan events and hackathons, and keep track of student registrations in one place.
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Welcome to the admin dashboard
-          </h1>
-          <p className="text-xs text-slate-600 mt-1 max-w-2xl leading-relaxed">
-            Manage website content, plan events and hackathons, and keep track of student registrations in one place.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-2.5 self-start md:self-auto shrink-0">
-          <button
-            onClick={loadDashboardData}
-            disabled={loading}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors"
-            title="Refresh dashboard data"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#0078D4]' : ''}`} />
-            <span>Refresh</span>
-          </button>
-          <Link
-            to="/"
-            target="_blank"
-            className="px-4 py-2 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span>Open Public Site</span>
-          </Link>
+          <div className="flex items-center gap-2.5 self-start md:self-auto shrink-0">
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={loadDashboardData}
+              disabled={loading}
+              className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors"
+              title="Refresh dashboard data"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#0078D4]' : ''}`} />
+              <span>Refresh</span>
+            </motion.button>
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <Link
+                to="/"
+                target="_blank"
+                className="px-4 py-2 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Open Public Site</span>
+              </Link>
+            </motion.div>
+          </div>
         </div>
-      </div>
+      </FadeIn>
 
       {/* 2. REAL METRIC KPI CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <StaggerContainer staggerDelay={0.08} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Card 1: Published Events */}
-        <Link
-          to="/admin/events"
-          className="group bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs hover:border-blue-300 hover:shadow-md transition-all duration-200 space-y-3"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Published Events
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#0078D4] group-hover:bg-[#0078D4] group-hover:text-white transition-colors flex items-center justify-center">
-              <Calendar className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-slate-900 font-mono">
-              {events.length}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">
-              {events.length === 1 ? 'event live' : 'events live'}
-            </span>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-            <span>
-              {events.filter((e) => e.status === 'Open').length} Open for registration
-            </span>
-            <span className="text-[#0078D4] font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
-              Manage →
-            </span>
-          </div>
-        </Link>
+        <StaggerItem>
+          <HoverCard lift={4} className="h-full">
+            <Link
+              to="/admin/events"
+              className="group flex flex-col justify-between h-full bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs hover:border-blue-300 hover:shadow-md transition-all duration-200 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Published Events
+                </span>
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#0078D4] group-hover:bg-[#0078D4] group-hover:text-white transition-colors flex items-center justify-center">
+                  <Calendar className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold text-slate-900 font-mono">
+                  {events.length}
+                </span>
+                <span className="text-xs font-semibold text-slate-500">
+                  {events.length === 1 ? 'event live' : 'events live'}
+                </span>
+              </div>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                <span>
+                  {events.filter((e) => e.status === 'Open').length} Open for registration
+                </span>
+                <span className="text-[#0078D4] font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
+                  Manage →
+                </span>
+              </div>
+            </Link>
+          </HoverCard>
+        </StaggerItem>
 
         {/* Card 2: National Hackathons */}
-        <Link
-          to="/admin/hackathons"
-          className="group bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs hover:border-amber-300 hover:shadow-md transition-all duration-200 space-y-3"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Hackathons &amp; Competitions
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 group-hover:bg-amber-500 group-hover:text-white transition-colors flex items-center justify-center">
-              <Trophy className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-slate-900 font-mono">
-              {hackathons.length}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">
-              {hackathons.length === 1 ? 'competition' : 'competitions'}
-            </span>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-            <span>
-              {hackathons.filter((h) => h.status === 'Registration Open' || h.isComingSoon).length} Active/Announced
-            </span>
-            <span className="text-amber-600 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
-              Manage →
-            </span>
-          </div>
-        </Link>
+        <StaggerItem>
+          <HoverCard lift={4} className="h-full">
+            <Link
+              to="/admin/hackathons"
+              className="group flex flex-col justify-between h-full bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs hover:border-amber-300 hover:shadow-md transition-all duration-200 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Hackathons &amp; Competitions
+                </span>
+                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 group-hover:bg-amber-500 group-hover:text-white transition-colors flex items-center justify-center">
+                  <Trophy className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold text-slate-900 font-mono">
+                  {hackathons.length}
+                </span>
+                <span className="text-xs font-semibold text-slate-500">
+                  {hackathons.length === 1 ? 'competition' : 'competitions'}
+                </span>
+              </div>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                <span>
+                  {hackathons.filter((h) => h.status === 'Registration Open' || h.isComingSoon).length} Active/Announced
+                </span>
+                <span className="text-amber-600 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
+                  Manage →
+                </span>
+              </div>
+            </Link>
+          </HoverCard>
+        </StaggerItem>
 
         {/* Card 3: Student Registrations */}
-        <Link
-          to="/admin/registrations"
-          className="group bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all duration-200 space-y-3"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Total Registrations
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-colors flex items-center justify-center">
-              <Users className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-slate-900 font-mono">
-              {totalRegistrations}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">submissions</span>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-            <span>
-              {registrations.length} events • {hackathonSquadsCount} squads
-            </span>
-            <span className="text-emerald-600 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
-              Review →
-            </span>
-          </div>
-        </Link>
+        <StaggerItem>
+          <HoverCard lift={4} className="h-full">
+            <Link
+              to="/admin/registrations"
+              className="group flex flex-col justify-between h-full bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all duration-200 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Total Registrations
+                </span>
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-colors flex items-center justify-center">
+                  <Users className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold text-slate-900 font-mono">
+                  {totalRegistrations}
+                </span>
+                <span className="text-xs font-semibold text-slate-500">submissions</span>
+              </div>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                <span>
+                  {registrations.length} events • {hackathonSquadsCount} squads
+                </span>
+                <span className="text-emerald-600 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
+                  Review →
+                </span>
+              </div>
+            </Link>
+          </HoverCard>
+        </StaggerItem>
 
         {/* Card 4: Articles & Media */}
-        <Link
-          to="/admin/articles"
-          className="group bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs hover:border-cyan-300 hover:shadow-md transition-all duration-200 space-y-3"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Articles & Gallery
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 group-hover:bg-cyan-600 group-hover:text-white transition-colors flex items-center justify-center">
-              <BookOpen className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-slate-900 font-mono">
-              {articlesCount + galleryCount}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">assets live</span>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-            <span>
-              {articlesCount} articles • {galleryCount} photos
-            </span>
-            <span className="text-cyan-600 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
-              Manage →
-            </span>
-          </div>
-        </Link>
-      </div>
+        <StaggerItem>
+          <HoverCard lift={4} className="h-full">
+            <Link
+              to="/admin/articles"
+              className="group flex flex-col justify-between h-full bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs hover:border-cyan-300 hover:shadow-md transition-all duration-200 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Articles & Gallery
+                </span>
+                <div className="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 group-hover:bg-cyan-600 group-hover:text-white transition-colors flex items-center justify-center">
+                  <BookOpen className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold text-slate-900 font-mono">
+                  {articlesCount + galleryCount}
+                </span>
+                <span className="text-xs font-semibold text-slate-500">assets live</span>
+              </div>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                <span>
+                  {articlesCount} articles • {galleryCount} photos
+                </span>
+                <span className="text-cyan-600 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
+                  Manage →
+                </span>
+              </div>
+            </Link>
+          </HoverCard>
+        </StaggerItem>
+      </StaggerContainer>
 
       {/* 3. PUBLIC WEBSITE VISIBILITY HUB & QUICK ACTIONS */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

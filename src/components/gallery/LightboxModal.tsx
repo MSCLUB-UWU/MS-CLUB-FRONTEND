@@ -54,8 +54,12 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-8 bg-slate-950/90 backdrop-blur-md"
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
+        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 md:p-8 bg-slate-950/90 backdrop-blur-md"
         onClick={onClose}
       >
         {/* Top Control Bar: Title & Close Button */}
@@ -71,42 +75,48 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
             )}
           </div>
 
-          <button
+          <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
             onClick={onClose}
-            className="pointer-events-auto w-11 h-11 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white flex items-center justify-center border border-white/10 shadow-lg transition-transform active:scale-95"
+            className="pointer-events-auto w-11 h-11 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white flex items-center justify-center border border-white/10 shadow-lg transition-colors"
             aria-label="Close image viewer"
           >
             <X className="w-5 h-5" />
-          </button>
+          </motion.button>
         </div>
 
         {/* Navigation Arrows */}
         {items.length > 1 && (
           <>
-            <button
+            <motion.button
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.9 }}
               onClick={handlePrev}
-              className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white flex items-center justify-center border border-white/10 shadow-xl transition-all active:scale-95 hover:scale-105"
+              className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white flex items-center justify-center border border-white/10 shadow-xl transition-colors"
               aria-label="Previous image"
             >
               <ChevronLeft className="w-6 h-6" />
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.9 }}
               onClick={handleNext}
-              className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white flex items-center justify-center border border-white/10 shadow-xl transition-all active:scale-95 hover:scale-105"
+              className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white flex items-center justify-center border border-white/10 shadow-xl transition-colors"
               aria-label="Next image"
             >
               <ChevronRight className="w-6 h-6" />
-            </button>
+            </motion.button>
           </>
         )}
 
         {/* Centered Image Showcase (Only Image and Title) */}
         <motion.div
           key={item.id}
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0.92 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          transition={{ duration: 0.2, ease: 'easeOut' }}
+          exit={{ opacity: 0, scale: 0.92 }}
+          transition={{ duration: 0.22, ease: 'easeOut' }}
           className="relative max-w-5xl max-h-[80vh] flex flex-col items-center justify-center z-20"
           onClick={(e) => e.stopPropagation()}
         >
@@ -114,18 +124,18 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
             <img
               src={item.imageUrl}
               alt={item.title}
-              className="max-h-[72vh] sm:max-h-[76vh] w-auto max-w-full object-contain block select-none"
+              className="max-h-[68vh] sm:max-h-[76vh] w-auto max-w-full object-contain block select-none"
             />
           </div>
 
           {/* Bottom Title Bar (Clean & Elegant) */}
-          <div className="mt-3 text-center px-4 py-1.5 rounded-full bg-slate-900/80 backdrop-blur-md border border-white/10 shadow-md">
+          <div className="mt-3 text-center px-4 py-1.5 rounded-full bg-slate-900/80 backdrop-blur-md border border-white/10 shadow-md max-w-md truncate">
             <span className="text-xs sm:text-sm font-semibold text-white">
               {item.title}
             </span>
           </div>
         </motion.div>
-      </div>
+      </motion.div>
     </AnimatePresence>
   );
 };

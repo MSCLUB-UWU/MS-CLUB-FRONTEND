@@ -8,11 +8,18 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { AvatarBadge } from '../../components/common/TechVisual';
 import committeeData from '../../data/executiveCommittee.json';
 import { TeamMember } from '../../types';
 import { apiGetTeamMembers } from '../../services/api';
-import { FadeIn } from '../../components/common/MotionWrapper';
+import {
+  FadeIn,
+  StaggerContainer,
+  StaggerItem,
+  HoverCard,
+  AnimatedCounter,
+} from '../../components/common/MotionWrapper';
 
 const committeeMembers = committeeData as TeamMember[];
 type DirectoryCategory = Extract<
@@ -129,53 +136,59 @@ const MemberPhoto: React.FC<{ member: TeamMember; featured?: boolean }> = ({
 };
 
 const MemberCard: React.FC<{ member: TeamMember }> = ({ member }) => (
-  <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-950/5">
-    <MemberPhoto member={member} />
-    <div className="flex flex-1 flex-col p-5 sm:p-6">
-      <div className="flex-1">
-        <p className="mb-2 inline-flex max-w-full items-center rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#0067B8]">
-          <span className="truncate">{formatDirectoryText(member.role)}</span>
-        </p>
-        <h3 className="text-lg font-bold leading-snug text-slate-900">
-          {member.name.trim()}
-        </h3>
-        <p className="mt-2 text-sm leading-relaxed text-slate-500">
-          {formatDirectoryText(member.department)}
-        </p>
-        <p className="mt-1 text-xs font-medium text-slate-400">{member.academicYear}</p>
+  <HoverCard lift={6} className="h-full">
+    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm transition-all duration-300 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-950/5">
+      <MemberPhoto member={member} />
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
+        <div className="flex-1">
+          <p className="mb-2 inline-flex max-w-full items-center rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#0067B8]">
+            <span className="truncate">{formatDirectoryText(member.role)}</span>
+          </p>
+          <h3 className="text-lg font-bold leading-snug text-slate-900">
+            {member.name.trim()}
+          </h3>
+          <p className="mt-2 text-sm leading-relaxed text-slate-500">
+            {formatDirectoryText(member.department)}
+          </p>
+          <p className="mt-1 text-xs font-medium text-slate-400">{member.academicYear}</p>
+        </div>
+        <div className="mt-5 flex min-h-9 items-center justify-between border-t border-slate-100 pt-4">
+          <span className="text-xs font-medium text-slate-400">Connect</span>
+          <SocialLinks member={member} />
+        </div>
       </div>
-      <div className="mt-5 flex min-h-9 items-center justify-between border-t border-slate-100 pt-4">
-        <span className="text-xs font-medium text-slate-400">Connect</span>
-        <SocialLinks member={member} />
-      </div>
-    </div>
-  </article>
+    </article>
+  </HoverCard>
 );
 
 const FeaturedPresident: React.FC<{ member: TeamMember }> = ({ member }) => (
-  <article className="group mb-8 grid overflow-hidden rounded-[2rem] border border-blue-100 bg-white shadow-sm md:grid-cols-[0.8fr_1.2fr]">
-    <MemberPhoto member={member} featured />
-    <div className="flex flex-col justify-center p-6 sm:p-9 lg:p-12">
-      <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#0078D4]">
-        Leading the way
-      </span>
-      <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
-        {member.name.trim()}
-      </h3>
-      <p className="mt-2 text-lg font-semibold text-[#0078D4]">{member.role}</p>
-      <p className="mt-5 max-w-xl text-sm leading-7 text-slate-600">
-        {member.department}
-        <span className="mx-2 text-slate-300" aria-hidden="true">
-          •
-        </span>
-        {member.academicYear}
-      </p>
-      <div className="mt-7 flex items-center justify-between gap-4 border-t border-slate-100 pt-5">
-        <span className="text-sm font-medium text-slate-500">Connect with the president</span>
-        <SocialLinks member={member} />
-      </div>
-    </div>
-  </article>
+  <FadeIn direction="up">
+    <HoverCard lift={4}>
+      <article className="group mb-8 grid overflow-hidden rounded-[2rem] border border-blue-100 bg-white shadow-sm transition-all hover:border-blue-200 hover:shadow-md md:grid-cols-[0.8fr_1.2fr]">
+        <MemberPhoto member={member} featured />
+        <div className="flex flex-col justify-center p-6 sm:p-9 lg:p-12">
+          <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#0078D4]">
+            Leading the way
+          </span>
+          <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+            {member.name.trim()}
+          </h3>
+          <p className="mt-2 text-lg font-semibold text-[#0078D4]">{member.role}</p>
+          <p className="mt-5 max-w-xl text-sm leading-7 text-slate-600">
+            {member.department}
+            <span className="mx-2 text-slate-300" aria-hidden="true">
+              •
+            </span>
+            {member.academicYear}
+          </p>
+          <div className="mt-7 flex items-center justify-between gap-4 border-t border-slate-100 pt-5">
+            <span className="text-sm font-medium text-slate-500">Connect with the president</span>
+            <SocialLinks member={member} />
+          </div>
+        </div>
+      </article>
+    </HoverCard>
+  </FadeIn>
 );
 
 export const TeamPage: React.FC = () => {
@@ -255,7 +268,7 @@ export const TeamPage: React.FC = () => {
   const visibleMemberCount = filteredMembers.length;
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#F7F9FC]">
+    <main className="min-h-screen overflow-x-hidden bg-[#F7F9FC]">
       {/* 1. HERO SECTION (Dark Navy matching ContactPage) */}
       <section className="relative overflow-hidden bg-[#061324] py-16 text-white sm:py-20">
         <div className="pointer-events-none absolute -right-20 -top-32 h-96 w-96 rounded-full bg-[#0078D4]/20 blur-3xl" />
@@ -297,221 +310,248 @@ export const TeamPage: React.FC = () => {
       </section>
 
       <section id="xcom-directory" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-        {/* Metric Cards */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 mb-10">
+        {/* Metric Cards with Staggered Entrance and Animated Counters */}
+        <StaggerContainer staggerDelay={0.08} className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 mb-10">
           {directoryFilters.map((filter) => {
             const active = selectedFilter === filter;
             return (
-              <button
-                key={filter}
-                type="button"
-                onClick={() => setSelectedFilter(filter)}
-                className={`rounded-2xl border p-4 sm:p-5 text-left transition-all cursor-pointer ${
-                  active
-                    ? 'border-[#0078D4] bg-white shadow-md shadow-blue-500/10 ring-2 ring-[#0078D4]/20'
-                    : 'border-slate-200 bg-white hover:border-slate-300 shadow-xs'
-                }`}
-              >
-                <p className="text-2xl font-extrabold text-slate-900 sm:text-3xl font-mono">
-                  {counts[filter]}
-                </p>
-                <p className="mt-1 text-xs font-semibold text-slate-500 sm:text-sm">
-                  {categoryLabels[filter]}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-        <div className="mb-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#0078D4]">
-              One community, many teams
-            </p>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
-              Our XCOM
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">
-              Get to know the executive team, committee leads, and the members
-              who make every club initiative happen.
-            </p>
-          </div>
-
-          <label className="relative block w-full lg:max-w-sm">
-            <Search
-              aria-hidden="true"
-              className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Find a name, role, or department"
-              aria-label="Search XCOM members"
-              className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-11 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                aria-label="Clear search"
-                className="absolute right-3 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </label>
-        </div>
-
-        <div
-          className="mb-10 flex gap-2 overflow-x-auto pb-2"
-          role="group"
-          aria-label="Filter members by committee role"
-        >
-          {directoryFilters.map((filter) => {
-            const active = selectedFilter === filter;
-            return (
-              <button
-                key={filter}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSelectedFilter(filter)}
-                className={`shrink-0 rounded-full px-4 py-2.5 text-sm font-semibold transition ${
-                  active
-                    ? 'bg-slate-950 text-white shadow-md'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-[#0067B8]'
-                }`}
-              >
-                {categoryLabels[filter]}
-                <span
-                  className={`ml-2 rounded-full px-2 py-0.5 text-xs ${
-                    active ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-500'
+              <StaggerItem key={filter}>
+                <motion.button
+                  whileHover={{ y: -3, scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  type="button"
+                  onClick={() => setSelectedFilter(filter)}
+                  className={`w-full rounded-2xl border p-4 sm:p-5 text-left transition-all cursor-pointer ${
+                    active
+                      ? 'border-[#0078D4] bg-white shadow-md shadow-blue-500/10 ring-2 ring-[#0078D4]/20'
+                      : 'border-slate-200 bg-white hover:border-slate-300 shadow-xs'
                   }`}
                 >
-                  {counts[filter]}
-                </span>
-              </button>
+                  <p className="text-2xl font-extrabold text-slate-900 sm:text-3xl font-mono">
+                    <AnimatedCounter target={counts[filter]} />
+                  </p>
+                  <p className="mt-1 text-xs font-semibold text-slate-500 sm:text-sm">
+                    {categoryLabels[filter]}
+                  </p>
+                </motion.button>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerContainer>
 
-        <p className="mb-6 text-sm text-slate-500" aria-live="polite">
-          Showing <span className="font-semibold text-slate-800">{visibleMemberCount}</span> of{' '}
-          <span className="font-semibold text-slate-800">{committeeMembers.length}</span> XCOM
-          members
-        </p>
+        <FadeIn direction="up">
+          <div className="mb-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#0078D4]">
+                One community, many teams
+              </p>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+                Our XCOM
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">
+                Get to know the executive team, committee leads, and the members
+                who make every club initiative happen.
+              </p>
+            </div>
+
+            <label className="relative block w-full lg:max-w-sm">
+              <Search
+                aria-hidden="true"
+                className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              />
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Find a name, role, or department"
+                aria-label="Search XCOM members"
+                className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-11 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </label>
+          </div>
+
+          <div
+            className="mb-10 flex gap-2 overflow-x-auto pb-2 scrollbar-none"
+            role="group"
+            aria-label="Filter members by committee role"
+          >
+            {directoryFilters.map((filter) => {
+              const active = selectedFilter === filter;
+              return (
+                <motion.button
+                  key={filter}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelectedFilter(filter)}
+                  className={`shrink-0 rounded-full px-4 py-2.5 text-sm font-semibold transition ${
+                    active
+                      ? 'bg-slate-950 text-white shadow-md'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-[#0067B8]'
+                  }`}
+                >
+                  {categoryLabels[filter]}
+                  <span
+                    className={`ml-2 rounded-full px-2 py-0.5 text-xs ${
+                      active ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    {counts[filter]}
+                  </span>
+                </motion.button>
+              );
+            })}
+          </div>
+
+          <p className="mb-6 text-sm text-slate-500" aria-live="polite">
+            Showing <span className="font-semibold text-slate-800">{visibleMemberCount}</span> of{' '}
+            <span className="font-semibold text-slate-800">{committeeMembers.length}</span> XCOM
+            members
+          </p>
+        </FadeIn>
 
         {!hasResults ? (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-            <Users className="mx-auto h-10 w-10 text-slate-300" />
-            <h3 className="mt-4 text-lg font-bold text-slate-900">No members found</h3>
-            <p className="mt-1 text-sm text-slate-500">
-              Try a different name, role, or category.
-            </p>
-          </div>
+          <FadeIn direction="up">
+            <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+              <Users className="mx-auto h-10 w-10 text-slate-300" />
+              <h3 className="mt-4 text-lg font-bold text-slate-900">No members found</h3>
+              <p className="mt-1 text-sm text-slate-500">
+                Try a different name, role, or category.
+              </p>
+            </div>
+          </FadeIn>
         ) : (
           <div className="space-y-14">
             {(president || executiveTeam.length > 0) && (
               <section aria-labelledby="executive-heading">
-                <div className="mb-6 flex items-end justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0078D4]">
-                      The leadership team
-                    </p>
-                    <h3
-                      id="executive-heading"
-                      className="mt-1 text-2xl font-extrabold text-slate-950"
-                    >
-                      Executive leadership
-                    </h3>
+                <FadeIn direction="up">
+                  <div className="mb-6 flex items-end justify-between gap-4">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0078D4]">
+                        The leadership team
+                      </p>
+                      <h3
+                        id="executive-heading"
+                        className="mt-1 text-2xl font-extrabold text-slate-950"
+                      >
+                        Executive leadership
+                      </h3>
+                    </div>
+                    <span className="text-sm font-medium text-slate-400">
+                      {executiveTeam.length + (president ? 1 : 0)} members
+                    </span>
                   </div>
-                  <span className="text-sm font-medium text-slate-400">
-                    {executiveTeam.length + (president ? 1 : 0)} members
-                  </span>
-                </div>
+                </FadeIn>
                 {president && <FeaturedPresident member={president} />}
                 {executiveTeam.length > 0 && (
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  <StaggerContainer staggerDelay={0.06} className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {executiveTeam.map((member) => (
-                      <MemberCard key={member.id} member={member} />
+                      <StaggerItem key={member.id}>
+                        <MemberCard member={member} />
+                      </StaggerItem>
                     ))}
-                  </div>
+                  </StaggerContainer>
                 )}
               </section>
             )}
 
             {committeeLeads.length > 0 && (
               <section aria-labelledby="leads-heading">
-                <div className="mb-6 flex items-end justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0078D4]">
-                      Guiding each initiative
-                    </p>
-                    <h3
-                      id="leads-heading"
-                      className="mt-1 text-2xl font-extrabold text-slate-950"
-                    >
-                      Committee leads
-                    </h3>
+                <FadeIn direction="up">
+                  <div className="mb-6 flex items-end justify-between gap-4">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0078D4]">
+                        Guiding each initiative
+                      </p>
+                      <h3
+                        id="leads-heading"
+                        className="mt-1 text-2xl font-extrabold text-slate-950"
+                      >
+                        Committee leads
+                      </h3>
+                    </div>
+                    <span className="text-sm font-medium text-slate-400">
+                      {committeeLeads.length} members
+                    </span>
                   </div>
-                  <span className="text-sm font-medium text-slate-400">
-                    {committeeLeads.length} members
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                </FadeIn>
+                <StaggerContainer staggerDelay={0.06} className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {committeeLeads.map((member) => (
-                    <MemberCard key={member.id} member={member} />
+                    <StaggerItem key={member.id}>
+                      <MemberCard member={member} />
+                    </StaggerItem>
                   ))}
-                </div>
+                </StaggerContainer>
               </section>
             )}
 
             {committeeTeams.map(([teamName, members]) => (
               <section key={teamName} aria-label={`${teamName} committee members`}>
-                <div className="mb-6 flex items-end justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0078D4]">
-                      Working together
-                    </p>
-                    <h3 className="mt-1 text-2xl font-extrabold text-slate-950">
-                      {teamName}
-                    </h3>
+                <FadeIn direction="up">
+                  <div className="mb-6 flex items-end justify-between gap-4">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0078D4]">
+                        Working together
+                      </p>
+                      <h3 className="mt-1 text-2xl font-extrabold text-slate-950">
+                        {teamName}
+                      </h3>
+                    </div>
+                    <span className="text-sm font-medium text-slate-400">
+                      {members.length} {members.length === 1 ? 'member' : 'members'}
+                    </span>
                   </div>
-                  <span className="text-sm font-medium text-slate-400">
-                    {members.length} {members.length === 1 ? 'member' : 'members'}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                </FadeIn>
+                <StaggerContainer staggerDelay={0.05} className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {members.map((member) => (
-                    <MemberCard key={member.id} member={member} />
+                    <StaggerItem key={member.id}>
+                      <MemberCard member={member} />
+                    </StaggerItem>
                   ))}
-                </div>
+                </StaggerContainer>
               </section>
             ))}
           </div>
         )}
 
-        <div className="mt-16 rounded-3xl bg-gradient-to-r from-[#071A33] to-[#0A4F8E] px-6 py-8 text-white sm:px-10 sm:py-10">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-200">
-                Better together
-              </p>
-              <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">
-                Make something meaningful with us.
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-blue-100">
-                Learn, build, and grow with the MS Club UWU community.
-              </p>
+        <FadeIn direction="up" delay={0.1}>
+          <div className="mt-16 rounded-3xl bg-gradient-to-r from-[#071A33] via-[#093561] to-[#0A4F8E] px-6 py-8 text-white sm:px-10 sm:py-10 shadow-xl relative overflow-hidden">
+            <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
+            <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-200">
+                  Better together
+                </p>
+                <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">
+                  Make something meaningful with us.
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-blue-100">
+                  Learn, build, and grow with the MS Club UWU community.
+                </p>
+              </div>
+              <motion.a
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                href="/contact"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-slate-900 shadow-md transition hover:bg-blue-50"
+              >
+                <span>Get in touch</span>
+                <ArrowUpRight className="h-4 w-4" />
+              </motion.a>
             </div>
-            <a
-              href="/contact"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-slate-900 transition hover:bg-blue-50"
-            >
-              Get in touch
-              <ArrowUpRight className="h-4 w-4" />
-            </a>
           </div>
-        </div>
+        </FadeIn>
       </section>
     </main>
   );

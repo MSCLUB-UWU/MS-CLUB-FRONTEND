@@ -601,7 +601,9 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* 6. CALL TO ACTION */}
-      {/* <section className="py-20 bg-[#061324] text-white text-center relative overflow-hidden">
+      <section className="py-16 sm:py-20 bg-[#061324] text-white text-center relative overflow-hidden border-t border-slate-800">
+        <div className="pointer-events-none absolute -right-20 -top-20 w-80 h-80 rounded-full bg-blue-500/10 blur-3xl" />
+        <div className="pointer-events-none absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-cyan-500/10 blur-3xl" />
         <div className="max-w-3xl mx-auto px-4 space-y-6 relative z-10">
           <FadeIn direction="up">
             <div className="text-xs font-bold uppercase tracking-wider text-cyan-400 font-mono">
@@ -636,7 +638,7 @@ export const AboutPage: React.FC = () => {
             </div>
           </FadeIn>
         </div>
-      </section> */}
+      </section>
     </div>
   );
 };
