@@ -703,7 +703,7 @@ export const HackathonsPage: React.FC = () => {
     },
   ];
 
-  const heroWordsA = ['National', 'Hackathons', '&'];
+  const heroWordsA = ['University', 'Hackathons', '&'];
   const heroWordsB = ['Code', 'Sprints'];
 
   return (
@@ -789,56 +789,40 @@ export const HackathonsPage: React.FC = () => {
 
             <FadeIn direction="up" delay={0.3}>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto">
-                Empowering university students across Sri Lanka to build real-world software, learn modern Microsoft and cloud technologies, and collaborate in high-energy student hackathons.
+                Organized by students at Uva Wellassa University. Form a team, build practical prototypes with Microsoft Azure cloud tools, and share what you create.
               </p>
             </FadeIn>
 
-            {/* Quick Metrics Bar with Animated Counters */}
+            {/* Practical Guidelines & Overview Bar */}
             <FadeIn direction="up" delay={0.4}>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 pt-4 max-w-2xl mx-auto text-left">
-                <motion.div
-                  whileHover={{ y: -3, borderColor: 'rgba(251,191,36,0.45)' }}
-                  transition={pressSpring}
-                  className="bg-slate-900/80 backdrop-blur-md border border-slate-800 p-3.5 sm:p-4 rounded-2xl transition-colors"
-                >
-                  <div className="text-xs font-medium text-slate-400">Total Prizes Awarded</div>
-                  <div className="text-lg sm:text-xl font-bold text-amber-300 mt-0.5">
-                    LKR <AnimatedCounter target={700} />K+
+                <div className="bg-slate-900/80 backdrop-blur-md border border-slate-800 p-3.5 sm:p-4 rounded-2xl transition-colors">
+                  <div className="text-xs font-medium text-slate-400">Team Size</div>
+                  <div className="text-base sm:text-lg font-bold text-cyan-300 mt-0.5">
+                    3–5 Students
                   </div>
-                </motion.div>
+                </div>
 
-                <motion.div
-                  whileHover={{ y: -3, borderColor: 'rgba(80,230,255,0.45)' }}
-                  transition={pressSpring}
-                  className="bg-slate-900/80 backdrop-blur-md border border-slate-800 p-3.5 sm:p-4 rounded-2xl transition-colors"
-                >
-                  <div className="text-xs font-medium text-slate-400">Students Joined</div>
-                  <div className="text-lg sm:text-xl font-bold text-cyan-300 mt-0.5">
-                    <AnimatedCounter target={1200} />+
+                <div className="bg-slate-900/80 backdrop-blur-md border border-slate-800 p-3.5 sm:p-4 rounded-2xl transition-colors">
+                  <div className="text-xs font-medium text-slate-400">Eligibility</div>
+                  <div className="text-base sm:text-lg font-bold text-amber-300 mt-0.5">
+                    All Faculties
                   </div>
-                </motion.div>
+                </div>
 
-                <motion.div
-                  whileHover={{ y: -3, borderColor: 'rgba(52,211,153,0.45)' }}
-                  transition={pressSpring}
-                  className="bg-slate-900/80 backdrop-blur-md border border-slate-800 p-3.5 sm:p-4 rounded-2xl transition-colors"
-                >
-                  <div className="text-xs font-medium text-slate-400">Cloud Sponsorship</div>
-                  <div className="text-lg sm:text-xl font-bold text-emerald-300 mt-0.5">
-                    $<AnimatedCounter target={15} />,000+
+                <div className="bg-slate-900/80 backdrop-blur-md border border-slate-800 p-3.5 sm:p-4 rounded-2xl transition-colors">
+                  <div className="text-xs font-medium text-slate-400">Cloud Support</div>
+                  <div className="text-base sm:text-lg font-bold text-emerald-300 mt-0.5">
+                    Azure Provided
                   </div>
-                </motion.div>
+                </div>
 
-                <motion.div
-                  whileHover={{ y: -3, borderColor: 'rgba(255,255,255,0.3)' }}
-                  transition={pressSpring}
-                  className="bg-slate-900/80 backdrop-blur-md border border-slate-800 p-3.5 sm:p-4 rounded-2xl transition-colors"
-                >
-                  <div className="text-xs font-medium text-slate-400">Entry Fee</div>
-                  <div className="text-lg sm:text-xl font-bold text-white mt-0.5">
+                <div className="bg-slate-900/80 backdrop-blur-md border border-slate-800 p-3.5 sm:p-4 rounded-2xl transition-colors">
+                  <div className="text-xs font-medium text-slate-400">Participation</div>
+                  <div className="text-base sm:text-lg font-bold text-white mt-0.5">
                     100% Free
                   </div>
-                </motion.div>
+                </div>
               </div>
             </FadeIn>
           </div>
@@ -1187,7 +1171,7 @@ export const HackathonsPage: React.FC = () => {
                     All Hackathons &amp; Challenges
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500">
-                    Click any competition card to view its dedicated tracks, sprint roadmap, prize vault, and team registration.
+                    Explore hackathons, challenge tracks, timeline details, and team registration.
                   </p>
                 </div>
 
@@ -1296,7 +1280,7 @@ export const HackathonsPage: React.FC = () => {
                   </h3>
                   <p className="text-xs text-slate-500 mt-1">
                     {hackathonsList.length === 0
-                      ? 'Stay tuned! Exciting national sprints and challenges will be announced here soon.'
+                      ? 'Stay tuned! Exciting university sprints and challenges will be announced here soon.'
                       : 'Try searching with different keywords or switch your filter category to "All".'}
                   </p>
                   {hackathonsList.length > 0 && (
@@ -1348,7 +1332,7 @@ export const HackathonsPage: React.FC = () => {
             <div className="text-center max-w-2xl mx-auto mb-14 space-y-2">
               <SectionLabel text="The MS Club Experience" marker="green" />
               <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0B1426] tracking-tight">
-                Why Compete in Our National Hackathons?
+                Why Compete in Our University Hackathons?
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">
                 Designed to bridge academic research with world-class cloud engineering, venture capital pitching, and Microsoft community mentorship.

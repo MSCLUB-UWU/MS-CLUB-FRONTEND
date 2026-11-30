@@ -361,7 +361,7 @@ export const EventDetailPage: React.FC = () => {
                   {event.category}
                 </span>
                 <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                  Open To All Faculties..
+                  Open to all faculties
                 </span>
               </div>
 
@@ -461,10 +461,10 @@ export const EventDetailPage: React.FC = () => {
                         {(event.hardwareRequirements && event.hardwareRequirements.length > 0
                           ? event.hardwareRequirements
                           : [
-                              'Personal laptop with charger (Windows/macOS/Linux)',
-                              'Modern web browser (Edge, Chrome, or Firefox)',
-                              'Free GitHub account for lab code templates',
-                            ]
+                            'Personal laptop with charger (Windows/macOS/Linux)',
+                            'Modern web browser (Edge, Chrome, or Firefox)',
+                            'Free GitHub account for lab code templates',
+                          ]
                         ).map((req) => (
                           <li key={req} className="flex items-start gap-2">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
@@ -483,10 +483,10 @@ export const EventDetailPage: React.FC = () => {
                         {(event.entryRequirements && event.entryRequirements.length > 0
                           ? event.entryRequirements
                           : [
-                              'Open to all undergraduates of Uva Wellassa University',
-                              'Beginners warmly encouraged — no expert skills required',
-                              'No paid subscriptions needed — sandboxes provided',
-                            ]
+                            'Open to all undergraduates of Uva Wellassa University',
+                            'Beginners warmly encouraged — no expert skills required',
+                            'No paid subscriptions needed — sandboxes provided',
+                          ]
                         ).map((req) => (
                           <li key={req} className="flex items-start gap-2">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
@@ -620,22 +620,22 @@ export const EventDetailPage: React.FC = () => {
                     {(event.perks && event.perks.length > 0
                       ? event.perks
                       : [
-                          {
-                            title: 'Azure Cloud Sandbox Pass',
-                            desc: 'Free cloud environment with student credits to build and deploy practical projects.',
-                            icon: 'Cloud',
-                          },
-                          {
-                            title: 'Verified MS Club Certificate',
-                            desc: 'Official digital certificate signed by Microsoft Club UWU for your LinkedIn and developer portfolio.',
-                            icon: 'Award',
-                          },
-                          {
-                            title: 'Starter Repos & Practice Guides',
-                            desc: 'Clean GitHub starter repositories, DevContainer configs, and lab walk-through documentation.',
-                            icon: 'Code2',
-                          },
-                        ]
+                        {
+                          title: 'Azure Cloud Sandbox Pass',
+                          desc: 'Free cloud environment with student credits to build and deploy practical projects.',
+                          icon: 'Cloud',
+                        },
+                        {
+                          title: 'Verified MS Club Certificate',
+                          desc: 'Official digital certificate signed by Microsoft Club UWU for your LinkedIn and developer portfolio.',
+                          icon: 'Award',
+                        },
+                        {
+                          title: 'Starter Repos & Practice Guides',
+                          desc: 'Clean GitHub starter repositories, DevContainer configs, and lab walk-through documentation.',
+                          icon: 'Code2',
+                        },
+                      ]
                     ).map((perk, pIdx) => (
                       <HoverCard key={pIdx} lift={4} className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-2">
                         <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#0078D4] flex items-center justify-center">
@@ -680,422 +680,421 @@ export const EventDetailPage: React.FC = () => {
                 </Link>
               </div>
             ) : (
-            <ScaleIn delay={0.2} className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-xl space-y-5">
-              <AnimatePresence mode="wait">
-                {!formSubmitted ? (
-                  <motion.div
-                    key="registration-form"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2 }}
-                    className="space-y-4"
-                  >
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                      <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#0078D4] font-mono">
-                          RESERVE YOUR SEAT
+              <ScaleIn delay={0.2} className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-xl space-y-5">
+                <AnimatePresence mode="wait">
+                  {!formSubmitted ? (
+                    <motion.div
+                      key="registration-form"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.2 }}
+                      className="space-y-4"
+                    >
+                      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#0078D4] font-mono">
+                            RESERVE YOUR SEAT
+                          </span>
+                          <h3 className="text-lg font-extrabold text-slate-900 mt-0.5">
+                            Register for This Workshop
+                          </h3>
+                        </div>
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Open to All Undergrads
                         </span>
-                        <h3 className="text-lg font-extrabold text-slate-900 mt-0.5">
-                          Register for This Workshop
-                        </h3>
                       </div>
-                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        Open to All Undergrads
-                      </span>
-                    </div>
 
-                    <div className="text-xs text-slate-500">
-                      Takes under 30 seconds. No password or login required — your verified student pass with QR code will be generated immediately.
-                    </div>
+                      <div className="text-xs text-slate-500">
+                        Takes under 30 seconds. No password or login required — your verified student pass with QR code will be generated immediately.
+                      </div>
 
-                    <div className="flex items-center justify-between text-xs py-2 px-3 bg-slate-50 rounded-xl border border-slate-100">
-                      <span className="text-slate-500 font-medium">Remaining Seats:</span>
-                      <span className="font-mono font-bold text-emerald-600">
-                        {event.capacity - event.bookedSeats} / {event.capacity}
-                      </span>
-                    </div>
+                      <div className="flex items-center justify-between text-xs py-2 px-3 bg-slate-50 rounded-xl border border-slate-100">
+                        <span className="text-slate-500 font-medium">Remaining Seats:</span>
+                        <span className="font-mono font-bold text-emerald-600">
+                          {event.capacity - event.bookedSeats} / {event.capacity}
+                        </span>
+                      </div>
 
-                    <form onSubmit={handleSubmit} className="space-y-3.5">
-                      {hasCustomForm && event.customFormFields ? (
-                        /* DYNAMIC FORM BUILDER FIELDS ONLY */
-                        <div className="space-y-3.5">
-                          {event.customFormFields.map((f: any) => (
-                            <div key={f.id}>
-                              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                {f.label} {f.required && <span className="text-rose-500">*</span>}
-                              </label>
-                              {f.type === 'select' ? (
-                                <select
-                                  value={customResponses[f.id] || ''}
-                                  onChange={(e) =>
-                                    setCustomResponses({ ...customResponses, [f.id]: e.target.value })
-                                  }
-                                  required={f.required}
-                                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                                >
-                                  <option value="">{f.placeholder || 'Select an option'}</option>
-                                  {(f.options || []).map((opt: string) => (
-                                    <option key={opt} value={opt}>
-                                      {opt}
-                                    </option>
-                                  ))}
-                                </select>
-                              ) : f.type === 'textarea' ? (
-                                <textarea
-                                  rows={3}
-                                  value={customResponses[f.id] || ''}
-                                  onChange={(e) =>
-                                    setCustomResponses({ ...customResponses, [f.id]: e.target.value })
-                                  }
-                                  placeholder={f.placeholder || ''}
-                                  required={f.required}
-                                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                                />
-                              ) : f.type === 'checkbox' ? (
-                                <label className="flex items-start gap-2 cursor-pointer select-none pt-1">
-                                  <input
-                                    type="checkbox"
-                                    checked={Boolean(customResponses[f.id])}
+                      <form onSubmit={handleSubmit} className="space-y-3.5">
+                        {hasCustomForm && event.customFormFields ? (
+                          /* DYNAMIC FORM BUILDER FIELDS ONLY */
+                          <div className="space-y-3.5">
+                            {event.customFormFields.map((f: any) => (
+                              <div key={f.id}>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                  {f.label} {f.required && <span className="text-rose-500">*</span>}
+                                </label>
+                                {f.type === 'select' ? (
+                                  <select
+                                    value={customResponses[f.id] || ''}
                                     onChange={(e) =>
-                                      setCustomResponses({
-                                        ...customResponses,
-                                        [f.id]: e.target.checked,
-                                      })
+                                      setCustomResponses({ ...customResponses, [f.id]: e.target.value })
                                     }
                                     required={f.required}
-                                    className="mt-0.5 rounded text-[#0078D4]"
-                                  />
-                                  <span className="text-xs text-slate-700 leading-snug">
-                                    {f.label} {f.required && <span className="text-rose-500">*</span>}
-                                  </span>
-                                </label>
-                              ) : (
-                                <>
-                                  <input
-                                    type={
-                                      f.type === 'email'
-                                        ? 'email'
-                                        : f.type === 'number'
-                                        ? 'number'
-                                        : f.type === 'tel'
-                                        ? 'tel'
-                                        : 'text'
-                                    }
+                                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                                  >
+                                    <option value="">{f.placeholder || 'Select an option'}</option>
+                                    {(f.options || []).map((opt: string) => (
+                                      <option key={opt} value={opt}>
+                                        {opt}
+                                      </option>
+                                    ))}
+                                  </select>
+                                ) : f.type === 'textarea' ? (
+                                  <textarea
+                                    rows={3}
                                     value={customResponses[f.id] || ''}
-                                    onChange={(e) => {
-                                      const isEnrol =
-                                        (f.id || '').toLowerCase().includes('reg') ||
-                                        (f.id || '').toLowerCase().includes('enrol') ||
-                                        (f.label || '').toLowerCase().includes('enrol') ||
-                                        (f.label || '').toLowerCase().includes('reg') ||
-                                        (f.label || '').toLowerCase().includes('student id');
-                                      setCustomResponses({
-                                        ...customResponses,
-                                        [f.id]: isEnrol ? e.target.value.toUpperCase() : e.target.value,
-                                      });
-                                    }}
-                                    onBlur={(e) => {
-                                      const isEnrol =
-                                        (f.id || '').toLowerCase().includes('reg') ||
-                                        (f.id || '').toLowerCase().includes('enrol') ||
-                                        (f.label || '').toLowerCase().includes('enrol') ||
-                                        (f.label || '').toLowerCase().includes('reg') ||
-                                        (f.label || '').toLowerCase().includes('student id');
-                                      if (isEnrol && e.target.value) {
-                                        setCustomResponses({
-                                          ...customResponses,
-                                          [f.id]: formatUwuEnrolmentId(e.target.value),
-                                        });
-                                      }
-                                    }}
-                                    placeholder={
-                                      f.placeholder ||
-                                      ((f.id || '').toLowerCase().includes('reg') ||
-                                      (f.id || '').toLowerCase().includes('enrol') ||
-                                      (f.label || '').toLowerCase().includes('enrol') ||
-                                      (f.label || '').toLowerCase().includes('reg') ||
-                                      (f.label || '').toLowerCase().includes('student id')
-                                        ? 'e.g. UWU/CST/22/045'
-                                        : '')
+                                    onChange={(e) =>
+                                      setCustomResponses({ ...customResponses, [f.id]: e.target.value })
                                     }
+                                    placeholder={f.placeholder || ''}
                                     required={f.required}
                                     className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
                                   />
-                                  {((f.id || '').toLowerCase().includes('reg') ||
-                                    (f.id || '').toLowerCase().includes('enrol') ||
-                                    (f.label || '').toLowerCase().includes('enrol') ||
-                                    (f.label || '').toLowerCase().includes('reg') ||
-                                    (f.label || '').toLowerCase().includes('student id')) && (
-                                    <p className="text-[10px] text-slate-400 mt-0.5">
-                                      Format: UWU/FAC/YY/XXX (e.g. UWU/CST/22/045)
-                                    </p>
-                                  )}
-                                </>
-                              )}
-                              {f.helperText && (
-                                <p className="text-[10px] text-slate-400 mt-0.5">{f.helperText}</p>
-                              )}
+                                ) : f.type === 'checkbox' ? (
+                                  <label className="flex items-start gap-2 cursor-pointer select-none pt-1">
+                                    <input
+                                      type="checkbox"
+                                      checked={Boolean(customResponses[f.id])}
+                                      onChange={(e) =>
+                                        setCustomResponses({
+                                          ...customResponses,
+                                          [f.id]: e.target.checked,
+                                        })
+                                      }
+                                      required={f.required}
+                                      className="mt-0.5 rounded text-[#0078D4]"
+                                    />
+                                    <span className="text-xs text-slate-700 leading-snug">
+                                      {f.label} {f.required && <span className="text-rose-500">*</span>}
+                                    </span>
+                                  </label>
+                                ) : (
+                                  <>
+                                    <input
+                                      type={
+                                        f.type === 'email'
+                                          ? 'email'
+                                          : f.type === 'number'
+                                            ? 'number'
+                                            : f.type === 'tel'
+                                              ? 'tel'
+                                              : 'text'
+                                      }
+                                      value={customResponses[f.id] || ''}
+                                      onChange={(e) => {
+                                        const isEnrol =
+                                          (f.id || '').toLowerCase().includes('reg') ||
+                                          (f.id || '').toLowerCase().includes('enrol') ||
+                                          (f.label || '').toLowerCase().includes('enrol') ||
+                                          (f.label || '').toLowerCase().includes('reg') ||
+                                          (f.label || '').toLowerCase().includes('student id');
+                                        setCustomResponses({
+                                          ...customResponses,
+                                          [f.id]: isEnrol ? e.target.value.toUpperCase() : e.target.value,
+                                        });
+                                      }}
+                                      onBlur={(e) => {
+                                        const isEnrol =
+                                          (f.id || '').toLowerCase().includes('reg') ||
+                                          (f.id || '').toLowerCase().includes('enrol') ||
+                                          (f.label || '').toLowerCase().includes('enrol') ||
+                                          (f.label || '').toLowerCase().includes('reg') ||
+                                          (f.label || '').toLowerCase().includes('student id');
+                                        if (isEnrol && e.target.value) {
+                                          setCustomResponses({
+                                            ...customResponses,
+                                            [f.id]: formatUwuEnrolmentId(e.target.value),
+                                          });
+                                        }
+                                      }}
+                                      placeholder={
+                                        f.placeholder ||
+                                        ((f.id || '').toLowerCase().includes('reg') ||
+                                          (f.id || '').toLowerCase().includes('enrol') ||
+                                          (f.label || '').toLowerCase().includes('enrol') ||
+                                          (f.label || '').toLowerCase().includes('reg') ||
+                                          (f.label || '').toLowerCase().includes('student id')
+                                          ? 'e.g. UWU/CST/22/045'
+                                          : '')
+                                      }
+                                      required={f.required}
+                                      className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                                    />
+                                    {((f.id || '').toLowerCase().includes('reg') ||
+                                      (f.id || '').toLowerCase().includes('enrol') ||
+                                      (f.label || '').toLowerCase().includes('enrol') ||
+                                      (f.label || '').toLowerCase().includes('reg') ||
+                                      (f.label || '').toLowerCase().includes('student id')) && (
+                                        <p className="text-[10px] text-slate-400 mt-0.5">
+                                          Format: UWU/FAC/YY/XXX (e.g. UWU/CST/22/045)
+                                        </p>
+                                      )}
+                                  </>
+                                )}
+                                {f.helperText && (
+                                  <p className="text-[10px] text-slate-400 mt-0.5">{f.helperText}</p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          /* DEFAULT FALLBACK FIELDS */
+                          <>
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                Full Student Name *
+                              </label>
+                              <input
+                                type="text"
+                                required
+                                value={formData.name}
+                                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                placeholder="e.g. Kasun Mihiranga"
+                                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                              />
                             </div>
-                          ))}
-                        </div>
-                      ) : (
-                        /* DEFAULT FALLBACK FIELDS */
-                        <>
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
-                              Full Student Name *
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={formData.name}
-                              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                              placeholder="e.g. Kasun Mihiranga"
-                              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                            />
-                          </div>
 
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
-                              <span>UWU University Email *</span>
-                              <span className="text-[10px] text-emerald-600 font-medium">@std.uwu.ac.lk preferred</span>
-                            </label>
-                            <input
-                              type="email"
-                              required
-                              value={formData.email}
-                              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                              placeholder="student@std.uwu.ac.lk"
-                              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                            />
-                          </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
+                                <span>UWU University Email *</span>
+                                <span className="text-[10px] text-emerald-600 font-medium">@std.uwu.ac.lk preferred</span>
+                              </label>
+                              <input
+                                type="email"
+                                required
+                                value={formData.email}
+                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                placeholder="student@std.uwu.ac.lk"
+                                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                              />
+                            </div>
 
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
-                              <span>Student Enrolment No. *</span>
-                              <span className="text-[10px] text-slate-400 font-normal">Format: UWU/FAC/YY/XXX</span>
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={formData.regNo}
-                              onChange={(e) => setFormData({ ...formData, regNo: e.target.value.toUpperCase() })}
-                              onBlur={(e) => setFormData({ ...formData, regNo: formatUwuEnrolmentId(e.target.value) })}
-                              placeholder="e.g. UWU/CST/22/045"
-                              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                            />
-                            <p className="text-[10px] text-slate-400 mt-0.5">Format: UWU/FAC/YY/XXX (e.g. UWU/CST/22/045)</p>
-                          </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
+                                <span>Student Enrolment No. *</span>
+                                <span className="text-[10px] text-slate-400 font-normal">Format: UWU/FAC/YY/XXX</span>
+                              </label>
+                              <input
+                                type="text"
+                                required
+                                value={formData.regNo}
+                                onChange={(e) => setFormData({ ...formData, regNo: e.target.value.toUpperCase() })}
+                                onBlur={(e) => setFormData({ ...formData, regNo: formatUwuEnrolmentId(e.target.value) })}
+                                placeholder="e.g. UWU/CST/22/045"
+                                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                              />
+                              <p className="text-[10px] text-slate-400 mt-0.5">Format: UWU/FAC/YY/XXX (e.g. UWU/CST/22/045)</p>
+                            </div>
 
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
-                              Faculty / Department *
-                            </label>
-                            <select
-                              value={formData.faculty}
-                              onChange={(e) => setFormData({ ...formData, faculty: e.target.value })}
-                              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                            >
-                              <option>Faculty of Applied Sciences (FAS)</option>
-                              <option>Faculty of Technological Studies (FTS)</option>
-                              <option>Faculty of Management Studies (FMS)</option>
-                              <option>Faculty of Agriculture & Animal Science</option>
-                            </select>
-                          </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                Faculty / Department *
+                              </label>
+                              <select
+                                value={formData.faculty}
+                                onChange={(e) => setFormData({ ...formData, faculty: e.target.value })}
+                                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                              >
+                                <option>Faculty of Applied Sciences (FAS)</option>
+                                <option>Faculty of Technological Studies (FTS)</option>
+                                <option>Faculty of Management Studies (FMS)</option>
+                                <option>Faculty of Agriculture & Animal Science</option>
+                              </select>
+                            </div>
 
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
-                              Academic Year *
-                            </label>
-                            <div className="grid grid-cols-4 gap-1.5">
-                              {['1st Year', '2nd Year', '3rd Year', '4th Year'].map((yr) => (
-                                <motion.button
-                                  key={yr}
-                                  type="button"
-                                  whileTap={{ scale: 0.95 }}
-                                  onClick={() => setFormData({ ...formData, year: yr })}
-                                  className={`text-[11px] py-1.5 rounded-lg font-medium border text-center transition-all ${
-                                    formData.year === yr
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                Academic Year *
+                              </label>
+                              <div className="grid grid-cols-4 gap-1.5">
+                                {['1st Year', '2nd Year', '3rd Year', '4th Year'].map((yr) => (
+                                  <motion.button
+                                    key={yr}
+                                    type="button"
+                                    whileTap={{ scale: 0.95 }}
+                                    onClick={() => setFormData({ ...formData, year: yr })}
+                                    className={`text-[11px] py-1.5 rounded-lg font-medium border text-center transition-all ${formData.year === yr
                                       ? 'bg-[#0078D4] text-white border-[#0078D4]'
                                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                                  }`}
-                                >
-                                  {yr.split(' ')[0]}
-                                </motion.button>
-                              ))}
+                                      }`}
+                                  >
+                                    {yr.split(' ')[0]}
+                                  </motion.button>
+                                ))}
+                              </div>
                             </div>
-                          </div>
 
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
-                              Prior AI / Cloud Experience Level *
-                            </label>
-                            <select
-                              value={formData.experience}
-                              onChange={(e) => setFormData({ ...formData, experience: e.target.value })}
-                              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                            >
-                              <option>Beginner (Curious to explore)</option>
-                              <option>Intermediate (Used OpenAI APIs / Python prompts)</option>
-                              <option>Advanced (Deployed models to cloud)</option>
-                            </select>
-                          </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                Prior AI / Cloud Experience Level *
+                              </label>
+                              <select
+                                value={formData.experience}
+                                onChange={(e) => setFormData({ ...formData, experience: e.target.value })}
+                                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                              >
+                                <option>Beginner (Curious to explore)</option>
+                                <option>Intermediate (Used OpenAI APIs / Python prompts)</option>
+                                <option>Advanced (Deployed models to cloud)</option>
+                              </select>
+                            </div>
 
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
-                              <span>GitHub Profile / LinkedIn</span>
-                              <span className="text-[10px] text-slate-400">Optional</span>
-                            </label>
-                            <input
-                              type="text"
-                              value={formData.github}
-                              onChange={(e) => setFormData({ ...formData, github: e.target.value })}
-                              placeholder="https://github.com/username"
-                              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                            />
-                          </div>
-
-                          <div className="pt-1">
-                            <label className="flex items-start gap-2 cursor-pointer select-none">
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
+                                <span>GitHub Profile / LinkedIn</span>
+                                <span className="text-[10px] text-slate-400">Optional</span>
+                              </label>
                               <input
-                                type="checkbox"
-                                checked={formData.agreed}
-                                onChange={(e) => setFormData({ ...formData, agreed: e.target.checked })}
-                                className="mt-0.5 rounded text-[#0078D4]"
+                                type="text"
+                                value={formData.github}
+                                onChange={(e) => setFormData({ ...formData, github: e.target.value })}
+                                placeholder="https://github.com/username"
+                                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
                               />
-                              <span className="text-[11px] text-slate-600 leading-tight">
-                                I agree to the <strong className="text-slate-800">MS Club UWU Code of Conduct</strong> and promise to attend or cancel my seat at least 24 hours prior.
-                              </span>
-                            </label>
+                            </div>
+
+                            <div className="pt-1">
+                              <label className="flex items-start gap-2 cursor-pointer select-none">
+                                <input
+                                  type="checkbox"
+                                  checked={formData.agreed}
+                                  onChange={(e) => setFormData({ ...formData, agreed: e.target.checked })}
+                                  className="mt-0.5 rounded text-[#0078D4]"
+                                />
+                                <span className="text-[11px] text-slate-600 leading-tight">
+                                  I agree to the <strong className="text-slate-800">MS Club UWU Code of Conduct</strong> and promise to attend or cancel my seat at least 24 hours prior.
+                                </span>
+                              </label>
+                            </div>
+                          </>
+                        )}
+
+                        <div className="pt-2">
+                          <motion.button
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.98 }}
+                            type="submit"
+                            className="w-full py-3 px-4 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span>Complete Free Registration</span>
+                          </motion.button>
+
+                          <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+                            <Shield className="w-3 h-3 text-emerald-600" />
+                            <span>Instant Confirmation: Digital pass and session link are generated immediately.</span>
                           </div>
-                        </>
-                      )}
-
-                      <div className="pt-2">
-                        <motion.button
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
-                          type="submit"
-                          className="w-full py-3 px-4 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
-                        >
-                          <CheckCircle2 className="w-4 h-4" />
-                          <span>Complete Free Registration</span>
-                        </motion.button>
-
-                        <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
-                          <Shield className="w-3 h-3 text-emerald-600" />
-                          <span>Instant Confirmation: Digital pass and session link are generated immediately.</span>
                         </div>
+                      </form>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="registration-confirmed"
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      transition={{ duration: 0.25 }}
+                      className="text-center py-4 space-y-4"
+                    >
+                      <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                        <CheckCircle2 className="w-6 h-6" />
                       </div>
-                    </form>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="registration-confirmed"
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    transition={{ duration: 0.25 }}
-                    className="text-center py-4 space-y-4"
-                  >
-                    <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                      <CheckCircle2 className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full text-emerald-700 bg-emerald-50 border border-emerald-200">
-                        Registration Confirmed
-                      </span>
-                      <h4 className="text-lg font-extrabold text-slate-900 mt-1">
-                        You're Registered!
-                      </h4>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Seat confirmed for <strong>{registeredAttendee?.studentName || formData.name || 'Student'}</strong>.
-                      </p>
-                    </div>
-
-                    {/* Official Ticket Card Preview */}
-                    <div className="bg-[#0B1426] text-white rounded-2xl p-4 text-left shadow-lg border border-slate-700/60 relative overflow-hidden space-y-3">
-                      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#F25022] via-[#7FBA00] via-[#00A4EF] to-[#FFB900]" />
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <span className="text-xs text-cyan-400 font-semibold uppercase tracking-wider">
-                            MS Club UWU Pass
-                          </span>
-                          <h5 className="text-xs font-bold text-white mt-0.5 line-clamp-1">
-                            {event.title}
-                          </h5>
-                        </div>
-                        <div className="w-9 h-9 bg-white p-1 rounded-lg shrink-0 flex items-center justify-center">
-                          <QrCode className="w-7 h-7 text-slate-900" />
-                        </div>
+                      <div>
+                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full text-emerald-700 bg-emerald-50 border border-emerald-200">
+                          Registration Confirmed
+                        </span>
+                        <h4 className="text-lg font-extrabold text-slate-900 mt-1">
+                          You're Registered!
+                        </h4>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Seat confirmed for <strong>{registeredAttendee?.studentName || formData.name || 'Student'}</strong>.
+                        </p>
                       </div>
 
-                      <div className="border-t border-slate-700/70 pt-2.5 space-y-1.5 text-[11px] text-slate-300">
-                        <div className="flex justify-between">
-                          <span className="text-slate-400">Attendee:</span>
-                          <span className="font-semibold text-white">
-                            {registeredAttendee?.studentName || formData.name || 'Student Attendee'}
-                          </span>
+                      {/* Official Ticket Card Preview */}
+                      <div className="bg-[#0B1426] text-white rounded-2xl p-4 text-left shadow-lg border border-slate-700/60 relative overflow-hidden space-y-3">
+                        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#F25022] via-[#7FBA00] via-[#00A4EF] to-[#FFB900]" />
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <span className="text-xs text-cyan-400 font-semibold uppercase tracking-wider">
+                              MS Club UWU Pass
+                            </span>
+                            <h5 className="text-xs font-bold text-white mt-0.5 line-clamp-1">
+                              {event.title}
+                            </h5>
+                          </div>
+                          <div className="w-9 h-9 bg-white p-1 rounded-lg shrink-0 flex items-center justify-center">
+                            <QrCode className="w-7 h-7 text-slate-900" />
+                          </div>
                         </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-400">Student ID:</span>
-                          <span className="font-mono font-bold text-[#0078D4] bg-[#E0F2FE] px-2 py-0.5 rounded text-[11px]">
-                            {registeredAttendee?.enrolmentId || formData.regNo || 'UWU/STD'}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-slate-400">Pass Code:</span>
-                          <span className="font-mono font-bold text-amber-300">
-                            {registeredAttendee?.ticketNumber || confirmedTicket}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-slate-400">Venue:</span>
-                          <span className="text-slate-300 truncate max-w-[170px]">{event.venue}</span>
+
+                        <div className="border-t border-slate-700/70 pt-2.5 space-y-1.5 text-[11px] text-slate-300">
+                          <div className="flex justify-between">
+                            <span className="text-slate-400">Attendee:</span>
+                            <span className="font-semibold text-white">
+                              {registeredAttendee?.studentName || formData.name || 'Student Attendee'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-slate-400">Student ID:</span>
+                            <span className="font-mono font-bold text-[#0078D4] bg-[#E0F2FE] px-2 py-0.5 rounded text-[11px]">
+                              {registeredAttendee?.enrolmentId || formData.regNo || 'UWU/STD'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-400">Pass Code:</span>
+                            <span className="font-mono font-bold text-amber-300">
+                              {registeredAttendee?.ticketNumber || confirmedTicket}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-400">Venue:</span>
+                            <span className="text-slate-300 truncate max-w-[170px]">{event.venue}</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Download & Print Buttons */}
-                    <div className="space-y-2 pt-1">
-                      {registeredAttendee && (
+                      {/* Download & Print Buttons */}
+                      <div className="space-y-2 pt-1">
+                        {registeredAttendee && (
+                          <button
+                            type="button"
+                            onClick={() => downloadPassFile(registeredAttendee)}
+                            className="w-full py-2.5 px-4 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
+                          >
+                            <Download className="w-4 h-4" />
+                            <span>Download Digital Pass</span>
+                          </button>
+                        )}
+
+                        {registeredAttendee && (
+                          <button
+                            type="button"
+                            onClick={() => printPass(registeredAttendee)}
+                            className="w-full py-2 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5"
+                          >
+                            <Printer className="w-3.5 h-3.5 text-slate-500" />
+                            <span>Print / Save as PDF</span>
+                          </button>
+                        )}
+
                         <button
                           type="button"
-                          onClick={() => downloadPassFile(registeredAttendee)}
-                          className="w-full py-2.5 px-4 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
+                          onClick={() => {
+                            setFormSubmitted(false);
+                            setRegisteredAttendee(null);
+                          }}
+                          className="text-xs text-slate-500 hover:text-slate-800 underline mt-2 block mx-auto"
                         >
-                          <Download className="w-4 h-4" />
-                          <span>Download Digital Pass</span>
+                          Register another student
                         </button>
-                      )}
-
-                      {registeredAttendee && (
-                        <button
-                          type="button"
-                          onClick={() => printPass(registeredAttendee)}
-                          className="w-full py-2 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5"
-                        >
-                          <Printer className="w-3.5 h-3.5 text-slate-500" />
-                          <span>Print / Save as PDF</span>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFormSubmitted(false);
-                          setRegisteredAttendee(null);
-                        }}
-                        className="text-xs text-slate-500 hover:text-slate-800 underline mt-2 block mx-auto"
-                      >
-                        Register another student
-                      </button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </ScaleIn>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </ScaleIn>
             )}
           </div>
         </div>

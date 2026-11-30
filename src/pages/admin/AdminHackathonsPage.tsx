@@ -3783,14 +3783,18 @@ export const AdminHackathonsPage: React.FC = () => {
                   <h3 className="font-extrabold text-base text-slate-900 tracking-tight">
                     Registered Teams &amp; Student Roster
                   </h3>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-[#0078D4] border border-blue-200/90 whitespace-nowrap shadow-2xs">
-                    <Users className="w-3.5 h-3.5 text-[#0078D4]" />
-                    <span>{filteredSquads.length} {filteredSquads.length === 1 ? 'Team' : 'Teams'}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/90 whitespace-nowrap shadow-2xs">
-                    <GraduationCap className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{allParticipants.length} {allParticipants.length === 1 ? 'Participant' : 'Participants'}</span>
-                  </span>
+                  <div className="inline-flex items-center divide-x divide-slate-200 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 shadow-2xs">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1">
+                      <Users className="w-3.5 h-3.5 text-[#0078D4]" />
+                      <strong className="text-slate-900 font-bold">{filteredSquads.length}</strong>
+                      <span>{filteredSquads.length === 1 ? 'Team' : 'Teams'}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1">
+                      <GraduationCap className="w-3.5 h-3.5 text-emerald-600" />
+                      <strong className="text-slate-900 font-bold">{allParticipants.length}</strong>
+                      <span>{allParticipants.length === 1 ? 'Participant' : 'Participants'}</span>
+                    </span>
+                  </div>
                 </div>
                 <p className="text-xs text-slate-500 mt-1">
                   View registrations for {currentHackathon.name}. Review teams, inspect student details, and export formatted rosters.

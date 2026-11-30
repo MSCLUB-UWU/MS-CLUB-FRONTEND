@@ -401,7 +401,7 @@ export const HackathonDetailPage: React.FC = () => {
                         to="/hackathons"
                         className="inline-flex items-center gap-2 bg-transparent hover:bg-slate-800/80 text-slate-200 font-semibold text-xs sm:text-sm px-5 py-3 rounded-xl border border-slate-700 transition-colors"
                       >
-                        <span>Explore Current Arenas</span>
+                        <span>Explore All Hackathons</span>
                         <ArrowRight className="w-4 h-4" />
                       </Link>
                     </>

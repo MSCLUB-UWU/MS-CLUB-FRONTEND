@@ -426,27 +426,17 @@ const getStatusBadgeStyle = (status: string) => {
 const getMetaBadge = (
   evt: EventItem
 ): { label: string; icon: React.ElementType; className: string } => {
-  if (evt.category === 'Competitions') {
-    return { label: 'LKR 150K+ Prize Pool', icon: Trophy, className: 'text-amber-600' };
+  if (evt.status === 'Closed') {
+    return { label: 'Concluded', icon: CheckCircle2, className: 'text-slate-500' };
   }
-  if (evt.category === 'Certification Jam') {
-    return { label: 'Free Practice Pass', icon: Ticket, className: 'text-[#0078D4]' };
+  if (evt.isHybrid) {
+    return { label: 'Hybrid Session', icon: Video, className: 'text-[#0078D4]' };
   }
-  if (evt.category === 'Bootcamp Series') {
-    return { label: '3 Coding Sprints', icon: Code2, className: 'text-slate-600' };
+  const spotsLeft = Math.max(0, (evt.capacity || 100) - (evt.bookedSeats || 0));
+  if (spotsLeft === 0) {
+    return { label: 'Session Full', icon: CheckCircle2, className: 'text-slate-500' };
   }
-  if (evt.category === 'Tech Talk & Panel') {
-    return {
-      label: 'Unlimited Online + 150 Onsite',
-      icon: Users,
-      className: 'text-emerald-600',
-    };
-  }
-  if (evt.category === 'Workshop' && evt.status === 'Upcoming') {
-    return { label: 'Bring Own Device', icon: Laptop, className: 'text-slate-600' };
-  }
-  const spotsLeft = Math.max(0, evt.capacity - evt.bookedSeats);
-  return { label: `${spotsLeft} seats left`, icon: Users, className: 'text-amber-600' };
+  return { label: `${spotsLeft} seats available`, icon: Users, className: 'text-emerald-700' };
 };
 
 /* ---------- Alternating Center-Spine Moving Timeline ---------- */
@@ -830,8 +820,8 @@ export const EventsPage: React.FC = () => {
     },
   ];
 
-  const heroWordsA = ['Level', 'Up', 'Your', 'Skills', 'With'];
-  const heroWordsB = ['Tech', 'Experiences'];
+  const heroWordsA = ['Hands-On', 'Workshops', '&'];
+  const heroWordsB = ['Tech', 'Sessions'];
 
   return (
     <div className="min-h-screen bg-[#FAFAFC] overflow-x-clip">
@@ -859,40 +849,15 @@ export const EventsPage: React.FC = () => {
           className="pointer-events-none absolute inset-0"
         />
 
-        {/* Floating ambient orbs */}
-        <motion.div
-          animate={{ x: [0, 50, -10, 0], y: [0, 22, 36, 0], scale: [1, 1.12, 0.96, 1] }}
-          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute -top-24 left-1/4 w-[420px] h-[320px] rounded-full bg-blue-400/20 blur-3xl"
-        />
-        <motion.div
-          animate={{ x: [0, -44, 12, 0], y: [0, 26, -8, 0], scale: [1, 0.94, 1.1, 1] }}
-          transition={{ duration: 17, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute -top-16 right-1/4 w-[380px] h-[300px] rounded-full bg-amber-200/30 blur-3xl"
-        />
-        <motion.div
-          animate={{ x: [0, 30, -30, 0], y: [0, -20, 18, 0] }}
-          transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute top-32 left-1/2 w-[300px] h-[240px] rounded-full bg-cyan-300/15 blur-3xl"
-        />
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.35]"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 1px 1px, #cbd5e1 1px, transparent 0)',
-            backgroundSize: '28px 28px',
-            maskImage: 'radial-gradient(ellipse at top, black 20%, transparent 70%)',
-            WebkitMaskImage: 'radial-gradient(ellipse at top, black 20%, transparent 70%)',
-          }}
-        />
+        {/* Ambient background soft light */}
+        <div className="pointer-events-none absolute -top-24 left-1/4 w-[420px] h-[320px] rounded-full bg-blue-100/50 blur-3xl" />
+        <div className="pointer-events-none absolute -top-16 right-1/4 w-[380px] h-[300px] rounded-full bg-slate-100/60 blur-3xl" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
           <FadeIn direction="down">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200/90 text-[#0078D4] text-[11px] font-bold tracking-wide shadow-sm">
-              <span className="relative flex w-2 h-2">
-                <span className="absolute inline-flex w-full h-full rounded-full bg-[#0078D4] opacity-60 animate-ping" />
-                <span className="relative inline-flex w-2 h-2 rounded-full bg-[#0078D4]" />
-              </span>
-              DISCOVER &amp; LEARN
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200/90 text-[#0078D4] text-[11px] font-semibold tracking-wide shadow-xs">
+              <Calendar className="w-3.5 h-3.5 text-[#0078D4]" />
+              <span>MS CLUB UWU • EVENTS &amp; SESSIONS</span>
             </div>
           </FadeIn>
 
@@ -910,14 +875,9 @@ export const EventsPage: React.FC = () => {
               </motion.span>
             ))}
             <motion.span variants={wordItem} className="inline-block origin-bottom mr-[0.25em]">
-              <motion.span
-                animate={{ backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'] }}
-                transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
-                style={{ backgroundSize: '200% auto' }}
-                className="inline-block bg-gradient-to-r from-[#0078D4] via-cyan-500 to-[#0078D4] bg-clip-text text-transparent"
-              >
-                Hands-On
-              </motion.span>
+              <span className="inline-block text-[#0078D4]">
+                Community
+              </span>
             </motion.span>
             {heroWordsB.map((w) => (
               <motion.span key={w} variants={wordItem} className="inline-block origin-bottom mr-[0.25em]">
@@ -928,7 +888,7 @@ export const EventsPage: React.FC = () => {
 
           <FadeIn direction="up" delay={0.35}>
             <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
-              Join free workshops, tech talks, bootcamps, and certification study jams hosted by industry experts and Microsoft Student Ambassadors. Open to all students — no login or account required.
+              Join practical workshops, interactive study sessions, and guest talks organized by Microsoft Student Club UWU. Open to all students across all faculties — free access, no account required.
             </p>
           </FadeIn>
 
@@ -941,7 +901,7 @@ export const EventsPage: React.FC = () => {
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search events by keyword, speaker, or tech stack..."
+                  placeholder="Search events by topic, mentor, or technology..."
                   className="w-full pl-12 pr-36 py-3.5 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-md text-sm shadow-card focus:outline-none focus:ring-2 focus:ring-[#0078D4] focus:border-transparent focus:shadow-glow-blue transition-all"
                 />
                 <div className="absolute right-2.5 flex items-center gap-1.5">
@@ -973,7 +933,7 @@ export const EventsPage: React.FC = () => {
                       }`}
                   >
                     <Filter className="w-3.5 h-3.5" />
-                    <span>Filter Mode</span>
+                    <span>Open only</span>
                   </motion.button>
                 </div>
               </div>

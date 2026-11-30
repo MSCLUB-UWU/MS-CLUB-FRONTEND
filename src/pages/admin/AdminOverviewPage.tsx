@@ -177,7 +177,7 @@ export const AdminOverviewPage: React.FC = () => {
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              National Hackathons
+              Hackathons &amp; Competitions
             </span>
             <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 group-hover:bg-amber-500 group-hover:text-white transition-colors flex items-center justify-center">
               <Trophy className="w-4 h-4" />

@@ -562,7 +562,7 @@ export const HomePage: React.FC = () => {
                               className="inline-flex items-center gap-2 bg-[#0078D4] hover:bg-[#106EBE] text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-md transition-colors"
                             >
                               <Rocket className="w-4 h-4" />
-                              <span>Register Squad</span>
+                              <span>Register Team</span>
                             </Link>
                           </motion.div>
                           <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
@@ -570,7 +570,7 @@ export const HomePage: React.FC = () => {
                               to="/hackathons"
                               className="inline-flex items-center gap-2 bg-transparent hover:bg-slate-800 text-slate-200 font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl border border-slate-700 transition-colors"
                             >
-                              <span>All Competitions</span>
+                              <span>View All Hackathons</span>
                             </Link>
                           </motion.div>
                         </div>
@@ -623,7 +623,7 @@ export const HomePage: React.FC = () => {
 
                     <div className="space-y-2">
                       <h3 className="text-3xl sm:text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#50E6FF] tracking-tight leading-tight">
-                        UWU Hackathon Arena
+                        UWU Student Hackathons
                       </h3>
                       <p className="text-base sm:text-lg font-bold text-[#50E6FF]">
                         Hands-On Student Development &amp; Cloud Innovation
@@ -637,7 +637,7 @@ export const HomePage: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs font-mono text-slate-300 max-w-lg mx-auto">
                       <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3 flex items-center justify-center gap-2">
                         <Users className="w-4 h-4 text-cyan-400 shrink-0" />
-                        <span>3–5 Member Squads</span>
+                        <span>3–5 Member Teams</span>
                       </div>
                       <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3 flex items-center justify-center gap-2">
                         <Cloud className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -645,7 +645,7 @@ export const HomePage: React.FC = () => {
                       </div>
                       <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3 flex items-center justify-center gap-2">
                         <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
-                        <span>Awards &amp; Medals</span>
+                        <span>Awards &amp; Certificates</span>
                       </div>
                     </div>
 
@@ -654,7 +654,7 @@ export const HomePage: React.FC = () => {
                         to="/hackathons"
                         className="group relative inline-flex items-center gap-2.5 bg-gradient-to-r from-[#0078D4] to-[#00A4EF] hover:from-[#006cbd] hover:to-[#50E6FF] text-white font-extrabold text-xs sm:text-sm px-8 py-3.5 rounded-xl shadow-[0_0_25px_rgba(0,120,212,0.45)] hover:shadow-[0_0_35px_rgba(80,230,255,0.6)] transition-all duration-300 transform hover:-translate-y-0.5"
                       >
-                        <span>Explore Competition Hub</span>
+                        <span>View All Hackathons</span>
                         <ArrowRight className="w-4 h-4 text-white group-hover:translate-x-1 transition-transform" />
                       </Link>
                     </div>

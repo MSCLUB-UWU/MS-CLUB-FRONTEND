@@ -12,8 +12,7 @@ import { AvatarBadge } from '../../components/common/TechVisual';
 import committeeData from '../../data/executiveCommittee.json';
 import { TeamMember } from '../../types';
 import { apiGetTeamMembers } from '../../services/api';
-import { DotPattern } from '@/registry/magicui/dot-pattern';
-import { cn } from '@/lib/utils';
+import { FadeIn } from '../../components/common/MotionWrapper';
 
 const committeeMembers = committeeData as TeamMember[];
 type DirectoryCategory = Extract<
@@ -257,121 +256,72 @@ export const TeamPage: React.FC = () => {
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#F7F9FC]">
-      <section className="relative isolate overflow-hidden border-b border-slate-200 bg-gradient-to-br from-sky-50 via-white to-[#FAFAFC] text-slate-900">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-36 -top-40 h-[32rem] w-[32rem] rounded-full bg-sky-200/45 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-48 left-1/4 h-[30rem] w-[30rem] rounded-full bg-emerald-100/60 blur-3xl"
-        />
-        <DotPattern
-          className={cn(
-            "[mask-image:radial-gradient(450px_circle_at_center,white,transparent)] sm:[mask-image:radial-gradient(650px_circle_at_center,white,transparent)]"
-          )}
-        />
-        <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-14 sm:px-6 sm:pb-16 sm:pt-20 lg:px-8 lg:pb-20 lg:pt-24">
-          <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
-            <div className="relative z-10 max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white/80 px-3.5 py-2 text-xs font-semibold tracking-wide text-sky-900 shadow-sm backdrop-blur">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-[#7FBA00]" />
-                MS CLUB UWU <span className="text-sky-400">/</span> XCOM 2026/27
-              </div>
-              <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
-                Driven by people.
-                <br />
-                <span className="bg-gradient-to-r from-[#0078D4] via-sky-600 to-emerald-600 bg-clip-text text-transparent">
-                  Built for what&apos;s next.
-                </span>
-              </h1>
-              <p className="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
-                Meet the students turning ideas into action and building a
-                stronger technology community at Uva Wellassa University.
-              </p>
-              <a
-                href="#xcom-directory"
-                className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#0078D4] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-900/15 transition hover:-translate-y-0.5 hover:bg-[#106EBE] focus:outline-none focus:ring-4 focus:ring-blue-200"
-              >
-                Meet the XCOM
-                <ArrowUpRight className="h-4 w-4" />
-              </a>
-              <p className="mt-4 text-xs font-medium tracking-wide text-slate-500">
-                Student-led · Community-powered · UWU
-              </p>
+      {/* 1. HERO SECTION (Dark Navy matching ContactPage) */}
+      <section className="relative overflow-hidden bg-[#061324] py-16 text-white sm:py-20">
+        <div className="pointer-events-none absolute -right-20 -top-32 h-96 w-96 rounded-full bg-[#0078D4]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -left-20 -bottom-32 h-80 w-80 rounded-full bg-cyan-500/10 blur-3xl" />
+        
+        <div className="relative mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
+          <FadeIn direction="up">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3.5 py-1 text-xs font-semibold text-cyan-300">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              <span>STUDENT LEADERSHIP • XCOM 2026/27</span>
             </div>
+          </FadeIn>
 
-            <div
-              role="img"
-              aria-label="Abstract illustration of the XCOM community"
-              className="relative mx-auto flex h-[300px] w-full max-w-[500px] items-center justify-center sm:h-[360px] lg:h-[400px]"
-            >
-              <div
-                aria-hidden="true"
-                className="absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border border-sky-200/80 bg-white/45 shadow-[0_0_100px_rgba(125,211,252,0.2)] sm:h-80 sm:w-80"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-sky-300/50 sm:h-64 sm:w-64"
-              />
-              <div className="relative z-10 flex h-40 w-40 flex-col items-center justify-center rounded-[2rem] border border-white/80 bg-white/75 text-center shadow-xl shadow-sky-900/10 backdrop-blur-xl sm:h-48 sm:w-48">
-                <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-100 text-[#0078D4] ring-1 ring-sky-200/70">
-                  <Users className="h-6 w-6" />
-                </span>
-                <span className="text-xl font-extrabold tracking-[0.16em] text-slate-900 sm:text-2xl">
-                  UWU
-                </span>
-                <span className="mt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
-                  XCOM · 2026/27
-                </span>
+          <FadeIn direction="up" delay={0.1}>
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
+              Meet the Team Behind <br className="hidden sm:inline" />
+              <span className="text-[#50E6FF]">MS Club UWU</span>
+            </h1>
+          </FadeIn>
+
+          <FadeIn direction="up" delay={0.2}>
+            <p className="max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+              Get to know our executive committee, initiative leads, and active student members working together to build a vibrant technology community at Uva Wellassa University.
+            </p>
+          </FadeIn>
+
+          <FadeIn direction="up" delay={0.25}>
+            <div className="flex items-center gap-2 pt-1 font-mono text-xs text-slate-400">
+              <div className="flex gap-1">
+                <span className="h-1 w-5 rounded-full bg-[#F25022]" />
+                <span className="h-1 w-5 rounded-full bg-[#7FBA00]" />
+                <span className="h-1 w-5 rounded-full bg-[#00A4EF]" />
+                <span className="h-1 w-5 rounded-full bg-[#FFB900]" />
               </div>
-              {[
-                'LEARN',
-                'BUILD',
-                'CONNECT',
-                'GROW',
-              ].map((value, index) => {
-                const positions = [
-                  'left-[5%] top-[16%]',
-                  'right-[4%] top-[19%]',
-                  'left-[6%] bottom-[14%]',
-                  'right-[4%] bottom-[16%]',
-                ];
-
-                return (
-                  <span
-                    key={value}
-                    className={`absolute ${positions[index]} z-20 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 px-3 py-2 text-[10px] font-bold tracking-[0.12em] text-slate-700 shadow-md shadow-blue-900/5 backdrop-blur sm:px-4 sm:text-xs`}
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#0078D4]" />
-                    {value}
-                  </span>
-                );
-              })}
-              <div
-                aria-hidden="true"
-                className="absolute right-[17%] top-[6%] h-3 w-3 rounded-full bg-[#7FBA00] shadow-[0_0_24px_rgba(127,186,0,0.45)]"
-              />
+              <span>UWU Badulla Campus Node • Executive Committee</span>
             </div>
-          </div>
-
-          <div className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:mt-14">
-            {directoryFilters.map((filter) => (
-              <div
-                key={filter}
-                className="rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm transition hover:bg-white sm:p-5"
-              >
-                <p className="text-2xl font-extrabold text-slate-900 sm:text-3xl">{counts[filter]}</p>
-                <p className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">
-                  {categoryLabels[filter]}
-                </p>
-              </div>
-            ))}
-          </div>
+          </FadeIn>
         </div>
       </section>
 
       <section id="xcom-directory" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        {/* Metric Cards */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 mb-10">
+          {directoryFilters.map((filter) => {
+            const active = selectedFilter === filter;
+            return (
+              <button
+                key={filter}
+                type="button"
+                onClick={() => setSelectedFilter(filter)}
+                className={`rounded-2xl border p-4 sm:p-5 text-left transition-all cursor-pointer ${
+                  active
+                    ? 'border-[#0078D4] bg-white shadow-md shadow-blue-500/10 ring-2 ring-[#0078D4]/20'
+                    : 'border-slate-200 bg-white hover:border-slate-300 shadow-xs'
+                }`}
+              >
+                <p className="text-2xl font-extrabold text-slate-900 sm:text-3xl font-mono">
+                  {counts[filter]}
+                </p>
+                <p className="mt-1 text-xs font-semibold text-slate-500 sm:text-sm">
+                  {categoryLabels[filter]}
+                </p>
+              </button>
+            );
+          })}
+        </div>
         <div className="mb-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#0078D4]">
