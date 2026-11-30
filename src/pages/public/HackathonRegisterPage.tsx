@@ -216,6 +216,65 @@ export const HackathonRegisterPage: React.FC = () => {
     );
   };
 
+  const isCoreOrRosterField = (field: any) => {
+    if (!field) return false;
+    if (isMemberRosterField(field)) return true;
+    const id = (field.id || '').toLowerCase();
+    const label = (field.label || '').toLowerCase();
+    const isLeaderName =
+      (id.includes('leader') || label.includes('leader') || id.includes('captain') || label.includes('captain')) &&
+      (id.includes('name') || label.includes('name'));
+    const isLeaderEmail =
+      (id.includes('leader') || label.includes('leader') || id.includes('captain') || label.includes('captain')) &&
+      (id.includes('email') || label.includes('email') || field.type === 'email');
+    const isLeaderReg =
+      (id.includes('leader') || label.includes('leader') || id.includes('captain') || label.includes('captain')) &&
+      (id.includes('reg') || label.includes('reg') || id.includes('enrol') || label.includes('enrol'));
+    const isLeaderPhone =
+      (id.includes('leader') || label.includes('leader') || id.includes('captain') || label.includes('captain')) &&
+      (id.includes('phone') || label.includes('phone') || id.includes('mobile') || label.includes('mobile'));
+    const isTeam =
+      id === 'team_name' ||
+      id === 'teamname' ||
+      id === 'squad_name' ||
+      id === 'squadname' ||
+      ((id.includes('team') || label.includes('team') || id.includes('squad') || label.includes('squad')) &&
+        (id.includes('name') || label.includes('name')) &&
+        !id.includes('leader') &&
+        !label.includes('leader') &&
+        !id.includes('member') &&
+        !label.includes('member'));
+    return isLeaderName || isLeaderEmail || isLeaderReg || isLeaderPhone || isTeam;
+  };
+
+  const handleLeaderChange = (field: string, val: string) => {
+    setLeader((prev) => ({ ...prev, [field]: val }));
+    if (field === 'name') {
+      setCustomAnswers((prev) => ({
+        ...prev,
+        leader_name: val,
+        leaderName: val,
+        team_leader_name: val,
+      }));
+    } else if (field === 'email') {
+      setCustomAnswers((prev) => ({ ...prev, leader_email: val, leaderEmail: val }));
+    } else if (field === 'regNo') {
+      setCustomAnswers((prev) => ({ ...prev, leader_reg_no: val, leaderRegNo: val }));
+    } else if (field === 'phone') {
+      setCustomAnswers((prev) => ({ ...prev, leader_phone: val, leaderPhone: val }));
+    }
+  };
+
+  const handleTeamNameChange = (val: string) => {
+    setTeamName(val);
+    setCustomAnswers((prev) => ({
+      ...prev,
+      team_name: val,
+      teamName: val,
+      squad_name: val,
+    }));
+  };
+
   const isTeamMode = (currentHackathon as any)?.registrationType !== 'individual';
 
   const hasCustomForm = Boolean(
@@ -241,9 +300,10 @@ export const HackathonRegisterPage: React.FC = () => {
       return;
     }
 
-    // Validate required custom fields
+    // Validate required custom fields (excluding core fields handled in dedicated inputs)
     if (hasCustomForm && currentHackathon.customFormFields) {
       for (const field of currentHackathon.customFormFields) {
+        if (isCoreOrRosterField(field)) continue;
         const val = customAnswers[field.id];
         if (field.required) {
           if (
@@ -287,25 +347,26 @@ export const HackathonRegisterPage: React.FC = () => {
           }
         }
       }
-    } else {
-      if (!teamName.trim()) {
-        showToast({
-          type: 'warning',
-          title: 'Squad Name Required',
-          message: 'Please provide a name for your hackathon squad.',
-        });
-        return;
-      }
-      if (!leader.name.trim() || !leader.email.trim()) {
-        showToast({
-          type: 'warning',
-          title: 'Squad Leader Details Missing',
-          message: 'Please provide the leader name and email address.',
-        });
-        return;
-      }
     }
 
+    // Validate Squad Name (Always validated for team mode)
+    const effectiveTeamName =
+      teamName.trim() ||
+      customAnswers.team_name ||
+      customAnswers.teamName ||
+      customAnswers.squad_name ||
+      '';
+
+    if (isTeamMode && !effectiveTeamName.trim()) {
+      showToast({
+        type: 'warning',
+        title: 'Squad Name Required',
+        message: 'Please provide a name for your hackathon squad.',
+      });
+      return;
+    }
+
+    // Validate Team Leader Details (Always validated for squad leader)
     const creds = extractStudentCredentials(
       customAnswers,
       hasCustomForm ? currentHackathon.customFormFields : undefined,
@@ -318,35 +379,78 @@ export const HackathonRegisterPage: React.FC = () => {
     );
 
     const leaderName =
-      (hasCustomForm ? creds.studentName : leader.name.trim()) ||
       leader.name.trim() ||
-      'Student Participant';
+      customAnswers.leader_name ||
+      customAnswers.leaderName ||
+      customAnswers.team_leader_name ||
+      customAnswers.captain_name ||
+      (hasCustomForm ? creds.studentName : '') ||
+      '';
+
+    if (!leaderName.trim()) {
+      showToast({
+        type: 'warning',
+        title: 'Team Leader Name Required',
+        message: 'Please provide the full legal name for the Team Leader (Squad Captain).',
+      });
+      return;
+    }
+
     const leaderEmail =
-      (hasCustomForm ? creds.email : leader.email.trim()) ||
       leader.email.trim() ||
+      customAnswers.leader_email ||
+      customAnswers.email ||
+      (hasCustomForm ? creds.email : '') ||
       'student@std.uwu.ac.lk';
+
+    if (!leaderEmail.trim()) {
+      showToast({
+        type: 'warning',
+        title: 'Team Leader Email Required',
+        message: 'Please provide the university email address for the Team Leader.',
+      });
+      return;
+    }
+
     const rawRegNo =
-      (hasCustomForm ? creds.enrolmentId : leader.regNo.trim()) ||
       leader.regNo.trim() ||
+      customAnswers.leader_reg_no ||
+      customAnswers.reg_no ||
+      (hasCustomForm ? creds.enrolmentId : '') ||
       '';
     const formattedLeaderRegNo = formatUwuEnrolmentId(rawRegNo);
 
     if (!formattedLeaderRegNo || !isValidUwuEnrolmentId(formattedLeaderRegNo)) {
       showToast({
         type: 'error',
-        title: 'Invalid Enrolment ID Format',
+        title: 'Invalid Leader Enrolment ID',
         message:
-          'Student enrolment number must follow the official format: UWU/FAC/YY/XXX (e.g. UWU/CST/22/045).',
+          'Student enrolment number for the Team Leader must follow the official format: UWU/FAC/YY/XXX (e.g. UWU/CST/22/045).',
       });
       return;
     }
 
     const leaderPhone =
-      (hasCustomForm ? creds.phone : leader.phone.trim()) ||
       leader.phone.trim() ||
+      customAnswers.leader_phone ||
+      customAnswers.phone ||
+      (hasCustomForm ? creds.phone : '') ||
       '';
 
-    // Validate teammates added one by one
+    if (!leaderPhone.trim()) {
+      showToast({
+        type: 'warning',
+        title: 'Leader Phone Required',
+        message: 'Please provide an active mobile/WhatsApp contact number for the Team Leader.',
+      });
+      return;
+    }
+
+    // Enforce unique student enrolment IDs across leader and all teammates
+    const squadEnrolments = new Map<string, string>();
+    squadEnrolments.set(formattedLeaderRegNo.toUpperCase(), `Team Leader (${leaderName})`);
+
+    // Validate teammates added one by one and strictly prevent duplicate enrolment numbers
     const validMembers: Array<{ name: string; email: string; regNo: string; role: string }> = [];
     for (let i = 0; i < members.length; i++) {
       const m = members[i];
@@ -377,6 +481,19 @@ export const HackathonRegisterPage: React.FC = () => {
           });
           return;
         }
+
+        const upperMemberReg = formattedReg.toUpperCase();
+        if (squadEnrolments.has(upperMemberReg)) {
+          const conflictingEntity = squadEnrolments.get(upperMemberReg);
+          showToast({
+            type: 'error',
+            title: 'Duplicate Enrolment Number',
+            message: `Squad Member 0${i + 2} (${m.name}) cannot have the duplicate enrolment number "${formattedReg}". It is already assigned to ${conflictingEntity}. Every squad participant must have a unique enrolment ID.`,
+          });
+          return;
+        }
+        squadEnrolments.set(upperMemberReg, `Squad Member 0${i + 2} (${m.name})`);
+
         validMembers.push({
           name: m.name.trim(),
           email: m.email?.trim() || '',
@@ -419,7 +536,13 @@ export const HackathonRegisterPage: React.FC = () => {
     let customTeamName = '';
     for (const [k, v] of Object.entries(customAnswers)) {
       const key = k.toLowerCase();
-      if (key.includes('team') || key.includes('squad') || key.includes('group')) {
+      if (
+        (key.includes('team') || key.includes('squad') || key.includes('group')) &&
+        !key.includes('leader') &&
+        !key.includes('captain') &&
+        !key.includes('lead') &&
+        !key.includes('member')
+      ) {
         if (typeof v === 'string' && v.trim()) {
           customTeamName = v.trim();
           break;
@@ -428,11 +551,11 @@ export const HackathonRegisterPage: React.FC = () => {
     }
 
     const finalTeamName =
+      effectiveTeamName ||
       customTeamName ||
       customAnswers.team_name ||
       customAnswers.teamName ||
       customAnswers.squad_name ||
-      teamName.trim() ||
       `${leaderName}'s Squad`;
 
     const customSolutionTitle =
@@ -476,6 +599,15 @@ export const HackathonRegisterPage: React.FC = () => {
       },
     };
 
+    if (!currentHackathon || !currentHackathon.id) {
+      showToast({
+        type: 'error',
+        title: 'Hackathon Not Found',
+        message: 'No active hackathon selected for registration. Please select a valid competition.',
+      });
+      return;
+    }
+
     try {
       const res = await apiRegisterForHackathon(currentHackathon.id, payload);
       const ticket = (res as any)?.ticketNumber || (res as any)?.id || `SQUAD-${Date.now().toString().slice(-4)}`;
@@ -514,47 +646,17 @@ export const HackathonRegisterPage: React.FC = () => {
         message: `Team "${finalTeamName}" registered with code ${ticket}.`,
       });
     } catch (err: any) {
-      const duplicateData = err.data || err.response?.data?.data;
-      if (err.status === 409 || err.message?.toLowerCase().includes('already registered')) {
-        const ticket = duplicateData?.ticketNumber || duplicateData?.id || 'SQUAD-PASS';
-        const passData: EventPassData = {
-          ticketNumber: ticket,
-          teamName: finalTeamName,
-          studentName: leaderName,
-          enrolmentId: formattedLeaderRegNo,
-          email: leaderEmail,
-          phone: leaderPhone,
-          faculty: '',
-          trackName: finalTrackName,
-          membersCount: formattedMembers.length > 0 ? formattedMembers.length + 1 : 1,
-          members: formattedMembers,
-          solutionTitle: hasCustomForm ? customSolutionTitle : solutionTitle.trim(),
-          eventTitle: currentHackathon.name,
-          eventDate: currentHackathon.timelineRange && currentHackathon.timelineRange !== 'TBD' ? currentHackathon.timelineRange : '',
-          eventTime: (currentHackathon as any).eventTime || '',
-          eventVenue: currentHackathon.venue || '',
-          customResponses: Object.keys(customAnswers).length > 0 ? customAnswers : undefined,
-        };
-        setRegisteredPass(passData);
-        setConfirmedSquad({
-          ticketNumber: ticket,
-          teamName: finalTeamName,
-          leaderName: leaderName,
-          trackName: finalTrackName,
-          membersCount: formattedMembers.length > 0 ? formattedMembers.length + 1 : 1,
-        });
-        showToast({
-          type: 'info',
-          title: 'Registration Found',
-          message: 'Your squad is already registered. Your pass has been retrieved.',
-        });
-        return;
-      }
+      const errorMsg =
+        err.message ||
+        err.response?.data?.message ||
+        (err.status === 409
+          ? 'A participant or squad is already registered under this enrolment ID or email.'
+          : 'Could not submit squad registration. Please try again.');
 
       showToast({
         type: 'error',
-        title: 'Registration Failed',
-        message: err.message || 'Could not submit squad registration. Please try again.',
+        title: err.status === 409 ? 'Registration Conflict' : 'Registration Failed',
+        message: errorMsg,
       });
     }
   };
@@ -716,6 +818,12 @@ export const HackathonRegisterPage: React.FC = () => {
 
   const renderMemberIntakeSection = () => {
     const maxCapacity = currentHackathon?.teamSizeMax || 5;
+    const cleanLeaderReg = formatUwuEnrolmentId(
+      leader.regNo ||
+      customAnswers.leader_reg_no ||
+      customAnswers.reg_no ||
+      ''
+    ).toUpperCase();
 
     return (
       <div className="p-5 sm:p-6 rounded-2xl bg-slate-50/90 border border-slate-200/90 space-y-4">
@@ -725,10 +833,10 @@ export const HackathonRegisterPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <Users className="w-4 h-4 text-[#0078D4]" />
               <h4 className="text-sm font-bold text-slate-900">
-                Squad Team Members Intake
+                Team Members
               </h4>
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#0078D4] border border-blue-200">
-                ADD ONE BY ONE
+              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0078D4] border border-blue-200">
+                Add Teammates
               </span>
             </div>
             <p className="text-xs text-slate-500">
@@ -737,8 +845,8 @@ export const HackathonRegisterPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs font-mono font-bold text-slate-700 bg-white px-2.5 py-1 rounded-xl border border-slate-200 shadow-2xs">
-              Squad: <strong className="text-[#0078D4]">{members.length + 1}</strong> / {maxCapacity} Participants
+            <span className="text-xs font-semibold text-slate-700 bg-white px-3 py-1 rounded-xl border border-slate-200 shadow-2xs">
+              Team Size: <strong className="text-[#0078D4]">{members.length + 1}</strong> / {maxCapacity} Members
             </span>
           </div>
         </div>
@@ -748,8 +856,14 @@ export const HackathonRegisterPage: React.FC = () => {
           <AnimatePresence>
             {members.map((member, idx) => {
               const memberNum = idx + 2;
-              const cleanReg = member.regId ? formatUwuEnrolmentId(member.regId) : '';
+              const cleanReg = member.regId ? formatUwuEnrolmentId(member.regId).toUpperCase() : '';
               const isRegValid = cleanReg ? isValidUwuEnrolmentId(cleanReg) : null;
+              const isDuplicateOfLeader = Boolean(cleanReg && cleanLeaderReg && cleanReg === cleanLeaderReg);
+              const isDuplicateOfOtherMember = Boolean(
+                cleanReg &&
+                members.some((other, oIdx) => oIdx !== idx && other.regId && formatUwuEnrolmentId(other.regId).toUpperCase() === cleanReg)
+              );
+              const isDuplicate = isDuplicateOfLeader || isDuplicateOfOtherMember;
 
               return (
                 <motion.div
@@ -810,18 +924,30 @@ export const HackathonRegisterPage: React.FC = () => {
                           }}
                           placeholder="e.g. UWU/CST/22/045"
                           className={`w-full font-mono text-xs px-3 py-2 rounded-xl border ${
-                            isRegValid === false
+                            isDuplicate
+                              ? 'border-rose-400 bg-rose-50/50 text-rose-900 focus:ring-rose-500'
+                              : isRegValid === false
                               ? 'border-rose-300 bg-rose-50/40 text-rose-900 focus:ring-rose-500'
                               : isRegValid === true
                               ? 'border-emerald-300 bg-emerald-50/30 text-emerald-900 focus:ring-emerald-500'
                               : 'border-slate-200 bg-slate-50/50 text-slate-800 focus:bg-white focus:ring-[#0078D4]'
                           } focus:outline-none focus:ring-2`}
                         />
-                        {isRegValid === true && (
+                        {isRegValid === true && !isDuplicate && (
                           <Check className="w-3.5 h-3.5 text-emerald-600 absolute right-2.5 top-1/2 -translate-y-1/2" />
                         )}
                       </div>
-                      {isRegValid === false && (
+                      {isDuplicate && (
+                        <p className="text-[10px] font-semibold text-rose-600 mt-0.5 flex items-center gap-1">
+                          <AlertCircle className="w-3 h-3 shrink-0" />
+                          <span>
+                            {isDuplicateOfLeader
+                              ? 'Duplicate! Same as Team Leader enrolment ID.'
+                              : 'Duplicate! Already used by another squad member.'}
+                          </span>
+                        </p>
+                      )}
+                      {!isDuplicate && isRegValid === false && (
                         <p className="text-[10px] text-rose-500 mt-0.5">
                           Must follow format UWU/FAC/YY/XXX
                         </p>
@@ -879,48 +1005,48 @@ export const HackathonRegisterPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#FAFAFC]">
-      {/* 1. TOP PORTAL HEADER (Dark Navy) */}
-      <section className="bg-[#061324] text-white py-10 border-b border-slate-800">
+      {/* 1. REGISTRATION HEADER */}
+      <section className="bg-gradient-to-br from-[#F7FAFF] via-white to-[#EDF7FF] text-slate-900 py-10 border-b border-blue-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn direction="up">
             <div className="flex items-center gap-2 text-xs text-slate-400 mb-4 font-medium">
-              <Link to="/hackathons" className="hover:text-cyan-300 transition-colors">
-                Competitions
+              <Link to="/hackathons" className="hover:text-[#0078D4] transition-colors">
+                Hackathons
               </Link>
               <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
-              <Link to={`/hackathons/${currentHackathon.id}`} className="hover:text-cyan-300 transition-colors">
+              <Link to={`/hackathons/${currentHackathon.id}`} className="hover:text-[#0078D4] transition-colors">
                 {currentHackathon.name}
               </Link>
               <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
-              <span className="text-cyan-400 font-semibold">Team Registration</span>
+              <span className="text-[#0078D4] font-semibold">Team Registration</span>
             </div>
 
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                    LIVE PORTAL-- ZERO ACCOUNT REQUIRED --
+                  <span className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    Registration open
                   </span>
-                  <span className="text-[10px] text-cyan-400 font-mono">
+                  <span className="text-[10px] text-slate-500">
                     {currentHackathon.edition}
                   </span>
                 </div>
-                <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+                <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
                   {currentHackathon.name}
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
+                <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
                   {currentHackathon.tagline}
                 </p>
               </div>
 
               {/* Clock Widget */}
-              <div className="bg-[#0B172B] p-4 rounded-2xl border border-cyan-500/30 text-right self-start md:self-auto shrink-0 min-w-[200px]">
-                <div className="text-[10px] text-slate-400 uppercase font-mono flex items-center justify-end gap-1">
-                  <Clock className="w-3 h-3 text-cyan-400" />
-                  <span>REGISTRATION CLOCK</span>
+              <div className="bg-white p-4 rounded-2xl border border-blue-100 text-right self-start md:self-auto shrink-0 min-w-[200px] shadow-sm">
+                <div className="text-[10px] text-slate-500 uppercase flex items-center justify-end gap-1.5">
+                  <Clock className="w-3 h-3 text-[#0078D4]" />
+                  <span>Time remaining</span>
                 </div>
-                <div className="text-2xl font-black text-cyan-300 font-mono mt-0.5">
-                  {currentHackathon.daysRemaining ?? 12} <span className="text-sm font-sans font-normal text-slate-300">Days Left</span>
+                <div className="text-2xl font-black text-[#0078D4] mt-0.5">
+                  {currentHackathon.daysRemaining ?? 12} <span className="text-sm font-sans font-normal text-slate-500">days left</span>
                 </div>
                 {!currentHackathon.hidePrizePool && (
                   <div className="text-[10px] text-amber-300 font-mono mt-1">
@@ -998,349 +1124,94 @@ export const HackathonRegisterPage: React.FC = () => {
         <form onSubmit={handleFinalSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column: Form Builder & Roster */}
           <div className="lg:col-span-8 space-y-8">
-            {hasCustomForm ? (
-              /* DYNAMIC CUSTOM REGISTRATION FORM ONLY */
-              <FadeIn direction="up">
-                <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
-                  {/* Form Header */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-mono uppercase text-[#0078D4] font-bold bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-200">
-                          {currentHackathon.edition || 'OFFICIAL APPLICATION FORM'}
-                        </span>
-                        <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200 font-bold">
-                          REGISTRATION OPEN
-                        </span>
-                      </div>
-                      <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                        {currentHackathon.name} Registration
-                      </h3>
-                      <p className="text-xs text-slate-500 max-w-xl">
-                        {currentHackathon.tagline ||
-                          'Please complete all required fields below to register and secure your verified entry pass.'}
-                      </p>
+            {/* 1. Squad / Team Identity & Hackathon Selector Card */}
+            <FadeIn direction="up">
+              <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-mono uppercase text-[#0078D4] font-bold bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-200">
+                        {currentHackathon.edition || 'HACKATHON COMPETITION SQUAD'}
+                      </span>
+                      <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200 font-bold">
+                        REGISTRATION OPEN
+                      </span>
                     </div>
+                    <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                      {teamName ? `${teamName}` : `${currentHackathon.name} Registration`}
+                    </h3>
+                    <p className="text-xs text-slate-500 max-w-xl">
+                      {currentHackathon.tagline ||
+                        'Register your squad and team leader to secure your verified entry passes and Azure cloud credits.'}
+                    </p>
+                  </div>
 
-                    {hackathonsList.length > 1 && (
-                      <div className="self-start sm:self-auto shrink-0">
-                        <label className="text-[10px] font-mono text-slate-400 block uppercase font-bold mb-1">
-                          Select Hackathon:
+                  {hackathonsList.length > 1 && (
+                    <div className="self-start sm:self-auto shrink-0">
+                      <label className="text-[10px] font-mono text-slate-400 block uppercase font-bold mb-1">
+                        Select Hackathon:
+                      </label>
+                      <select
+                        value={selectedHackathonId}
+                        onChange={(e) => handleHackathonChange(e.target.value)}
+                        className="text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                      >
+                        {hackathonsList.map((h) => (
+                          <option key={h.id} value={h.id}>
+                            {h.name} {h.edition ? `• ${h.edition}` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Squad / Team Name */}
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Squad / Team Name {isTeamMode && <span className="text-rose-500">*</span>}
+                    </label>
+                    <input
+                      type="text"
+                      required={isTeamMode}
+                      placeholder="Enter your official team name (e.g. Azure Titans)"
+                      value={teamName}
+                      onChange={(e) => handleTeamNameChange(e.target.value)}
+                      className="w-full text-xs font-bold px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                    />
+                  </div>
+
+                  {/* Assigned Innovation Track (if hackathon has tracks) */}
+                  {currentHackathon.showTracks !== false &&
+                    currentHackathon.tracks &&
+                    currentHackathon.tracks.length > 0 &&
+                    !hasTrackInCustomForm && (
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
+                          <span>Assigned Innovation Track *</span>
+                          <span className="text-[10px] font-mono text-[#0078D4]">
+                            {currentHackathon.tracks.length} tracks available
+                          </span>
                         </label>
                         <select
-                          value={selectedHackathonId}
-                          onChange={(e) => handleHackathonChange(e.target.value)}
-                          className="text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                          value={track}
+                          onChange={(e) => setTrack(e.target.value)}
+                          className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
                         >
-                          {hackathonsList.map((h) => (
-                            <option key={h.id} value={h.id}>
-                              {h.name} {h.edition ? `• ${h.edition}` : ''}
+                          {currentHackathon.tracks.map((t) => (
+                            <option key={t.id} value={t.title}>
+                              {t.number}: {t.title}
                             </option>
                           ))}
                         </select>
                       </div>
                     )}
-                  </div>
-
-                  {/* Dynamic Custom Form Questions */}
-                  <div className="space-y-4">
-                    {(() => {
-                      let renderedRoster = false;
-                      return (
-                        <>
-                          {currentHackathon.customFormFields!.map((f: any) => {
-                            if (isMemberRosterField(f)) {
-                              if (renderedRoster) return null;
-                              renderedRoster = true;
-                              return (
-                                <div key={f.id} className="pt-2">
-                                  {renderMemberIntakeSection()}
-                                </div>
-                              );
-                            }
-
-                      const isSelect = f.type === 'select' || f.type === 'dropdown';
-                      const isTextarea = f.type === 'textarea' || f.type === 'multi_text';
-                      const isSingleCheckbox = f.type === 'checkbox';
-                      const isMultiCheckboxes = f.type === 'checkboxes';
-                      const isRadio = f.type === 'radio';
-                      const isStudentId =
-                        f.type === 'student_id' ||
-                        (f.id || '').toLowerCase().includes('enrol') ||
-                        (f.id || '').toLowerCase().includes('student_id') ||
-                        (f.id || '').toLowerCase().includes('reg_no') ||
-                        (f.id || '').toLowerCase().includes('regno') ||
-                        (f.id || '').toLowerCase() === 'reg_id' ||
-                        (f.id || '').toLowerCase() === 'reg' ||
-                        (f.label || '').toLowerCase().includes('enrolment') ||
-                        (f.label || '').toLowerCase().includes('enrollment') ||
-                        (f.label || '').toLowerCase().includes('student id') ||
-                        (f.label || '').toLowerCase().includes('student no') ||
-                        (f.label || '').toLowerCase().includes('reg no') ||
-                        (f.label || '').toLowerCase().includes('registration no') ||
-                        (f.label || '').toLowerCase().includes('registration number');
-                      const isFileUpload = f.type === 'file_upload';
-
-                      return (
-                        <div key={f.id} className="space-y-1.5">
-                          <label className="block text-xs font-semibold text-slate-700">
-                            {f.label} {f.required && <span className="text-rose-500">*</span>}
-                          </label>
-
-                          {isSelect ? (
-                            <select
-                              value={customAnswers[f.id] || ''}
-                              onChange={(e) =>
-                                setCustomAnswers({ ...customAnswers, [f.id]: e.target.value })
-                              }
-                              required={f.required}
-                              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                            >
-                              <option value="">{f.placeholder || 'Select an option'}</option>
-                              {(f.options || []).map((opt: string) => (
-                                <option key={opt} value={opt}>
-                                  {opt}
-                                </option>
-                              ))}
-                            </select>
-                          ) : isTextarea ? (
-                            <textarea
-                              rows={3}
-                              value={customAnswers[f.id] || ''}
-                              onChange={(e) =>
-                                setCustomAnswers({ ...customAnswers, [f.id]: e.target.value })
-                              }
-                              placeholder={f.placeholder || ''}
-                              required={f.required}
-                              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                            />
-                          ) : isSingleCheckbox ? (
-                            <label className="flex items-start gap-2.5 cursor-pointer select-none pt-1">
-                              <input
-                                type="checkbox"
-                                checked={Boolean(customAnswers[f.id])}
-                                onChange={(e) =>
-                                  setCustomAnswers({ ...customAnswers, [f.id]: e.target.checked })
-                                }
-                                required={f.required}
-                                className="mt-0.5 w-4 h-4 rounded text-[#0078D4] focus:ring-[#0078D4]"
-                              />
-                              <span className="text-xs text-slate-700">{f.placeholder || f.label}</span>
-                            </label>
-                          ) : isMultiCheckboxes ? (
-                            <div className="space-y-1.5 pt-1">
-                              {(f.options || []).map((opt: string) => {
-                                const selectedOpts: string[] = customAnswers[f.id] || [];
-                                const isChecked = selectedOpts.includes(opt);
-                                return (
-                                  <label key={opt} className="flex items-center gap-2 cursor-pointer select-none">
-                                    <input
-                                      type="checkbox"
-                                      checked={isChecked}
-                                      onChange={(e) => {
-                                        const next = e.target.checked
-                                          ? [...selectedOpts, opt]
-                                          : selectedOpts.filter((item) => item !== opt);
-                                        setCustomAnswers({ ...customAnswers, [f.id]: next });
-                                      }}
-                                      className="w-4 h-4 rounded text-[#0078D4] focus:ring-[#0078D4]"
-                                    />
-                                    <span className="text-xs text-slate-700">{opt}</span>
-                                  </label>
-                                );
-                              })}
-                            </div>
-                          ) : isRadio ? (
-                            <div className="space-y-1.5 pt-1">
-                              {(f.options || []).map((opt: string) => (
-                                <label key={opt} className="flex items-center gap-2 cursor-pointer select-none">
-                                  <input
-                                    type="radio"
-                                    name={f.id}
-                                    value={opt}
-                                    checked={customAnswers[f.id] === opt}
-                                    onChange={(e) =>
-                                      setCustomAnswers({ ...customAnswers, [f.id]: e.target.value })
-                                    }
-                                    required={f.required}
-                                    className="w-4 h-4 text-[#0078D4] focus:ring-[#0078D4]"
-                                  />
-                                  <span className="text-xs text-slate-700">{opt}</span>
-                                </label>
-                              ))}
-                            </div>
-                          ) : isStudentId ? (
-                            <>
-                              <input
-                                type="text"
-                                value={customAnswers[f.id] || ''}
-                                onChange={(e) =>
-                                  setCustomAnswers({ ...customAnswers, [f.id]: e.target.value.toUpperCase() })
-                                }
-                                onBlur={(e) => {
-                                  if (e.target.value) {
-                                    setCustomAnswers({
-                                      ...customAnswers,
-                                      [f.id]: formatUwuEnrolmentId(e.target.value),
-                                    });
-                                  }
-                                }}
-                                placeholder={f.placeholder || 'e.g. UWU/CST/22/045'}
-                                required={f.required}
-                                className="w-full text-xs font-mono px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                              />
-                              <p className="text-[10px] text-slate-400 mt-0.5">
-                                Format: UWU/FAC/YY/XXX (e.g. UWU/CST/22/045)
-                              </p>
-                            </>
-                          ) : isFileUpload ? (
-                            <input
-                              type="url"
-                              value={customAnswers[f.id] || ''}
-                              onChange={(e) =>
-                                setCustomAnswers({ ...customAnswers, [f.id]: e.target.value })
-                              }
-                              placeholder={f.placeholder || 'https://drive.google.com/... or GitHub link'}
-                              required={f.required}
-                              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                            />
-                          ) : (
-                            <input
-                              type={
-                                f.type === 'email'
-                                  ? 'email'
-                                  : f.type === 'number'
-                                  ? 'number'
-                                  : f.type === 'tel'
-                                  ? 'tel'
-                                  : 'text'
-                              }
-                              value={customAnswers[f.id] || ''}
-                              onChange={(e) =>
-                                setCustomAnswers({ ...customAnswers, [f.id]: e.target.value })
-                              }
-                              placeholder={f.placeholder || ''}
-                              required={f.required}
-                              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                            />
-                          )}
-                          {f.helperText && (
-                            <p className="text-[10px] text-slate-400 mt-1">{f.helperText}</p>
-                          )}
-                        </div>
-                      );
-                    })}
-
-                    {/* If custom form does not have an inline roster field, but registration is for a team, render Member Intake ONCE */}
-                    {isTeamMode && !renderedRoster && (
-                      <div className="pt-2">
-                        {renderMemberIntakeSection()}
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
-            </div>
-
-                  {/* Code of Conduct / Agreement */}
-                  <div className="pt-4 border-t border-slate-100">
-                    <label className="flex items-start gap-2.5 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={agreed}
-                        onChange={(e) => setAgreed(e.target.checked)}
-                        className="mt-0.5 rounded text-[#0078D4]"
-                      />
-                      <span className="text-xs text-slate-600 leading-relaxed">
-                        I certify that all details submitted are accurate and agree to adhere to the{' '}
-                        <strong className="text-slate-800">Microsoft Student Club UWU Code of Conduct</strong>{' '}
-                        and hackathon regulations.
-                      </span>
-                    </label>
-                  </div>
-
-                  {/* Bottom Actions */}
-                  <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                    <Link
-                      to={`/hackathons/${currentHackathon.id}`}
-                      className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold"
-                    >
-                      ← Back to Hackathon Details
-                    </Link>
-                    <motion.button
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      type="submit"
-                      className="px-6 py-2.5 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <span>Submit Hackathon Registration &amp; Generate Pass</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </motion.button>
-                  </div>
                 </div>
-              </FadeIn>
-            ) : (
-              /* DEFAULT FALLBACK SQUAD REGISTRATION */
-              <>
-                {/* Confirmed Team Identity Card & Hackathon Selector */}
-                <FadeIn direction="up">
-                  <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-mono uppercase text-slate-400 font-bold">
-                          HACKATHON COMPETITION SQUAD
-                        </span>
-                        <h3 className="text-xl font-extrabold text-slate-900">
-                          {teamName || 'Register Your Hackathon Squad'}
-                        </h3>
-                        <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2">
-                          {currentHackathon.showTracks !== false && (
-                            <>
-                              <span className="text-[#0078D4] font-medium">{track || 'Select Track'}</span>
-                              <span>•</span>
-                            </>
-                          )}
-                          <span>Configuration: <strong>{members.length + 1} of 5 Members</strong></span>
-                        </div>
-                      </div>
+              </div>
+            </FadeIn>
 
-                      <div className="flex items-center gap-2 self-start sm:self-auto">
-                        <div>
-                          <label className="text-[10px] font-mono text-slate-400 block uppercase font-bold mb-1">
-                            Selected Hackathon:
-                          </label>
-                          <select
-                            value={selectedHackathonId}
-                            onChange={(e) => handleHackathonChange(e.target.value)}
-                            className="text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                          >
-                            {hackathonsList.map((h) => (
-                              <option key={h.id} value={h.id}>
-                                {h.name} {h.edition ? `• ${h.edition}` : ''}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100">
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Squad / Team Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Enter your team name (e.g. Azure Titans)"
-                        value={teamName}
-                        onChange={(e) => setTeamName(e.target.value)}
-                        className="w-full text-xs font-bold px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                      />
-                    </div>
-                  </div>
-                </FadeIn>
-
-            {/* Team Leader Profile (Squad Captain) */}
+            {/* 2. Team Leader Profile (Squad Captain) */}
             <FadeIn direction="up" delay={0.06}>
               <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-5">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1351,7 +1222,7 @@ export const HackathonRegisterPage: React.FC = () => {
                     <div>
                       <h3 className="text-base font-bold text-slate-900">Team Leader Profile</h3>
                       <p className="text-xs text-slate-500">
-                        Primary point of contact for hackathon logistics, Azure credit keys, and presentations.
+                        Primary point of contact for hackathon logistics, team announcements, and Azure credit keys.
                       </p>
                     </div>
                   </div>
@@ -1363,34 +1234,40 @@ export const HackathonRegisterPage: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Full Legal Name *
+                      Team Leader Full Name <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
+                      placeholder="Enter leader's full legal name (e.g. Kasun Jayawardena)"
                       value={leader.name}
-                      onChange={(e) => setLeader({ ...leader, name: e.target.value })}
+                      onChange={(e) => handleLeaderChange('name', e.target.value)}
                       className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
-                      <span>University Email Address *</span>
+                      <span>
+                        University Email Address <span className="text-rose-500">*</span>
+                      </span>
                       <span className="text-[10px] text-emerald-600">.ac.lk preferred</span>
                     </label>
                     <input
                       type="email"
                       required
+                      placeholder="e.g. student@std.uwu.ac.lk"
                       value={leader.email}
-                      onChange={(e) => setLeader({ ...leader, email: e.target.value })}
+                      onChange={(e) => handleLeaderChange('email', e.target.value)}
                       className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
-                      <span>Student Enrolment / Reg Number *</span>
+                      <span>
+                        Student Enrolment / Reg Number <span className="text-rose-500">*</span>
+                      </span>
                       <span className="text-[10px] text-[#0078D4] font-mono">UWU/FAC/YY/XXX</span>
                     </label>
                     <input
@@ -1398,35 +1275,34 @@ export const HackathonRegisterPage: React.FC = () => {
                       required
                       placeholder="e.g. UWU/CST/22/045"
                       value={leader.regNo}
-                      onChange={(e) => setLeader({ ...leader, regNo: e.target.value.toUpperCase() })}
-                      onBlur={() => setLeader({ ...leader, regNo: formatUwuEnrolmentId(leader.regNo) })}
+                      onChange={(e) => handleLeaderChange('regNo', e.target.value.toUpperCase())}
+                      onBlur={() => handleLeaderChange('regNo', formatUwuEnrolmentId(leader.regNo))}
                       className="w-full text-xs font-mono px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
                     />
-                    <p className="text-[10px] text-slate-400 mt-1">
-                      Format: UWU/FAC/YY/XXX (e.g. UWU/CST/22/045)
-                    </p>
+                    <p className="text-[10px] text-slate-400 mt-1">Format: UWU/FAC/YY/XXX (e.g. UWU/CST/22/045)</p>
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Active WhatsApp Mobile Number *
+                      Active WhatsApp Mobile Number <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
+                      placeholder="e.g. +94 77 123 4567"
                       value={leader.phone}
-                      onChange={(e) => setLeader({ ...leader, phone: e.target.value })}
+                      onChange={(e) => handleLeaderChange('phone', e.target.value)}
                       className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
                     />
                   </div>
 
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Emergency Contact Number *
+                      Emergency Contact Number (Optional)
                     </label>
                     <input
                       type="text"
-                      required
+                      placeholder="e.g. +94 71 987 6543"
                       value={leader.emergencyPhone}
                       onChange={(e) => setLeader({ ...leader, emergencyPhone: e.target.value })}
                       className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
@@ -1436,144 +1312,305 @@ export const HackathonRegisterPage: React.FC = () => {
               </div>
             </FadeIn>
 
-            {/* Squad Team Members Intake */}
-            <FadeIn direction="up" delay={0.12}>
-              {renderMemberIntakeSection()}
-            </FadeIn>
+            {/* 3. Challenge Application Inquiries (if customFormFields exist with non-core fields) */}
+            {hasCustomForm &&
+              currentHackathon.customFormFields &&
+              currentHackathon.customFormFields.some((f: any) => !isCoreOrRosterField(f)) && (
+                <FadeIn direction="up" delay={0.1}>
+                  <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-5">
+                    <div className="pb-3 border-b border-slate-100">
+                      <h3 className="text-base font-bold text-slate-900">Challenge Application Inquiries</h3>
+                      <p className="text-xs text-slate-500">
+                        Additional technical and domain inquiries tailored for this competition.
+                      </p>
+                    </div>
 
-            {/* Track & Solution Blueprint */}
-            <FadeIn direction="up" delay={0.16}>
-              <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-5">
-                <div className="pb-3 border-b border-slate-100">
-                  <h3 className="text-base font-bold text-slate-900">Track & Solution Blueprint</h3>
-                  <p className="text-xs text-slate-500">
-                    Provide a brief proposal synopsis of the technical product your team plans to build.
-                  </p>
-                </div>
+                    <div className="space-y-4">
+                      {currentHackathon.customFormFields
+                        .filter((f: any) => !isCoreOrRosterField(f))
+                        .map((f: any) => {
+                          const isSelect = f.type === 'select' || f.type === 'dropdown';
+                          const isTextarea = f.type === 'textarea' || f.type === 'multi_text';
+                          const isSingleCheckbox = f.type === 'checkbox';
+                          const isMultiCheckboxes = f.type === 'checkboxes';
+                          const isRadio = f.type === 'radio';
+                          const isStudentId =
+                            f.type === 'student_id' ||
+                            (f.id || '').toLowerCase().includes('enrol') ||
+                            (f.id || '').toLowerCase().includes('student_id') ||
+                            (f.id || '').toLowerCase().includes('reg_no') ||
+                            (f.id || '').toLowerCase().includes('regno') ||
+                            (f.id || '').toLowerCase() === 'reg_id' ||
+                            (f.id || '').toLowerCase() === 'reg' ||
+                            (f.label || '').toLowerCase().includes('enrolment') ||
+                            (f.label || '').toLowerCase().includes('enrollment') ||
+                            (f.label || '').toLowerCase().includes('student id') ||
+                            (f.label || '').toLowerCase().includes('student no') ||
+                            (f.label || '').toLowerCase().includes('reg no') ||
+                            (f.label || '').toLowerCase().includes('registration no') ||
+                            (f.label || '').toLowerCase().includes('registration number');
+                          const isFileUpload = f.type === 'file_upload';
 
-                <div className="space-y-4">
-                  {currentHackathon.showTracks !== false && currentHackathon.tracks && currentHackathon.tracks.length > 0 && (
+                          return (
+                            <div key={f.id} className="space-y-1.5">
+                              <label className="block text-xs font-semibold text-slate-700">
+                                {f.label} {f.required && <span className="text-rose-500">*</span>}
+                              </label>
+
+                              {isSelect ? (
+                                <select
+                                  value={customAnswers[f.id] || ''}
+                                  onChange={(e) =>
+                                    setCustomAnswers({ ...customAnswers, [f.id]: e.target.value })
+                                  }
+                                  required={f.required}
+                                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                                >
+                                  <option value="">{f.placeholder || 'Select an option'}</option>
+                                  {(f.options || []).map((opt: string) => (
+                                    <option key={opt} value={opt}>
+                                      {opt}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : isTextarea ? (
+                                <textarea
+                                  rows={3}
+                                  value={customAnswers[f.id] || ''}
+                                  onChange={(e) =>
+                                    setCustomAnswers({ ...customAnswers, [f.id]: e.target.value })
+                                  }
+                                  placeholder={f.placeholder || ''}
+                                  required={f.required}
+                                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                                />
+                              ) : isSingleCheckbox ? (
+                                <label className="flex items-start gap-2.5 cursor-pointer select-none pt-1">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(customAnswers[f.id])}
+                                    onChange={(e) =>
+                                      setCustomAnswers({ ...customAnswers, [f.id]: e.target.checked })
+                                    }
+                                    required={f.required}
+                                    className="mt-0.5 w-4 h-4 rounded text-[#0078D4] focus:ring-[#0078D4]"
+                                  />
+                                  <span className="text-xs text-slate-700">{f.placeholder || f.label}</span>
+                                </label>
+                              ) : isMultiCheckboxes ? (
+                                <div className="space-y-1.5 pt-1">
+                                  {(f.options || []).map((opt: string) => {
+                                    const selectedOpts: string[] = customAnswers[f.id] || [];
+                                    const isChecked = selectedOpts.includes(opt);
+                                    return (
+                                      <label key={opt} className="flex items-center gap-2 cursor-pointer select-none">
+                                        <input
+                                          type="checkbox"
+                                          checked={isChecked}
+                                          onChange={(e) => {
+                                            const next = e.target.checked
+                                              ? [...selectedOpts, opt]
+                                              : selectedOpts.filter((item) => item !== opt);
+                                            setCustomAnswers({ ...customAnswers, [f.id]: next });
+                                          }}
+                                          className="w-4 h-4 rounded text-[#0078D4] focus:ring-[#0078D4]"
+                                        />
+                                        <span className="text-xs text-slate-700">{opt}</span>
+                                      </label>
+                                    );
+                                  })}
+                                </div>
+                              ) : isRadio ? (
+                                <div className="space-y-1.5 pt-1">
+                                  {(f.options || []).map((opt: string) => (
+                                    <label key={opt} className="flex items-center gap-2 cursor-pointer select-none">
+                                      <input
+                                        type="radio"
+                                        name={f.id}
+                                        value={opt}
+                                        checked={customAnswers[f.id] === opt}
+                                        onChange={(e) =>
+                                          setCustomAnswers({ ...customAnswers, [f.id]: e.target.value })
+                                        }
+                                        required={f.required}
+                                        className="w-4 h-4 text-[#0078D4] focus:ring-[#0078D4]"
+                                      />
+                                      <span className="text-xs text-slate-700">{opt}</span>
+                                    </label>
+                                  ))}
+                                </div>
+                              ) : isStudentId ? (
+                                <>
+                                  <input
+                                    type="text"
+                                    value={customAnswers[f.id] || ''}
+                                    onChange={(e) =>
+                                      setCustomAnswers({ ...customAnswers, [f.id]: e.target.value.toUpperCase() })
+                                    }
+                                    onBlur={(e) => {
+                                      if (e.target.value) {
+                                        setCustomAnswers({
+                                          ...customAnswers,
+                                          [f.id]: formatUwuEnrolmentId(e.target.value),
+                                        });
+                                      }
+                                    }}
+                                    placeholder={f.placeholder || 'e.g. UWU/CST/22/045'}
+                                    required={f.required}
+                                    className="w-full text-xs font-mono px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                                  />
+                                  <p className="text-[10px] text-slate-400 mt-0.5">
+                                    Format: UWU/FAC/YY/XXX (e.g. UWU/CST/22/045)
+                                  </p>
+                                </>
+                              ) : isFileUpload ? (
+                                <input
+                                  type="url"
+                                  value={customAnswers[f.id] || ''}
+                                  onChange={(e) =>
+                                    setCustomAnswers({ ...customAnswers, [f.id]: e.target.value })
+                                  }
+                                  placeholder={f.placeholder || 'https://drive.google.com/... or GitHub link'}
+                                  required={f.required}
+                                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                                />
+                              ) : (
+                                <input
+                                  type={
+                                    f.type === 'email'
+                                      ? 'email'
+                                      : f.type === 'number'
+                                      ? 'number'
+                                      : f.type === 'tel'
+                                      ? 'tel'
+                                      : 'text'
+                                  }
+                                  value={customAnswers[f.id] || ''}
+                                  onChange={(e) =>
+                                    setCustomAnswers({ ...customAnswers, [f.id]: e.target.value })
+                                  }
+                                  placeholder={f.placeholder || ''}
+                                  required={f.required}
+                                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                                />
+                              )}
+                              {f.helperText && (
+                                <p className="text-[10px] text-slate-400 mt-1">{f.helperText}</p>
+                              )}
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                </FadeIn>
+              )}
+
+            {/* 4. Squad Team Members Intake (if isTeamMode) */}
+            {isTeamMode && (
+              <FadeIn direction="up" delay={0.12}>
+                {renderMemberIntakeSection()}
+              </FadeIn>
+            )}
+
+            {/* 5. Track & Solution Blueprint (if not in custom form) */}
+            {!hasCustomForm && (
+              <FadeIn direction="up" delay={0.16}>
+                <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-5">
+                  <div className="pb-3 border-b border-slate-100">
+                    <h3 className="text-base font-bold text-slate-900">Track &amp; Solution Blueprint</h3>
+                    <p className="text-xs text-slate-500">
+                      Provide a brief proposal synopsis of the technical product your team plans to build.
+                    </p>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Solution Title *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={solutionTitle}
+                        onChange={(e) => setSolutionTitle(e.target.value)}
+                        placeholder="e.g. AgriSense: Autonomous Crop Stress & Soil Microclimate Predictor"
+                        className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                      />
+                    </div>
+
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
-                        <span>Assigned Innovation Track *</span>
-                        <span className="text-[10px] font-mono text-[#0078D4]">
-                          {currentHackathon.tracks.length} tracks available
-                        </span>
+                        <span>Solution Pitch &amp; Architecture Summary (Max 150 words) *</span>
+                        <span className="text-[10px] font-mono text-slate-400">84 / 150 words</span>
                       </label>
-                      <select
-                        value={track}
-                        onChange={(e) => setTrack(e.target.value)}
-                        className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                      >
-                        {currentHackathon.tracks.map((t) => (
-                          <option key={t.id} value={t.title}>
-                            {t.number}: {t.title}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Solution Title *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={solutionTitle}
-                      onChange={(e) => setSolutionTitle(e.target.value)}
-                      placeholder="e.g. AgriSense: Autonomous Crop Stress & Soil Microclimate Predictor"
-                      className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
-                      <span>Solution Pitch & Architecture Summary (Max 150 words) *</span>
-                      <span className="text-[10px] font-mono text-slate-400">84 / 150 words</span>
-                    </label>
-                    <textarea
-                      rows={4}
-                      required
-                      value={pitch}
-                      onChange={(e) => setPitch(e.target.value)}
-                      className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-2">
-                      Planned Azure & Microsoft Cloud Services (Tick all relevant)
-                    </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-                      {[
-                        'Azure OpenAI Service',
-                        'Azure IoT Hub',
-                        'Cosmos DB',
-                        'Azure Kubernetes (AKS)',
-                        'Azure Cognitive Search',
-                        'Power Platform Connectors',
-                      ].map((srv) => (
-                        <label
-                          key={srv}
-                          className={`p-2.5 rounded-xl border cursor-pointer select-none flex items-center gap-2 transition-colors ${
-                            azureServices.includes(srv)
-                              ? 'bg-blue-50/70 border-blue-300 text-[#0078D4]'
-                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={azureServices.includes(srv)}
-                            onChange={() => toggleAzureService(srv)}
-                            className="rounded text-[#0078D4]"
-                          />
-                          <span className="text-[11px] font-semibold">{srv}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="pt-2">
-                    <label className="flex items-start gap-2.5 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={agreed}
-                        onChange={(e) => setAgreed(e.target.checked)}
-                        className="mt-0.5 rounded text-[#0078D4]"
+                      <textarea
+                        rows={4}
+                        required
+                        value={pitch}
+                        onChange={(e) => setPitch(e.target.value)}
+                        className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
                       />
-                      <span className="text-xs text-slate-600 leading-relaxed">
-                        We certify that all team members are bona-fide registered undergraduate students in Sri Lanka. All proposed intellectual property code will be written during the 36-hour sprint phase in adherence with the <strong className="text-slate-800">Microsoft Student Hackathon Code of Conduct</strong> and academic honesty regulations.
-                      </span>
-                    </label>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-2">
+                        Planned Azure &amp; Microsoft Cloud Services (Tick all relevant)
+                      </label>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                        {[
+                          'Azure OpenAI Service',
+                          'Azure IoT Hub',
+                          'Cosmos DB',
+                          'Azure Kubernetes (AKS)',
+                          'Azure Cognitive Search',
+                          'Power Platform Connectors',
+                        ].map((srv) => (
+                          <label
+                            key={srv}
+                            className={`p-2.5 rounded-xl border cursor-pointer select-none flex items-center gap-2 transition-colors ${
+                              azureServices.includes(srv)
+                                ? 'bg-blue-50/70 border-blue-300 text-[#0078D4]'
+                                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={azureServices.includes(srv)}
+                              onChange={() => toggleAzureService(srv)}
+                              className="rounded text-[#0078D4]"
+                            />
+                            <span className="text-[11px] font-semibold">{srv}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </FadeIn>
+              </FadeIn>
+            )}
 
-            {/* Bottom Form Actions */}
-            <FadeIn direction="up" delay={0.22}>
-              <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() =>
-                    showToast({
-                      type: 'info',
-                      title: 'Draft Saved Locally',
-                      message: 'Draft code IX25-984 saved.',
-                    })
-                  }
-                  className="inline-flex items-center gap-1.5 text-xs text-slate-600 font-semibold hover:text-slate-900 px-3 py-2 rounded-lg hover:bg-slate-100 transition-colors"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  <span>Save Draft Code: IX25-984</span>
-                </button>
+            {/* 6. Code of Conduct & Bottom Form Actions */}
+            <FadeIn direction="up" delay={0.2}>
+              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-xs space-y-5">
+                <div>
+                  <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={agreed}
+                      onChange={(e) => setAgreed(e.target.checked)}
+                      className="mt-0.5 rounded text-[#0078D4]"
+                    />
+                    <span className="text-xs text-slate-600 leading-relaxed">
+                      We certify that all team members are registered undergraduate students in Sri Lanka. All proposed intellectual property code will be developed in adherence with the{' '}
+                      <strong className="text-slate-800">Microsoft Student Hackathon Code of Conduct</strong> and academic honesty regulations.
+                    </span>
+                  </label>
+                </div>
 
-                <div className="flex items-center gap-2">
+                <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                   <Link
                     to={`/hackathons/${currentHackathon.id}`}
-                    className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold"
+                    className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold"
                   >
                     ← Back to Hackathon Details
                   </Link>
@@ -1581,17 +1618,15 @@ export const HackathonRegisterPage: React.FC = () => {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     type="submit"
-                    className="px-6 py-2.5 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5"
+                    className="px-6 py-2.5 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>Review & Submit</span>
+                    <span>Submit Hackathon Registration &amp; Generate Pass</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </motion.button>
                 </div>
               </div>
             </FadeIn>
-          </>
-        )}
-      </div>
+          </div>
 
           {/* Right Column: Prize Pool, Eligibility Checklist & Helpdesk */}
           <div className="lg:col-span-4">

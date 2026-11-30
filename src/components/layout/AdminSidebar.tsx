@@ -30,7 +30,7 @@ export const AdminSidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> 
     { name: 'Events Management', path: '/admin/events', icon: Calendar },
     { name: 'Hackathons', path: '/admin/hackathons', icon: Trophy },
     { name: 'Registrations & Attendees', path: '/admin/registrations', icon: Users },
-    { name: 'Dynamic Form Builder', path: '/admin/form-builder', icon: FileCode2 },
+    { name: 'Form Builder', path: '/admin/form-builder', icon: FileCode2 },
     { name: 'Articles & CMS', path: '/admin/articles', icon: BookOpen },
     { name: 'Media Gallery', path: '/admin/gallery', icon: ImageIcon },
     { name: 'Team Management', path: '/admin/team', icon: UserCheck },

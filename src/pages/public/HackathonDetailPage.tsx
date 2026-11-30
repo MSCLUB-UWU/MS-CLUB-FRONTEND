@@ -123,7 +123,7 @@ export const HackathonDetailPage: React.FC = () => {
       <div className="min-h-screen bg-[#061324] flex items-center justify-center">
         <div className="text-center space-y-3">
           <div className="w-10 h-10 border-4 border-[#50E6FF] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm text-cyan-300 font-medium">Loading competition arena...</p>
+          <p className="text-sm text-cyan-300 font-medium">Getting the hackathon details ready...</p>
         </div>
       </div>
     );
@@ -134,9 +134,9 @@ export const HackathonDetailPage: React.FC = () => {
       <div className="min-h-screen bg-[#061324] text-white flex items-center justify-center px-4">
         <div className="text-center max-w-md bg-slate-900/90 border border-slate-800 p-8 rounded-3xl shadow-xl space-y-4">
           <Trophy className="w-12 h-12 text-slate-500 mx-auto" />
-          <h2 className="text-2xl font-extrabold text-white">Hackathon Not Found</h2>
+          <h2 className="text-2xl font-extrabold text-white">We couldn't find that hackathon</h2>
           <p className="text-xs text-slate-400 leading-relaxed">
-            The competition or code sprint you requested does not exist or may have expired.
+            This hackathon may have moved or ended. You can still explore what is coming up.
           </p>
           <div className="pt-2">
             <Link
@@ -197,23 +197,23 @@ export const HackathonDetailPage: React.FC = () => {
     switch (status) {
       case 'Registration Open':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-mono font-bold border border-emerald-500/40">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold border border-emerald-500/40 whitespace-nowrap">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>REGISTRATION OPEN</span>
+            <span>Registration Open</span>
           </span>
         );
       case 'Upcoming':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-mono font-bold border border-amber-500/40">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold border border-amber-500/40 whitespace-nowrap">
             <Clock className="w-3.5 h-3.5" />
-            <span>UPCOMING ARENA</span>
+            <span>Upcoming Hackathon</span>
           </span>
         );
       case 'Completed':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/20 text-cyan-300 text-xs font-mono font-bold border border-blue-500/40">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/20 text-cyan-300 text-xs font-semibold border border-blue-500/40 whitespace-nowrap">
             <Trophy className="w-3.5 h-3.5" />
-            <span>HALL OF FAME - COMPLETED</span>
+            <span>Past Event</span>
           </span>
         );
       default:
@@ -429,34 +429,34 @@ export const HackathonDetailPage: React.FC = () => {
                         size="md"
                         className="w-full h-full object-cover"
                       />
-                      <div className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-950/80 backdrop-blur-md border border-cyan-500/40 text-cyan-300">
-                        PREVIEW
+                      <div className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-950/80 backdrop-blur-md border border-cyan-500/40 text-cyan-300">
+                        Upcoming
                       </div>
                     </div>
 
                     <div className="relative z-10 space-y-2">
-                      <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[11px] font-mono font-bold bg-[#0078D4]/15 border border-[#50E6FF]/40 text-[#50E6FF] shadow-sm">
+                      <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold bg-[#0078D4]/15 border border-[#50E6FF]/40 text-[#50E6FF] shadow-sm">
                         <span className="relative flex h-2 w-2">
                           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
                           <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-400"></span>
                         </span>
-                        <span className="tracking-wider uppercase">
-                          {hackathon.comingSoonBanner?.badge || 'COMING SOON • PRE-ANNOUNCEMENT'}
+                        <span className="tracking-wide">
+                          {hackathon.comingSoonBanner?.badge || 'Coming Soon • Official Season'}
                         </span>
                       </div>
 
                       <h3 className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-[#50E6FF]">
-                        Official Reveal Ahead
+                        Details Announcing Soon
                       </h3>
 
                       <p className="text-xs text-slate-300 leading-relaxed max-w-sm mx-auto font-normal">
                         {hackathon.comingSoonBanner?.headline ||
                           hackathon.tagline ||
-                          'Challenge tracks, team registration, and Azure cloud sandbox quotas will open soon.'}
+                          'Challenge tracks, team registration, and Azure cloud resources will open soon.'}
                       </p>
                     </div>
 
-                    <div className="relative z-10 pt-3 border-t border-slate-800/80 flex items-center justify-center gap-4 text-xs font-mono text-slate-400">
+                    <div className="relative z-10 pt-3 border-t border-slate-800/80 flex items-center justify-center gap-4 text-xs font-medium text-slate-400">
                       <span>Edition: <strong className="text-cyan-400">{hackathon.edition}</strong></span>
                       <span className="text-slate-600">•</span>
                       <span>Venue: <strong className="text-slate-300">{hackathon.venue || 'UWU Campus'}</strong></span>
@@ -467,10 +467,10 @@ export const HackathonDetailPage: React.FC = () => {
                     <div className="flex items-center justify-between text-xs font-bold text-slate-300 uppercase tracking-wider">
                       <span className="flex items-center gap-1.5">
                         <Clock className="w-4 h-4 text-cyan-400" />
-                        <span>REGISTRATION CLOSES IN</span>
+                        <span>Registration Closes In</span>
                       </span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800">
-                        OFFICIAL TIMER
+                      <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800">
+                        Official Timer
                       </span>
                     </div>
 
@@ -483,7 +483,7 @@ export const HackathonDetailPage: React.FC = () => {
 
                     <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
                       <span>Cutoff: {hackathon.registrationCutoff || 'Strict deadline'}</span>
-                      <span className="text-emerald-400 font-semibold font-mono">
+                      <span className="text-emerald-400 font-semibold">
                         {hackathon.azureCredits || '$5,000 Azure Quota'}
                       </span>
                     </div>
@@ -496,8 +496,8 @@ export const HackathonDetailPage: React.FC = () => {
                       </div>
                     </Float>
                     <div>
-                      <span className="text-xs font-mono text-amber-400 uppercase tracking-wider font-bold">
-                        COMPLETED HACKATHON
+                      <span className="text-xs text-amber-400 uppercase tracking-wider font-semibold">
+                        Completed Hackathon
                       </span>
                       <h3 className="text-xl font-extrabold text-white mt-1">
                         Grand Finale Successfully Concluded
@@ -507,7 +507,7 @@ export const HackathonDetailPage: React.FC = () => {
                       </p>
                     </div>
                     {!hackathon.hidePrizePool && (
-                      <div className="pt-2 border-t border-slate-800 flex justify-center gap-4 text-xs font-mono text-slate-300">
+                      <div className="pt-2 border-t border-slate-800 flex justify-center gap-4 text-xs font-medium text-slate-300">
                         <span>Total Pool: <strong className="text-amber-300">{hackathon.totalPool}</strong></span>
                         <span>•</span>
                         <span>Grand Prize: <strong className="text-emerald-300">{hackathon.grandPrize}</strong></span>
@@ -523,7 +523,7 @@ export const HackathonDetailPage: React.FC = () => {
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
                   <span>100% Student IP Ownership &amp; Azure Credits</span>
                 </div>
-                <span className="text-[10px] font-mono text-cyan-400">UWU BADULLA</span>
+                <span className="text-xs font-medium text-cyan-400">UWU Campus, Badulla</span>
               </div>
             </div>
           </div>
@@ -537,7 +537,7 @@ export const HackathonDetailPage: React.FC = () => {
             <FadeIn direction="up">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4] font-mono">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
                     CHALLENGE TRACKS
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
@@ -568,7 +568,7 @@ export const HackathonDetailPage: React.FC = () => {
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-[#0078D4]">
+                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-[#0078D4]">
                           {track.number}
                         </span>
                         <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center shadow-xs">
@@ -587,7 +587,7 @@ export const HackathonDetailPage: React.FC = () => {
                         {track.tags.map((tag) => (
                           <span
                             key={tag}
-                            className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-medium"
+                            className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700"
                           >
                             {tag}
                           </span>
@@ -595,8 +595,9 @@ export const HackathonDetailPage: React.FC = () => {
                       </div>
 
                       <div className="flex items-center justify-between text-xs pt-1">
-                        <span className="text-slate-500 font-mono text-[11px]">
-                          <strong>{track.registeredSquads || 12}</strong> Teams Registered
+                        <span className="text-slate-600 text-xs font-medium flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5 text-[#0078D4]" />
+                          <span><strong>{track.registeredSquads || 12}</strong> Teams Registered</span>
                         </span>
                         {hackathon.status === 'Registration Open' ? (
                           <Link
@@ -607,7 +608,7 @@ export const HackathonDetailPage: React.FC = () => {
                             <ChevronRight className="w-3.5 h-3.5" />
                           </Link>
                         ) : (
-                          <span className="text-slate-400 text-[11px]">Spec Locked</span>
+                          <span className="text-slate-400 text-xs">Tracks Confirmed</span>
                         )}
                       </div>
                     </div>
@@ -625,7 +626,7 @@ export const HackathonDetailPage: React.FC = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <FadeIn direction="up">
               <div className="text-center mb-12">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4] font-mono">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
                   EVENT SCHEDULE
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
@@ -650,7 +651,7 @@ export const HackathonDetailPage: React.FC = () => {
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded ${
                         item.flagship
                           ? 'bg-amber-400 text-slate-950'
                           : item.active
@@ -659,7 +660,7 @@ export const HackathonDetailPage: React.FC = () => {
                       }`}>
                         STEP {item.step || `0${idx + 1}`}
                       </span>
-                      <span className={`text-xs font-mono font-bold ${
+                      <span className={`text-xs font-semibold ${
                         item.flagship ? 'text-cyan-300' : 'text-[#0078D4]'
                       }`}>
                         {item.date}
@@ -699,7 +700,7 @@ export const HackathonDetailPage: React.FC = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <FadeIn direction="up">
               <div className="text-center mb-12">
-                <span className="text-xs font-bold uppercase tracking-wider text-amber-500 font-mono">
+                <span className="text-xs font-bold uppercase tracking-wider text-amber-500">
                   AWARDS &amp; RECOGNITION
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
@@ -724,8 +725,8 @@ export const HackathonDetailPage: React.FC = () => {
                   >
                     {prize.isGrand && (
                       <div className="absolute top-4 right-4">
-                        <span className="text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 shadow-sm">
-                          {prize.badge || 'GRAND CHAMPION'}
+                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 shadow-sm">
+                          {prize.badge || 'Grand Champion'}
                         </span>
                       </div>
                     )}
@@ -739,12 +740,12 @@ export const HackathonDetailPage: React.FC = () => {
                             </div>
                           </Float>
                         ) : (
-                          <div className="w-12 h-12 rounded-2xl bg-blue-100 text-[#0078D4] flex items-center justify-center font-black font-mono">
+                          <div className="w-12 h-12 rounded-2xl bg-blue-100 text-[#0078D4] flex items-center justify-center font-bold text-sm">
                             0{idx + 1}
                           </div>
                         )}
                         <div>
-                          <span className={`text-[10px] font-mono font-bold block ${
+                          <span className={`text-xs font-semibold block ${
                             prize.isGrand ? 'text-amber-300' : 'text-slate-500'
                           }`}>
                             {prize.place}
@@ -757,7 +758,7 @@ export const HackathonDetailPage: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className={`text-3xl font-black font-mono tracking-tight pt-2 ${
+                      <div className={`text-2xl sm:text-3xl font-extrabold tracking-tight pt-2 ${
                         prize.isGrand ? 'text-amber-300' : 'text-slate-900'
                       }`}>
                         {prize.amount}
@@ -775,7 +776,7 @@ export const HackathonDetailPage: React.FC = () => {
                     <div className={`pt-4 border-t space-y-2 text-xs ${
                       prize.isGrand ? 'border-slate-800 text-slate-300' : 'border-slate-200 text-slate-600'
                     }`}>
-                      <strong className={`block text-[11px] uppercase tracking-wider font-mono ${
+                      <strong className={`block text-xs uppercase tracking-wider font-semibold ${
                         prize.isGrand ? 'text-cyan-300' : 'text-[#0078D4]'
                       }`}>
                         Included Perks:
@@ -806,7 +807,7 @@ export const HackathonDetailPage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-5 space-y-4">
                 <FadeIn direction="up">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4] font-mono">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
                     PARTICIPATION GUIDELINES
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
@@ -834,7 +835,7 @@ export const HackathonDetailPage: React.FC = () => {
                   ]).map((rule, idx) => (
                     <StaggerItem key={rule}>
                       <div className="flex items-start gap-3 p-4 rounded-2xl bg-white border border-slate-200 shadow-xs text-xs text-slate-700">
-                        <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 font-bold font-mono text-[11px]">
+                        <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 font-bold text-xs">
                           0{idx + 1}
                         </div>
                         <div className="leading-relaxed pt-0.5">{rule}</div>
@@ -855,7 +856,7 @@ export const HackathonDetailPage: React.FC = () => {
             <FadeIn direction="up">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4] font-mono">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
                     PARTICIPANT BENEFITS
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
@@ -865,8 +866,8 @@ export const HackathonDetailPage: React.FC = () => {
                     Every registered student squad receives dedicated Microsoft development resources, cloud passes, and direct mentorship support.
                   </p>
                 </div>
-                <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-blue-50 text-[#0078D4] font-bold border border-blue-200 self-start sm:self-auto">
-                  FREE SQUAD PERKS
+                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-[#0078D4] border border-blue-200 self-start sm:self-auto">
+                  Included for Every Team
                 </span>
               </div>
             </FadeIn>
@@ -917,14 +918,14 @@ export const HackathonDetailPage: React.FC = () => {
               <div className="bg-[#0B172B] rounded-3xl p-8 sm:p-10 border border-cyan-500/30 shadow-2xl space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
                   <div>
-                    <span className="text-[10px] font-mono font-bold text-cyan-400 uppercase tracking-wider">
+                    <span className="text-xs font-semibold text-cyan-400 uppercase tracking-wider">
                       ASSEMBLE YOUR TEAM
                     </span>
                     <h3 className="text-2xl font-extrabold text-white mt-0.5">
                       Ready to Assemble Your Squad?
                     </h3>
                   </div>
-                  <span className="text-xs font-mono px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold self-start sm:self-auto">
+                  <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 self-start sm:self-auto">
                     Registration Active
                   </span>
                 </div>
@@ -962,7 +963,7 @@ export const HackathonDetailPage: React.FC = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <FadeIn direction="up">
               <div className="text-center mb-10">
-                <span className="text-xs font-bold uppercase tracking-wider text-amber-500 font-mono">
+                <span className="text-xs font-bold uppercase tracking-wider text-amber-500">
                   COMMUNITY SHOWCASE
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
@@ -980,7 +981,7 @@ export const HackathonDetailPage: React.FC = () => {
                   <HoverCard lift={4} className="bg-slate-50 p-6 rounded-3xl border border-slate-200 shadow-xs flex flex-col justify-between space-y-4 h-full">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
+                        <span className={`text-xs font-semibold px-2.5 py-0.5 rounded ${
                           idx === 0 ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 text-slate-800'
                         }`}>
                           {team.place}
@@ -995,7 +996,7 @@ export const HackathonDetailPage: React.FC = () => {
                         {team.university}
                       </span>
                     </div>
-                    <div className="pt-3 border-t border-slate-200 text-xs font-mono font-bold text-slate-800">
+                    <div className="pt-3 border-t border-slate-200 text-xs font-semibold text-slate-800">
                       Prize: {team.prize}
                     </div>
                   </HoverCard>
@@ -1011,7 +1012,7 @@ export const HackathonDetailPage: React.FC = () => {
         <section className="py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn direction="up">
             <div className="text-center mb-10">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4] font-mono">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
                 GOT QUESTIONS?
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
@@ -1072,7 +1073,7 @@ export const HackathonDetailPage: React.FC = () => {
             <FadeIn direction="up">
               <div className="flex items-center justify-between mb-8">
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4] font-mono">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
                     MORE COMPETITIONS
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">
@@ -1099,10 +1100,10 @@ export const HackathonDetailPage: React.FC = () => {
                     <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">
+                          <span className="text-xs font-semibold text-slate-400 uppercase">
                             {item.edition}
                           </span>
-                          <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                          <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
                             item.status === 'Registration Open'
                               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                               : item.status === 'Upcoming'
@@ -1123,7 +1124,7 @@ export const HackathonDetailPage: React.FC = () => {
                       </div>
 
                       <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                        <span className={`font-mono font-bold text-xs ${item.hidePrizePool ? 'text-cyan-700' : 'text-amber-600'}`}>
+                        <span className={`font-bold text-xs ${item.hidePrizePool ? 'text-cyan-700' : 'text-amber-600'}`}>
                           {item.hidePrizePool ? 'Competitive Sprint' : item.totalPool}
                         </span>
                         <Link

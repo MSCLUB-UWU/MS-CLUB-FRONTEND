@@ -606,7 +606,7 @@ export const AdminFormBuilderPage: React.FC = () => {
           <div className="text-[11px] font-mono text-slate-500 flex items-center gap-2 mb-1">
             <span className="text-[#0078D4] font-bold">UWU.CMS // APPLICATION STUDIO</span>
             <span>•</span>
-            <span className="text-slate-500 font-mono">Dynamic Form Designer</span>
+            <span className="text-slate-500">Registration Form Builder</span>
             <span>•</span>
             <span className="text-emerald-600 font-semibold flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />

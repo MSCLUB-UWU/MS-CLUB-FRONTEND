@@ -42,7 +42,9 @@ export const AdminRegistrationsPage: React.FC = () => {
           const eventList: RegistrationRecord[] = res.eventRegistrations || [];
           const hackList: RegistrationRecord[] = (res.hackathonRegistrations || []).map((h: any) => ({
             id: h.ticketNumber || h.id,
-            studentName: h.teamName ? `${h.teamName} (Lead: ${h.leaderName})` : h.leaderName,
+            studentName: h.leaderName || 'Squad Captain',
+            leaderName: h.leaderName || 'Squad Captain',
+            teamName: h.teamName || '',
             email: h.leaderEmail || '',
             enrolmentId: h.leaderRegNo || '',
             faculty: h.faculty || '—',
@@ -202,6 +204,8 @@ export const AdminRegistrationsPage: React.FC = () => {
   const filtered = registrations.filter((r) => {
     const matchesSearch =
       r.studentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      Boolean(r.leaderName && r.leaderName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      Boolean(r.teamName && r.teamName.toLowerCase().includes(searchTerm.toLowerCase())) ||
       r.enrolmentId.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (r.email && r.email.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesEvent = selectedEventFilter === 'All' || r.eventTitle === selectedEventFilter;
@@ -346,7 +350,12 @@ export const AdminRegistrationsPage: React.FC = () => {
             <span>•</span>
             {selectedStudent ? (
               <span className="text-slate-600">
-                Inspecting student: <strong>{selectedStudent.studentName}</strong> ({selectedStudent.enrolmentId})
+                Inspecting: <strong>{selectedStudent.leaderName || selectedStudent.studentName}</strong> ({selectedStudent.enrolmentId})
+                {selectedStudent.teamName && (
+                  <span className="ml-2 text-slate-800 font-medium">
+                    • Squad: <strong>{selectedStudent.teamName}</strong>
+                  </span>
+                )}
               </span>
             ) : (
               <span className="text-slate-500">No student selected</span>
@@ -419,12 +428,27 @@ export const AdminRegistrationsPage: React.FC = () => {
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-[#0078D4] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                          {item.studentName.slice(0, 2).toUpperCase()}
+                          {(item.leaderName || item.studentName).slice(0, 2).toUpperCase()}
                         </div>
                         <div>
-                          <div className="font-bold text-slate-900">{item.studentName}</div>
-                          <div className="text-[11px] text-slate-400 font-mono flex items-center gap-1.5">
-                            <span>{item.enrolmentId}</span>
+                          <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                            <span>{item.leaderName || item.studentName}</span>
+                            {item.registrationType === 'hackathon' && (
+                              <span className="text-[9px] font-mono font-bold text-[#0078D4] bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200">
+                                Team Leader
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-slate-500 font-mono flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <span className="text-[#0078D4] font-semibold">{item.enrolmentId}</span>
+                            {item.teamName && (
+                              <>
+                                <span className="text-slate-300">•</span>
+                                <span className="font-semibold text-slate-700 font-sans">
+                                  Squad: <strong className="text-slate-900">{item.teamName}</strong>
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -498,19 +522,34 @@ export const AdminRegistrationsPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-[#0078D4] text-white flex items-center justify-center font-bold text-base shadow-sm">
-                {selectedStudent.studentName.slice(0, 2).toUpperCase()}
+                {(selectedStudent.leaderName || selectedStudent.studentName).slice(0, 2).toUpperCase()}
               </div>
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-lg font-extrabold text-slate-900">
-                    {selectedStudent.studentName}
+                    {selectedStudent.leaderName || selectedStudent.studentName}
                   </h3>
+                  {selectedStudent.registrationType === 'hackathon' && (
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-50 text-[#0078D4] border border-blue-200 font-bold">
+                      TEAM LEADER
+                    </span>
+                  )}
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
                     Verified
                   </span>
                 </div>
-                <div className="text-xs text-slate-400 font-mono mt-0.5">
-                  {selectedStudent.enrolmentId}
+                <div className="text-xs text-slate-400 font-mono mt-0.5 flex flex-wrap items-center gap-2">
+                  <span>
+                    Student ID: <strong className="text-slate-700">{selectedStudent.enrolmentId}</strong>
+                  </span>
+                  {selectedStudent.teamName && (
+                    <>
+                      <span>•</span>
+                      <span className="text-slate-600 font-sans font-semibold">
+                        Squad / Team: <strong className="text-[#0078D4]">{selectedStudent.teamName}</strong>
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -559,31 +598,63 @@ export const AdminRegistrationsPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-            <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Email Address</span>
-              <strong className="text-slate-900 mt-0.5 block truncate">{selectedStudent.email || 'N/A'}</strong>
-            </div>
+            {selectedStudent.registrationType === 'hackathon' ? (
+              <>
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Team Leader Name</span>
+                  <strong className="text-slate-900 mt-0.5 block truncate">
+                    {selectedStudent.leaderName || selectedStudent.studentName}
+                  </strong>
+                </div>
 
-            <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Target Event / Squad</span>
-              <strong className="text-[#0078D4] mt-0.5 block truncate">
-                {selectedStudent.eventTitle || 'Individual Event Attendee'}
-              </strong>
-            </div>
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Squad / Team Name</span>
+                  <strong className="text-[#0078D4] mt-0.5 block truncate">
+                    {selectedStudent.teamName || 'Solo Entry'}
+                  </strong>
+                </div>
 
-            <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Faculty & Department</span>
-              <strong className="text-slate-900 mt-0.5 block truncate">
-                {selectedStudent.faculty} • {selectedStudent.department || 'Undergraduate'}
-              </strong>
-            </div>
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Leader Email Address</span>
+                  <strong className="text-slate-900 mt-0.5 block truncate">{selectedStudent.email || 'N/A'}</strong>
+                </div>
 
-            <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Ticket ID & Check-In</span>
-              <strong className="text-emerald-700 mt-0.5 block font-mono truncate">
-                {selectedStudent.id} • {selectedStudent.status}
-              </strong>
-            </div>
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Ticket ID &amp; Status</span>
+                  <strong className="text-emerald-700 mt-0.5 block font-mono truncate">
+                    {selectedStudent.id} • {selectedStudent.status}
+                  </strong>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Email Address</span>
+                  <strong className="text-slate-900 mt-0.5 block truncate">{selectedStudent.email || 'N/A'}</strong>
+                </div>
+
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Target Event / Squad</span>
+                  <strong className="text-[#0078D4] mt-0.5 block truncate">
+                    {selectedStudent.eventTitle || 'Individual Event Attendee'}
+                  </strong>
+                </div>
+
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Faculty &amp; Department</span>
+                  <strong className="text-slate-900 mt-0.5 block truncate">
+                    {selectedStudent.faculty} • {selectedStudent.department || 'Undergraduate'}
+                  </strong>
+                </div>
+
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Ticket ID &amp; Check-In</span>
+                  <strong className="text-emerald-700 mt-0.5 block font-mono truncate">
+                    {selectedStudent.id} • {selectedStudent.status}
+                  </strong>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Custom Responses from Form Builder */}
@@ -591,7 +662,7 @@ export const AdminRegistrationsPage: React.FC = () => {
             Object.keys(selectedStudent.customResponses).length > 0 && (
               <div className="pt-3 border-t border-slate-100 space-y-2">
                 <span className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-2">
-                  <span>Custom Dynamic Form Responses</span>
+                  <span>Application answers</span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 text-[#0078D4] border border-blue-200">
                     FORM BUILDER
                   </span>

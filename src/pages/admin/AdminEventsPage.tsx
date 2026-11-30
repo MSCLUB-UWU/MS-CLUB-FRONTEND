@@ -484,11 +484,11 @@ export const AdminEventsPage: React.FC = () => {
                     {editingEvent ? `Edit Event: ${editingEvent.title}` : 'Create New Event'}
                   </h3>
                   <span className="text-[10px] font-mono bg-blue-50 text-[#0078D4] font-bold px-2 py-0.5 rounded border border-blue-200">
-                    {editingEvent ? 'EDITING EVENT' : 'NEW EVENT STUDIO'}
+                    {editingEvent ? 'Editing Event' : 'New Event'}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Configure session metadata, agendas, seat quotas, descriptions, and dynamic registration settings.
+                  Add the session details, agenda, available seats, and registration questions.
                 </p>
               </div>
             </div>
@@ -781,13 +781,13 @@ export const AdminEventsPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Curated Technical Schedule (Agenda Modules) */}
+              {/* Session agenda */}
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                       <Clock className="w-4 h-4 text-[#0078D4]" />
-                      <span>Curated Technical Schedule ({formState.agenda.length} Modules)</span>
+                      <span>Session Schedule ({formState.agenda.length} sessions)</span>
                     </span>
                     <span className="text-[10px] text-slate-500">
                       Edit timeslots, durations, module titles, topics covered, and technology tags.
@@ -1039,7 +1039,7 @@ export const AdminEventsPage: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="font-semibold text-slate-800 block">Show Curated Schedule</span>
+                    <span className="font-semibold text-slate-800 block">Show Session Schedule</span>
                     <span className="text-[10px] text-slate-400">Display agenda timeline module</span>
                   </div>
                   <input

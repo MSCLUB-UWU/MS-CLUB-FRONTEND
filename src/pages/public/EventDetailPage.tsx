@@ -376,13 +376,13 @@ export const EventDetailPage: React.FC = () => {
                 <div>
                   <span className="text-slate-400 block text-[11px]">Date & Time</span>
                   <strong className="text-white mt-1 block">{event.date}</strong>
-                  <span className="text-cyan-300 text-[10px] font-mono">{event.time}</span>
+                  <span className="text-cyan-300 text-xs font-semibold">{event.time}</span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[11px]">Venue & Mode</span>
                   <strong className="text-white mt-1 block truncate">{event.venue}</strong>
-                  <span className="text-emerald-400 text-[10px]">
-                    {event.isHybrid ? 'Hybrid (Physical + MS Teams)' : 'Physical In-Person'}
+                  <span className="text-emerald-400 text-xs">
+                    {event.isHybrid ? 'Hybrid (Physical + Online)' : 'Physical In-Person'}
                   </span>
                 </div>
                 <div>
@@ -404,7 +404,7 @@ export const EventDetailPage: React.FC = () => {
             <ScaleIn delay={0.15} className="lg:col-span-4 self-center">
               <div className="bg-slate-900/90 rounded-2xl p-5 border border-slate-800 space-y-3">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold uppercase tracking-wider text-slate-300">SEAT ALLOCATION</span>
+                  <span className="font-bold uppercase tracking-wider text-slate-300">Seats for this session</span>
                   <span className="font-bold text-cyan-300">
                     {Math.min(100, Math.round(((event.bookedSeats || 0) / (event.capacity || 100)) * 100))}% Filled
                   </span>
@@ -420,7 +420,7 @@ export const EventDetailPage: React.FC = () => {
                   />
                 </div>
                 <div className="flex justify-between text-xs text-slate-400 pt-1 border-t border-slate-800/80">
-                  <span>{event.bookedSeats || 0} Registered</span>
+                  <span>{event.bookedSeats || 0} people joining</span>
                   <span className="text-amber-400 font-semibold">
                     {Math.max(0, (event.capacity || 100) - (event.bookedSeats || 0))} Seats Remaining
                   </span>
@@ -507,8 +507,9 @@ export const EventDetailPage: React.FC = () => {
                       <Clock className="w-5 h-5 text-[#0078D4]" />
                       <span>Workshop Agenda &amp; Hands-On Schedule</span>
                     </h2>
-                    <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-blue-50 text-[#0078D4] font-bold">
-                      {event.agenda.length} Agenda Modules
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-[#0078D4] border border-blue-200/80 whitespace-nowrap">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>{event.agenda.length} Sessions</span>
                     </span>
                   </div>
 
@@ -519,10 +520,10 @@ export const EventDetailPage: React.FC = () => {
                           className="flex items-start gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100 hover:bg-blue-50/40 transition-colors"
                         >
                           <div className="w-16 shrink-0 text-center">
-                            <span className="text-xs font-bold font-mono text-[#0078D4] block">
+                            <span className="text-xs font-bold text-[#0078D4] block">
                               {item.time.split(' ')[0]}
                             </span>
-                            <span className="text-[10px] text-slate-400 font-mono block">
+                            <span className="text-xs text-slate-400 block">
                               {item.duration}
                             </span>
                           </div>
@@ -536,7 +537,7 @@ export const EventDetailPage: React.FC = () => {
                                 {item.tags.map((t) => (
                                   <span
                                     key={t}
-                                    className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600"
+                                    className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600"
                                   >
                                     {t}
                                   </span>
@@ -561,8 +562,9 @@ export const EventDetailPage: React.FC = () => {
                       <Users className="w-5 h-5 text-[#0078D4]" />
                       <span>Meet Your Mentors &amp; Instructors ({event.instructors.length})</span>
                     </h2>
-                    <span className="text-[10px] font-mono text-cyan-700 bg-cyan-50 px-2.5 py-1 rounded-full border border-cyan-200 font-bold">
-                      SESSION MENTORS
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-700 bg-cyan-50 px-3 py-1 rounded-full border border-cyan-200 whitespace-nowrap">
+                      <Users className="w-3.5 h-3.5 text-cyan-600" />
+                      <span>Workshop Mentors</span>
                     </span>
                   </div>
 
@@ -585,7 +587,7 @@ export const EventDetailPage: React.FC = () => {
                             <p className="text-xs text-slate-600 leading-relaxed">{inst.bio}</p>
                           )}
                           {inst.handle && (
-                            <span className="text-[10px] font-mono text-slate-400 font-medium">
+                            <span className="text-xs text-slate-400 font-medium">
                               {inst.handle}
                             </span>
                           )}
@@ -606,8 +608,9 @@ export const EventDetailPage: React.FC = () => {
                       <Award className="w-5 h-5 text-amber-500" />
                       <span>What's Included &amp; Workshop Perks</span>
                     </h2>
-                    <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
-                      FREE FOR ALL ATTENDEES
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Free For All Students</span>
                     </span>
                   </div>
 
@@ -978,9 +981,9 @@ export const EventDetailPage: React.FC = () => {
                           <span>Complete Free Registration</span>
                         </motion.button>
 
-                        <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[10px] text-slate-400">
+                        <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
                           <Shield className="w-3 h-3 text-emerald-600" />
-                          <span>Zero Login: Digital QR gate pass & MS Teams link dispatched immediately.</span>
+                          <span>Instant Confirmation: Digital pass and session link are generated immediately.</span>
                         </div>
                       </div>
                     </form>
@@ -998,8 +1001,8 @@ export const EventDetailPage: React.FC = () => {
                       <CheckCircle2 className="w-6 h-6" />
                     </div>
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                        Admittance Confirmed
+                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full text-emerald-700 bg-emerald-50 border border-emerald-200">
+                        Registration Confirmed
                       </span>
                       <h4 className="text-lg font-extrabold text-slate-900 mt-1">
                         You're Registered!
@@ -1014,7 +1017,7 @@ export const EventDetailPage: React.FC = () => {
                       <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#F25022] via-[#7FBA00] via-[#00A4EF] to-[#FFB900]" />
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span className="text-[10px] font-mono text-cyan-400 font-bold uppercase tracking-wider">
+                          <span className="text-xs text-cyan-400 font-semibold uppercase tracking-wider">
                             MS Club UWU Pass
                           </span>
                           <h5 className="text-xs font-bold text-white mt-0.5 line-clamp-1">

@@ -253,7 +253,7 @@ const HackathonEditorFormBody: React.FC<{
     {
       key: 'showTracks',
       title: 'Problem Statements & Tracks',
-      desc: 'Challenge tracks, technical rubrics, domain tags, and squad counters.',
+      desc: 'Challenge tracks, topic tags, and team entry counts.',
       icon: Sparkles,
     },
     {
@@ -271,13 +271,13 @@ const HackathonEditorFormBody: React.FC<{
     {
       key: 'showEligibility',
       title: 'Rules & Eligibility Criteria',
-      desc: 'Student enrollment conditions, squad bounds, and university ID rules.',
+      desc: 'Student eligibility, team size limits, and university ID rules.',
       icon: Shield,
     },
     {
       key: 'showRegistration',
-      title: 'Fast-Track Squad Registration CTA',
-      desc: 'Public team application form, squad roster input, and direct pass generation.',
+      title: 'Team Registration',
+      desc: 'Public team application form, member details, and registration pass.',
       icon: Users,
     },
     {
@@ -1030,7 +1030,7 @@ const HackathonEditorFormBody: React.FC<{
             <div className="flex items-center justify-between pb-2 border-b border-slate-200">
               <div>
                 <h4 className="font-bold text-slate-900 text-xs">
-                  Curated Technical Schedule & Milestones ({(formData.timeline || []).length})
+                  Event Schedule & Milestones ({(formData.timeline || []).length})
                 </h4>
                 <p className="text-[11px] text-slate-500">
                   Define the hackathon sprint dates, submission rounds, and pitch marathon schedule.
@@ -2387,7 +2387,13 @@ export const AdminHackathonsPage: React.FC = () => {
       squadFilterMode === 'all' ||
       !s.hackathonId ||
       !selectedHackathonId ||
-      s.hackathonId === selectedHackathonId;
+      s.hackathonId === selectedHackathonId ||
+      (currentHackathon && (
+        s.hackathonId === currentHackathon.id ||
+        s.hackathonId === (currentHackathon as any)._id ||
+        (s.hackathonName && currentHackathon.name && s.hackathonName.trim().toLowerCase() === currentHackathon.name.trim().toLowerCase()) ||
+        (s.hackathonId && currentHackathon.id && s.hackathonId.trim().toLowerCase() === currentHackathon.id.trim().toLowerCase())
+      ));
     const term = searchTerm.toLowerCase().trim();
     const matchesSearch =
       !term ||
@@ -3274,7 +3280,7 @@ export const AdminHackathonsPage: React.FC = () => {
             Hackathon &amp; Competition Management
           </h1>
           <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-            Configure flagship hackathons, manage problem tracks, squad quotas, mentor pools, and evaluation rubrics.
+            Create hackathons, organize challenge tracks, manage team spaces, and review applications.
           </p>
         </div>
 
@@ -3773,19 +3779,21 @@ export const AdminHackathonsPage: React.FC = () => {
             {/* Top Toolbar */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-slate-100">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <h3 className="font-extrabold text-base text-slate-900 tracking-tight">
-                    Hackathon Registrations: Squads &amp; Student Roster
+                    Registered Teams &amp; Student Roster
                   </h3>
-                  <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0078D4] border border-blue-200">
-                    {filteredSquads.length} Teams
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-[#0078D4] border border-blue-200/90 whitespace-nowrap shadow-2xs">
+                    <Users className="w-3.5 h-3.5 text-[#0078D4]" />
+                    <span>{filteredSquads.length} {filteredSquads.length === 1 ? 'Team' : 'Teams'}</span>
                   </span>
-                  <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    {allParticipants.length} Participants
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/90 whitespace-nowrap shadow-2xs">
+                    <GraduationCap className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>{allParticipants.length} {allParticipants.length === 1 ? 'Participant' : 'Participants'}</span>
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Showing live registrations for {currentHackathon.name}. Audit groups, inspect individual student credentials, and export comprehensive rosters.
+                <p className="text-xs text-slate-500 mt-1">
+                  View registrations for {currentHackathon.name}. Review teams, inspect student details, and export formatted rosters.
                 </p>
               </div>
 
@@ -3967,7 +3975,7 @@ export const AdminHackathonsPage: React.FC = () => {
                         </td>
                         <td className="py-3 px-3 text-slate-600">
                           <div className="text-slate-900 font-semibold flex items-center gap-1.5">
-                            <span className="text-[10px]">👑</span>
+                            <Award className="w-3.5 h-3.5 text-amber-500" />
                             <span>{squad.leaderName}</span>
                           </div>
                           <div className="text-[10px] text-[#0078D4] font-mono font-bold">
@@ -4120,7 +4128,7 @@ export const AdminHackathonsPage: React.FC = () => {
                           </td>
                           <td className="py-3 px-3 text-slate-600 whitespace-nowrap">
                             <div className="text-slate-900 font-semibold flex items-center gap-1.5">
-                              <span className="text-[10px]">👑</span>
+                              <Award className="w-3.5 h-3.5 text-amber-500" />
                               <span>{squad.leaderName}</span>
                             </div>
                             <div className="text-[10px] text-[#0078D4] font-mono font-bold">
@@ -4299,7 +4307,7 @@ export const AdminHackathonsPage: React.FC = () => {
                       <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
                         <td className="py-3 px-3">
                           <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                            <span>{p.isLeader ? '👑' : '👤'}</span>
+                            <span>{p.isLeader ? <Award className="w-3.5 h-3.5 text-amber-500" /> : <Users className="w-3.5 h-3.5 text-slate-500" />}</span>
                             <span>{p.name}</span>
                           </div>
                           <span
@@ -5027,11 +5035,11 @@ export const AdminHackathonsPage: React.FC = () => {
             {/* Column Categories List */}
             <div className="p-6 overflow-y-auto space-y-6 flex-1">
               {[
-                { key: 'squad', title: 'Squad Profile & Info', icon: '🏢' },
-                { key: 'captain', title: 'Squad Captain (Leader)', icon: '👑' },
-                { key: 'members', title: 'Teammates & Members', icon: '👥' },
-                { key: 'project', title: 'Project & Technical Blueprint', icon: '💡' },
-                { key: 'custom', title: 'Application Form Questions', icon: '📋' },
+                { key: 'squad', title: 'Team Profile & Info', icon: 'team' },
+                { key: 'captain', title: 'Team Captain', icon: 'captain' },
+                { key: 'members', title: 'Teammates & Members', icon: 'members' },
+                { key: 'project', title: 'Project & Technical Details', icon: 'project' },
+                { key: 'custom', title: 'Application Questions', icon: 'form' },
               ].map((cat) => {
                 const cols = allAvailableColumns.filter(
                   (c) =>
@@ -5048,7 +5056,13 @@ export const AdminHackathonsPage: React.FC = () => {
                   <div key={cat.key} className="space-y-2.5">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                        <span>{cat.icon}</span>
+                        <span className="w-5 h-5 rounded-md bg-slate-100 flex items-center justify-center">
+                          {cat.icon === 'team' && <Layers className="w-3 h-3 text-slate-600" />}
+                          {cat.icon === 'captain' && <Award className="w-3 h-3 text-amber-600" />}
+                          {cat.icon === 'members' && <Users className="w-3 h-3 text-blue-600" />}
+                          {cat.icon === 'project' && <FileText className="w-3 h-3 text-cyan-600" />}
+                          {cat.icon === 'form' && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
+                        </span>
                         <span>{cat.title}</span>
                       </span>
                       <span className="text-[10px] text-slate-400 font-mono font-semibold">

@@ -48,7 +48,7 @@ export const AdminSettingsPage: React.FC = () => {
     heroTitle: "Empowering Tomorrow's Cloud Innovators",
     heroSubtitle: 'The premier student technology community powered by Microsoft Azure, AI, and developer tools at Uva Wellassa University.',
     announcementEnabled: true,
-    announcementText: '⚡ Registrations now open for upcoming cloud bootcamps & tech challenges!',
+    announcementText: 'Registrations are now open for upcoming cloud bootcamps and tech challenges.',
     announcementLink: '/events',
 
     // Tab 3: Vision, Mission & Pillars
@@ -480,7 +480,7 @@ export const AdminSettingsPage: React.FC = () => {
                     value={settings.announcementText}
                     onChange={(e) => setSettings({ ...settings, announcementText: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                    placeholder="e.g. ⚡ Registrations now open for upcoming cloud hackathon!"
+                    placeholder="e.g. Registrations are now open for the upcoming cloud hackathon."
                   />
                 </div>
 

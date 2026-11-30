@@ -683,10 +683,31 @@ export function extractStudentCredentials(
         enrolmentId = String(val).trim();
       }
 
-      // Check name
-      if (
+      // Check name (prioritize leader/captain, exclude pure team/squad names)
+      const isTeamField =
+        fid.includes('team') ||
+        flabel.includes('team') ||
+        fid.includes('squad') ||
+        flabel.includes('squad') ||
+        fid.includes('group') ||
+        flabel.includes('group');
+      const isLeaderField =
+        fid.includes('leader') ||
+        flabel.includes('leader') ||
+        fid.includes('captain') ||
+        flabel.includes('captain') ||
+        fid.includes('lead');
+
+      if (isLeaderField && (fid.includes('name') || flabel.includes('name') || !fid.includes('role'))) {
+        studentName = String(val).trim();
+      } else if (
         !studentName &&
-        (fid.includes('name') || flabel.includes('name') || flabel.includes('attendee'))
+        !isTeamField &&
+        (fid.includes('name') ||
+          flabel.includes('name') ||
+          flabel.includes('attendee') ||
+          fid.includes('student') ||
+          flabel.includes('student'))
       ) {
         studentName = String(val).trim();
       }
@@ -760,10 +781,35 @@ export function extractStudentCredentials(
   }
 
   if (!studentName) {
+    // First look for leader / captain / attendee / student name in custom responses
     for (const [k, v] of Object.entries(customResponses)) {
-      if (k.toLowerCase().includes('name')) {
+      const key = k.toLowerCase();
+      if (
+        (key.includes('leader') ||
+          key.includes('captain') ||
+          key.includes('lead') ||
+          key.includes('student') ||
+          key.includes('attendee')) &&
+        key.includes('name')
+      ) {
         studentName = String(v).trim();
         break;
+      }
+    }
+    // Then general name excluding team/squad/group
+    if (!studentName) {
+      for (const [k, v] of Object.entries(customResponses)) {
+        const key = k.toLowerCase();
+        if (
+          key.includes('name') &&
+          !key.includes('team') &&
+          !key.includes('squad') &&
+          !key.includes('group') &&
+          !key.includes('member')
+        ) {
+          studentName = String(v).trim();
+          break;
+        }
       }
     }
   }
@@ -777,8 +823,14 @@ export function extractStudentCredentials(
     }
   }
 
-  // 3. Fallback to fallbackFormData
-  if (!studentName && fallbackFormData?.name) studentName = fallbackFormData.name.trim();
+  // 3. Fallback to fallbackFormData (prioritize fallbackFormData.name if studentName looks like a team name or is empty)
+  if (fallbackFormData?.name && fallbackFormData.name.trim()) {
+    if (!studentName || studentName.toLowerCase().includes('team') || studentName.toLowerCase().includes('squad')) {
+      studentName = fallbackFormData.name.trim();
+    }
+  } else if (!studentName && fallbackFormData?.name) {
+    studentName = fallbackFormData.name.trim();
+  }
   if (!email && fallbackFormData?.email) email = fallbackFormData.email.trim();
   if (!enrolmentId && fallbackFormData?.regNo) enrolmentId = fallbackFormData.regNo.trim();
   if (!enrolmentId && fallbackFormData?.enrolmentNo)

@@ -101,18 +101,18 @@ export const AdminOverviewPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="text-[11px] font-mono text-slate-500 flex items-center gap-2 mb-1.5">
-            <span className="text-[#0078D4] font-bold">MS CLUB UWU // PORTAL</span>
+            <span className="text-[#0078D4] font-bold">MS CLUB UWU</span>
             <span>•</span>
             <span className="flex items-center gap-1.5 text-emerald-600 font-semibold">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              Connected to MongoDB
+              Website data is up to date
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Admin Console & Content Hub
+            Welcome to the admin dashboard
           </h1>
           <p className="text-xs text-slate-600 mt-1 max-w-2xl leading-relaxed">
-            Manage public website content, publish national hackathons, organize masterclasses, and monitor student registrations across Uva Wellassa University.
+            Manage website content, plan events and hackathons, and keep track of student registrations in one place.
           </p>
         </div>
 

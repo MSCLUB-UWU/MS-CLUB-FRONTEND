@@ -198,6 +198,8 @@ export interface TeamMember {
 export interface RegistrationRecord {
   id: string;
   studentName: string;
+  leaderName?: string;
+  teamName?: string;
   email: string;
   enrolmentId: string;
   faculty: string;
