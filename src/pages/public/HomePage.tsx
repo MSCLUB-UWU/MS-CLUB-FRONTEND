@@ -49,6 +49,8 @@ import {
   AnimatedCounter,
   ScaleIn,
 } from '../../components/common/MotionWrapper';
+import { DotPattern } from '@/registry/magicui/dot-pattern';
+import { cn } from '@/lib/utils';
 
 const getEventStartDate = (date: string): number => {
   const startDate = date.replace(/(\d{1,2})[–-]\d{1,2}/, '$1');
@@ -166,6 +168,11 @@ export const HomePage: React.FC = () => {
 
       {/* 1. HERO SECTION */}
       <section className="relative isolate overflow-hidden border-b border-slate-200/80 bg-gradient-to-br from-[#f3f8ff] via-white to-[#f8fbff] py-14 sm:py-20 lg:py-24">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(450px_circle_at_center,white,transparent)] sm:[mask-image:radial-gradient(650px_circle_at_center,white,transparent)]"
+          )}
+        />
         <motion.div
           className="pointer-events-none absolute -right-36 -top-32 -z-10 h-[28rem] w-[28rem] rounded-full bg-sky-200/35 blur-3xl"
           animate={{ scale: [1, 1.12, 1], opacity: [0.35, 0.6, 0.35] }}
@@ -661,7 +668,12 @@ export const HomePage: React.FC = () => {
 
 
       {/* 3. CLUB INTRODUCTION ("A Community Built for Curious Minds") */}
-      <section className="py-16 sm:py-24 bg-white border-b border-slate-200">
+      <section className="relative overflow-hidden py-16 sm:py-24 bg-white border-b border-slate-200">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(550px_circle_at_center,white,transparent)]"
+          )}
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Ecosystem Showcase */}
@@ -869,7 +881,12 @@ export const HomePage: React.FC = () => {
 
       {/* 5. GOOD THINGS ARE COMING UP (Grid) */}
       {otherUpcomingEvents.length > 0 && (
-        <section className="py-16 sm:py-24 bg-white border-b border-slate-200">
+        <section className="relative overflow-hidden py-16 sm:py-24 bg-white border-b border-slate-200">
+          <DotPattern
+            className={cn(
+              "[mask-image:radial-gradient(600px_circle_at_center,white,transparent)]"
+            )}
+          />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <FadeIn direction="up">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
@@ -1040,7 +1057,12 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 7. FEATURED ARTICLES ("Ideas, Insights & Innovation") */}
-      <section className="py-16 sm:py-24 bg-white border-b border-slate-200">
+      <section className="relative overflow-hidden py-16 sm:py-24 bg-white border-b border-slate-200">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(600px_circle_at_center,white,transparent)]"
+          )}
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn direction="up">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
@@ -1233,7 +1255,12 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 9. VALUE PROPOSITION ("Find Your People. Build Your Future") */}
-      <section className="py-16 sm:py-24 bg-white border-b border-slate-200">
+      <section className="relative overflow-hidden py-16 sm:py-24 bg-white border-b border-slate-200">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(550px_circle_at_center,white,transparent)]"
+          )}
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn direction="up">
             <div className="text-center max-w-2xl mx-auto mb-14">

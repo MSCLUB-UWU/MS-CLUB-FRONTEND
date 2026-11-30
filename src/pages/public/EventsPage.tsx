@@ -41,6 +41,8 @@ import { EventRegistrationModal } from '../../components/forms/EventRegistration
 import { EventItem } from '../../types';
 import { apiGetEvents } from '../../services/api';
 import { TechBanner } from '../../components/common/TechVisual';
+import { DotPattern } from '@/registry/magicui/dot-pattern';
+import { cn } from '@/lib/utils';
 import {
   FadeIn,
   StaggerContainer,
@@ -845,6 +847,11 @@ export const EventsPage: React.FC = () => {
         onMouseLeave={heroGlow.onLeave}
         className="relative pt-12 sm:pt-16 pb-12 bg-gradient-to-b from-blue-50/60 via-white to-[#FAFAFC] overflow-hidden"
       >
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(450px_circle_at_center,white,transparent)] sm:[mask-image:radial-gradient(650px_circle_at_center,white,transparent)]"
+          )}
+        />
         {/* Mouse-tracking spotlight */}
         <motion.div
           aria-hidden

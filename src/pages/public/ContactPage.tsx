@@ -14,6 +14,8 @@ import {
   Youtube,
 } from 'lucide-react';
 import { FadeIn } from '../../components/common/MotionWrapper';
+import { DotPattern } from '@/registry/magicui/dot-pattern';
+import { cn } from '@/lib/utils';
 
 const emailAddresses = ['ms_club@std.uwu.ac.lk', 'info@msclub.edu'];
 
@@ -158,7 +160,12 @@ export const ContactPage: React.FC = () => {
         </article>
       </div>
 
-      <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <section className="relative overflow-hidden mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(400px_circle_at_center,white,transparent)]"
+          )}
+        />
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0078D4]">

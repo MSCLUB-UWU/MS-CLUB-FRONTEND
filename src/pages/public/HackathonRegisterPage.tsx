@@ -47,6 +47,8 @@ import {
   HoverCard,
   ScaleIn,
 } from '../../components/common/MotionWrapper';
+import { DotPattern } from '@/registry/magicui/dot-pattern';
+import { cn } from '@/lib/utils';
 
 export const HackathonRegisterPage: React.FC = () => {
   const { showToast } = useNotification();
@@ -1006,7 +1008,12 @@ export const HackathonRegisterPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FAFAFC]">
       {/* 1. REGISTRATION HEADER */}
-      <section className="bg-gradient-to-br from-[#F7FAFF] via-white to-[#EDF7FF] text-slate-900 py-10 border-b border-blue-100">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#F7FAFF] via-white to-[#EDF7FF] text-slate-900 py-10 border-b border-blue-100">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(400px_circle_at_center,white,transparent)]"
+          )}
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn direction="up">
             <div className="flex items-center gap-2 text-xs text-slate-400 mb-4 font-medium">

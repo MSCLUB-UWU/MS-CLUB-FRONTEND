@@ -43,6 +43,8 @@ import {
   ScaleIn,
   Float,
 } from '../../components/common/MotionWrapper';
+import { DotPattern } from '@/registry/magicui/dot-pattern';
+import { cn } from '@/lib/utils';
 
 const renderHackathonPerkIcon = (iconName?: string, idx: number = 0) => {
   const norm = (iconName || '').toLowerCase();
@@ -532,7 +534,12 @@ export const HackathonDetailPage: React.FC = () => {
 
       {/* 3. PROBLEM STATEMENTS / TRACKS */}
       {hackathon.showTracks !== false && hackathon.tracks && hackathon.tracks.length > 0 && (
-        <section id="tracks" className="py-16 sm:py-20 bg-white border-b border-slate-200 scroll-mt-20">
+        <section id="tracks" className="relative overflow-hidden py-16 sm:py-20 bg-white border-b border-slate-200 scroll-mt-20">
+          <DotPattern
+            className={cn(
+              "[mask-image:radial-gradient(550px_circle_at_center,white,transparent)]"
+            )}
+          />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <FadeIn direction="up">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
@@ -696,7 +703,12 @@ export const HackathonDetailPage: React.FC = () => {
 
       {/* 5. PRIZES & ACCOLADES */}
       {!hackathon.hidePrizePool && hackathon.showPrizes !== false && hackathon.prizes && hackathon.prizes.length > 0 && (
-        <section id="prizes" className="py-16 sm:py-20 bg-white border-b border-slate-200 scroll-mt-20">
+        <section id="prizes" className="relative overflow-hidden py-16 sm:py-20 bg-white border-b border-slate-200 scroll-mt-20">
+          <DotPattern
+            className={cn(
+              "[mask-image:radial-gradient(550px_circle_at_center,white,transparent)]"
+            )}
+          />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <FadeIn direction="up">
               <div className="text-center mb-12">
@@ -851,7 +863,12 @@ export const HackathonDetailPage: React.FC = () => {
 
       {/* 6.5 HACKER PERKS & DELIVERABLES */}
       {hackathon.showPerks !== false && (
-        <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
+        <section className="relative overflow-hidden py-16 sm:py-20 bg-white border-b border-slate-200">
+          <DotPattern
+            className={cn(
+              "[mask-image:radial-gradient(550px_circle_at_center,white,transparent)]"
+            )}
+          />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <FadeIn direction="up">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
@@ -1068,7 +1085,12 @@ export const HackathonDetailPage: React.FC = () => {
 
       {/* 10. EXPLORE OTHER HACKATHONS */}
       {otherHackathons.length > 0 && (
-        <section className="py-16 bg-white border-t border-slate-200">
+        <section className="relative overflow-hidden py-16 bg-white border-t border-slate-200">
+          <DotPattern
+            className={cn(
+              "[mask-image:radial-gradient(550px_circle_at_center,white,transparent)]"
+            )}
+          />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <FadeIn direction="up">
               <div className="flex items-center justify-between mb-8">

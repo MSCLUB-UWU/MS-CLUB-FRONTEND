@@ -44,6 +44,8 @@ import {
   HoverCard,
   ScaleIn,
 } from '../../components/common/MotionWrapper';
+import { DotPattern } from '@/registry/magicui/dot-pattern';
+import { cn } from '@/lib/utils';
 
 const getPerkIcon = (iconName?: string, idx: number = 0) => {
   const norm = (iconName || '').toLowerCase();
@@ -1100,7 +1102,12 @@ export const EventDetailPage: React.FC = () => {
       </div>
 
       {/* 4. EXPLORE MORE EVENTS */}
-      <section className="py-16 bg-white border-t border-slate-200">
+      <section className="relative overflow-hidden py-16 bg-white border-t border-slate-200">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(550px_circle_at_center,white,transparent)]"
+          )}
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn direction="up">
             <div className="flex items-center justify-between mb-8">

@@ -12,6 +12,8 @@ import { AvatarBadge } from '../../components/common/TechVisual';
 import committeeData from '../../data/executiveCommittee.json';
 import { TeamMember } from '../../types';
 import { apiGetTeamMembers } from '../../services/api';
+import { DotPattern } from '@/registry/magicui/dot-pattern';
+import { cn } from '@/lib/utils';
 
 const committeeMembers = committeeData as TeamMember[];
 type DirectoryCategory = Extract<
@@ -264,7 +266,11 @@ export const TeamPage: React.FC = () => {
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-48 left-1/4 h-[30rem] w-[30rem] rounded-full bg-emerald-100/60 blur-3xl"
         />
-        <div className="pointer-events-none absolute inset-0 -z-10 opacity-30 [background-image:radial-gradient(rgba(0,120,212,0.16)_1px,transparent_1px)] [background-size:28px_28px]" />
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(450px_circle_at_center,white,transparent)] sm:[mask-image:radial-gradient(650px_circle_at_center,white,transparent)]"
+          )}
+        />
         <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-14 sm:px-6 sm:pb-16 sm:pt-20 lg:px-8 lg:pb-20 lg:pt-24">
           <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
             <div className="relative z-10 max-w-2xl">

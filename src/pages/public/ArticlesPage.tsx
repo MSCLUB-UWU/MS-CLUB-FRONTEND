@@ -23,6 +23,8 @@ import {
   HoverCard,
   ScaleIn,
 } from '../../components/common/MotionWrapper';
+import { DotPattern } from '@/registry/magicui/dot-pattern';
+import { cn } from '@/lib/utils';
 
 export const ArticlesPage: React.FC = () => {
   const { showToast } = useNotification();
@@ -154,6 +156,11 @@ export const ArticlesPage: React.FC = () => {
 
       {/* 1. HERO HEADER */}
       <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-br from-sky-50 via-white to-[#FAFAFC] py-12 sm:py-16">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(450px_circle_at_center,white,transparent)] sm:[mask-image:radial-gradient(650px_circle_at_center,white,transparent)]"
+          )}
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <FadeIn direction="up">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">

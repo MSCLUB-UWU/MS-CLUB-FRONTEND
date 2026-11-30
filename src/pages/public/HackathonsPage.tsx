@@ -35,6 +35,8 @@ import { HACKATHONS_DATA, FEATURED_HACKATHON } from '../../data/hackathonsData';
 import { HackathonItem } from '../../types';
 import { apiGetHackathons } from '../../services/api';
 import { FadeIn, AnimatedCounter } from '../../components/common/MotionWrapper';
+import { DotPattern } from '@/registry/magicui/dot-pattern';
+import { cn } from '@/lib/utils';
 
 type FilterCategory = 'All' | 'Registration Open' | 'Upcoming' | 'Completed';
 type SortOption = 'featured' | 'prize' | 'date';
@@ -1335,7 +1337,12 @@ export const HackathonsPage: React.FC = () => {
       </section>
 
       {/* 4. WHY COMPETE WITH MS CLUB UWU (3D Spatial Depth Pillars) */}
-      <section className="py-16 sm:py-24 bg-white border-y border-slate-200">
+      <section className="relative overflow-hidden py-16 sm:py-24 bg-white border-y border-slate-200">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(550px_circle_at_center,white,transparent)]"
+          )}
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn direction="up">
             <div className="text-center max-w-2xl mx-auto mb-14 space-y-2">

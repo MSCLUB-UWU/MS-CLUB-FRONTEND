@@ -28,6 +28,8 @@ import {
   AnimatedCounter,
 } from '../../components/common/MotionWrapper';
 import { PUBLIC_EVENTS_AND_HACKATHONS_ENABLED } from '../../config/features';
+import { DotPattern } from '@/registry/magicui/dot-pattern';
+import { cn } from '@/lib/utils';
 
 export const AboutPage: React.FC = () => {
   const { scrollYProgress } = useScroll();
@@ -193,7 +195,12 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* 2. GENESIS & HERITAGE */}
-      <section className="py-16 sm:py-24 bg-white border-b border-slate-200">
+      <section className="relative overflow-hidden py-16 sm:py-24 bg-white border-b border-slate-200">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(550px_circle_at_center,white,transparent)]"
+          )}
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Story */}
@@ -412,7 +419,12 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* 4. EVOLUTION / TIMELINE */}
-      <section className="py-16 sm:py-24 bg-white border-b border-slate-200">
+      <section className="relative overflow-hidden py-16 sm:py-24 bg-white border-b border-slate-200">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(550px_circle_at_center,white,transparent)]"
+          )}
+        />
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn direction="up">
             <div className="text-center max-w-xl mx-auto mb-14">
