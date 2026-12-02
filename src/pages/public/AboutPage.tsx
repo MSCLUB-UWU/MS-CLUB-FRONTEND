@@ -18,7 +18,7 @@ import {
   Compass,
   Lightbulb,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useScroll, useSpring } from 'framer-motion';
 import {
   FadeIn,
   StaggerContainer,
@@ -27,54 +27,87 @@ import {
   Float,
   AnimatedCounter,
 } from '../../components/common/MotionWrapper';
+import { PUBLIC_EVENTS_AND_HACKATHONS_ENABLED } from '../../config/features';
+import { DotPattern } from '@/registry/magicui/dot-pattern';
+import { cn } from '@/lib/utils';
 
 export const AboutPage: React.FC = () => {
+  const { scrollYProgress } = useScroll();
+  const scrollProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    restDelta: 0.001,
+  });
+
   return (
     <div className="min-h-screen bg-[#FAFAFC] overflow-x-hidden">
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: scrollProgress }}
+        className="fixed left-0 right-0 top-0 z-50 h-1 origin-left bg-gradient-to-r from-[#0078D4] via-cyan-400 to-[#7FBA00]"
+      />
+
       {/* 1. HERO SECTION */}
-      <section className="pt-10 sm:pt-16 pb-16 sm:pb-20 border-b border-slate-200 bg-gradient-to-b from-blue-50/40 via-white to-[#FAFAFC]">
+      <section className="relative isolate overflow-hidden border-b border-slate-200 bg-gradient-to-br from-sky-50 via-white to-[#FAFAFC] py-12 sm:py-16 lg:py-20">
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-32 -top-32 -z-10 h-96 w-96 rounded-full bg-sky-200/45 blur-3xl"
+          animate={{ scale: [1, 1.12, 1], opacity: [0.35, 0.6, 0.35] }}
+          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-40 left-1/4 -z-10 h-80 w-80 rounded-full bg-emerald-100/60 blur-3xl"
+          animate={{ x: [0, 16, 0], y: [0, -12, 0] }}
+          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Left Content */}
             <div className="lg:col-span-7 space-y-6">
               <FadeIn direction="down" delay={0.05}>
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 shadow-sm backdrop-blur">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>EST. 2019 • UVA WELLASSA UNIVERSITY</span>
+                  <span>A student community at Uva Wellassa University · Since 2019</span>
                 </div>
               </FadeIn>
 
               <FadeIn direction="up" delay={0.1}>
-                <h1 className="text-4xl sm:text-5xl md:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.12]">
-                  Nurturing Builders, Thinkers, and{' '}
-                  <span className="text-[#0078D4]">Future Tech Leaders</span>
+                <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
+                  Curious about tech?
+                  <br />
+                  <span className="bg-gradient-to-r from-[#0078D4] via-sky-600 to-emerald-600 bg-clip-text text-transparent">
+                    You belong here.
+                  </span>
                 </h1>
               </FadeIn>
 
               <FadeIn direction="up" delay={0.2}>
-                <p className="text-sm sm:text-base text-slate-600 max-w-xl leading-relaxed">
-                  Founded at the scenic campus of Uva Wellassa University in Badulla, MS Club UWU unites passionate student innovators to master enterprise Microsoft technologies, modern AI, and cloud architectures.
+                <p className="max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+                  We’re students at Uva Wellassa University learning by making things together. Join a workshop, bring an idea, ask your first question, or find a teammate—there’s room to start wherever you are.
                 </p>
               </FadeIn>
 
               <FadeIn direction="up" delay={0.3}>
                 <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                  <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                    <Link
-                      to="/events"
-                      className="inline-flex items-center gap-2 bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-sm px-6 py-3.5 rounded-xl shadow-md transition-all"
-                    >
-                      <span>Explore Upcoming Events</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  </motion.div>
+                  {PUBLIC_EVENTS_AND_HACKATHONS_ENABLED && (
+                    <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                      <Link
+                        to="/events"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#0078D4] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 transition-all hover:-translate-y-0.5 hover:bg-[#106EBE] active:bg-[#005A9E]"
+                      >
+                        <span>Find your next event</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    </motion.div>
+                  )}
                   <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
                     <Link
                       to="/team"
-                      className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm px-6 py-3.5 rounded-xl border border-slate-300 shadow-xs transition-all"
+                      className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white/80 px-6 py-3.5 text-sm font-semibold text-slate-700 shadow-sm transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white"
                     >
                       <Users className="w-4 h-4 text-slate-500" />
-                      <span>Meet Executive Board</span>
+                      <span>Meet the people</span>
                     </Link>
                   </motion.div>
                 </div>
@@ -82,37 +115,37 @@ export const AboutPage: React.FC = () => {
 
               {/* 4 Stats with Animated Counters */}
               <FadeIn direction="up" delay={0.4}>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-6 border-t border-slate-200">
-                  <div>
+                <div className="grid grid-cols-2 gap-4 border-t border-slate-200/80 pt-6 sm:grid-cols-4 sm:gap-6">
+                  <div className="rounded-2xl bg-white/65 p-3 sm:bg-transparent sm:p-0">
                     <div className="text-2xl sm:text-3xl font-extrabold text-[#0078D4] font-mono">
                       <AnimatedCounter target={1200} suffix="+" />
                     </div>
                     <div className="text-xs text-slate-500 font-medium mt-0.5">
-                      Students Upskilled
+                      Students reached
                     </div>
                   </div>
-                  <div>
+                  <div className="rounded-2xl bg-white/65 p-3 sm:bg-transparent sm:p-0">
                     <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 font-mono">
                       <AnimatedCounter target={45} suffix="+" />
                     </div>
                     <div className="text-xs text-slate-500 font-medium mt-0.5">
-                      Tech Bootcamps
+                      Tech sessions
                     </div>
                   </div>
-                  <div>
+                  <div className="rounded-2xl bg-white/65 p-3 sm:bg-transparent sm:p-0">
                     <div className="text-2xl sm:text-3xl font-extrabold text-amber-500 font-mono">
                       <AnimatedCounter target={12} suffix="x" />
                     </div>
                     <div className="text-xs text-slate-500 font-medium mt-0.5">
-                      Hackathon Podiums
+                      Hackathon podium finishes
                     </div>
                   </div>
-                  <div>
+                  <div className="rounded-2xl bg-white/65 p-3 sm:bg-transparent sm:p-0">
                     <div className="text-2xl sm:text-3xl font-extrabold text-purple-600 font-mono">
                       <AnimatedCounter target={28} suffix="+" />
                     </div>
                     <div className="text-xs text-slate-500 font-medium mt-0.5">
-                      Industry Mentors
+                      Industry mentors
                     </div>
                   </div>
                 </div>
@@ -120,45 +153,73 @@ export const AboutPage: React.FC = () => {
             </div>
 
             {/* Right Visual Composite */}
-            <div className="lg:col-span-5 relative">
-              <div className="absolute -top-10 -right-10 w-72 h-72 bg-[#0078D4]/15 rounded-full blur-3xl pointer-events-none -z-10 animate-pulse" />
-              <div className="absolute -bottom-10 -left-10 w-72 h-72 bg-emerald-400/15 rounded-full blur-3xl pointer-events-none -z-10 animate-pulse" />
+            <div className="relative lg:col-span-5">
+              <div className="pointer-events-none absolute -inset-5 -z-10 rounded-[2.5rem] bg-gradient-to-tr from-sky-200/70 via-white/50 to-emerald-100/80 blur-xl" />
 
-              <Float duration={6} distance={7}>
-                <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-slate-200/90 bg-white transition-all duration-300 hover:shadow-3xl group">
-                  <img
-                    src="/about-hero-card.png"
-                    alt="MS Club UWU - Official MLSA Chapter at UWU Computer Science Lab"
-                    className="w-full h-auto object-cover rounded-3xl transition-transform duration-300 group-hover:scale-[1.01]"
-                  />
-                </div>
-              </Float>
+              <motion.div
+                initial={{ opacity: 0, x: 30, scale: 0.97 }}
+                whileInView={{ opacity: 1, x: 0, scale: 1 }}
+                viewport={{ once: true, margin: '-60px' }}
+                transition={{ duration: 0.8, delay: 0.15, ease: [0.21, 0.47, 0.32, 0.98] }}
+                className="relative"
+              >
+                <Float duration={7} distance={5}>
+                  <div className="group relative overflow-hidden rounded-[2rem] border border-white bg-slate-200 shadow-[0_28px_70px_rgba(15,23,42,0.18)]">
+                    <img
+                      src="./aboutus.jpeg"
+                      alt="University students learning and sharing ideas around a laptop"
+                      fetchPriority="high"
+                      className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-white/10" />
+                    <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3 sm:bottom-5 sm:left-5 sm:right-5">
+                      <div className="rounded-2xl border border-white/30 bg-white/90 px-4 py-3 shadow-lg backdrop-blur-md">
+                        <p className="text-xs font-bold text-slate-900 sm:text-sm">Learn it together.</p>
+                        <p className="mt-0.5 text-[10px] text-slate-600 sm:text-xs">Build something that matters.</p>
+                      </div>
+                      <motion.div
+                        aria-hidden="true"
+                        animate={{ y: [0, -5, 0], rotate: [0, 3, 0] }}
+                        transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+                        className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/90 text-[#0078D4] shadow-lg backdrop-blur-md sm:flex"
+                      >
+                        <HeartHandshake className="h-6 w-6" />
+                      </motion.div>
+                    </div>
+                  </div>
+                </Float>
+              </motion.div>
             </div>
           </div>
         </div>
       </section>
 
       {/* 2. GENESIS & HERITAGE */}
-      <section className="py-16 sm:py-24 bg-white border-b border-slate-200">
+      <section className="relative overflow-hidden py-16 sm:py-24 bg-white border-b border-slate-200">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(550px_circle_at_center,white,transparent)]"
+          )}
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Story */}
             <div className="lg:col-span-6 space-y-5">
               <FadeIn direction="left">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                  GENESIS &amp; HERITAGE
+                  HOW IT STARTED
                 </span>
                 <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 leading-tight mt-1">
-                  From a Small Study Group to a Nationally Recognized Tech Force
+                  A few curious students. A community that keeps growing.
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mt-2">
-                  In late 2019, amidst the mist-covered hills of Badulla, five undergraduate students gathered in an empty lecture hall with a single whiteboard and a shared hunger for hands-on cloud computing. What began as weekly, self-guided Azure exploration rapidly gathered momentum across disciplines.
+                  MS Club UWU began in 2019 with students who wanted to learn cloud computing by doing, not just reading about it. They met, experimented, shared what worked, and invited others to join.
                 </p>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  Recognizing the sheer drive of UWU students, Microsoft Learn Student Ambassadors (MLSAs) stepped in to formalize the group. Today, MS Club UWU is recognized across Sri Lanka as an incubator of resilient builders who fuse theory with enterprise-grade architectures.
+                  Since then, the club has grown into a place where students from different faculties can learn side by side, get help from peers, and explore Microsoft technologies, AI, and cloud computing together.
                 </p>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  We celebrate a holistic ethos: our members don't just write scripts—they build fault-tolerant production microservices, compete in national arenas, and mentor junior batches with uncompromising enthusiasm.
+                  You don’t need to arrive with all the answers. Bring your curiosity, learn at your own pace, and when you’re ready, pass what you’ve learned on to someone else.
                 </p>
 
                 {/* Badges */}
@@ -185,10 +246,10 @@ export const AboutPage: React.FC = () => {
                       </div>
                       <div>
                         <h4 className="font-bold text-sm text-slate-900">
-                          Interdisciplinary Synthesis
+                          Different paths, shared projects
                         </h4>
                         <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                          UWU’s unique cross-faculty synergy blends the analytical rigor of Applied Sciences, the practical focus of Technological Studies, and the strategic agility of Management Sciences into complete product teams.
+                          Students from different faculties bring different strengths. Working together helps turn early ideas into more thoughtful projects.
                         </p>
                       </div>
                     </div>
@@ -203,10 +264,10 @@ export const AboutPage: React.FC = () => {
                       </div>
                       <div>
                         <h4 className="font-bold text-sm text-slate-900">
-                          Enterprise Ecosystem Access
+                          Tools to learn by doing
                         </h4>
                         <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                          Direct alignment with Microsoft Learn, Azure cloud credits, and Developer Tools gives UWU students access to the exact tools utilized by Fortune 500 engineering departments.
+                          Explore Microsoft Learn, Azure, and developer tools through guided sessions and hands-on practice.
                         </p>
                       </div>
                     </div>
@@ -221,10 +282,10 @@ export const AboutPage: React.FC = () => {
                       </div>
                       <div>
                         <h4 className="font-bold text-sm text-slate-900">
-                          Community-Driven Pay-It-Forward
+                          Help is part of the culture
                         </h4>
                         <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                          Every senior team lead serves as a committed mentor to at least four junior cohorts, guaranteeing continuity, peer review, and continuous knowledge transfer.
+                          Members share notes, review each other’s work, and help newcomers find their footing as they learn.
                         </p>
                       </div>
                     </div>
@@ -242,13 +303,13 @@ export const AboutPage: React.FC = () => {
           <FadeIn direction="up">
             <div className="text-center max-w-2xl mx-auto mb-12">
               <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                OUR GUIDING PRINCIPLES
+                WHAT MATTERS TO US
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">
-                Vision, Mission &amp; Values
+                What we believe in
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-2">
-                Structured around accountability, innovation, and long-term societal relevance across Sri Lanka.
+                The things we try to live out in our workshops, projects, and everyday conversations.
               </p>
             </div>
           </FadeIn>
@@ -267,17 +328,9 @@ export const AboutPage: React.FC = () => {
                     <div className="text-[10px] font-mono uppercase tracking-widest text-cyan-400">
                       OUR VISION
                     </div>
-                    <h3 className="text-2xl font-extrabold text-white leading-snug">
-                      Inspire and empower students into world-class innovators.
-                    </h3>
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                      To be Sri Lanka's benchmark academic tech collective, producing engineers, founders, and scholars who design transformative computational systems that solve global dilemmas.
+                      To create a community of tech-driven leaders who champion Microsoft technologies, driving innovation aligned with Uva Wellassa University's commitment to value addition and national development.
                     </p>
-                  </div>
-                  <div className="pt-6 mt-6 border-t border-slate-800 text-xs font-semibold text-cyan-300 flex items-center gap-2">
-                    <span>Global Outlook</span>
-                    <span>→</span>
-                    <span>Local Impact</span>
                   </div>
                 </div>
               </HoverCard>
@@ -293,19 +346,11 @@ export const AboutPage: React.FC = () => {
                       <Target className="w-5 h-5" />
                     </div>
                     <div className="text-[10px] font-mono uppercase tracking-widest text-emerald-600">
-                      OUR MISSION
+                      OUR AIM & OBJECTIVE
                     </div>
-                    <h3 className="text-2xl font-extrabold text-slate-900 leading-snug">
-                      Build an inclusive ecosystem connecting students with enterprise technologies.
-                    </h3>
                     <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                      To bridge theoretical lecture hall curricula with high-demand cloud and AI capabilities through collaborative learning, real deployments, open-source creation, and industry masterclasses.
+                      The Club enhances skills in Microsoft technologies, supports certifications, mentors future MLSAs, and connects students with industry professionals.
                     </p>
-                  </div>
-                  <div className="pt-6 mt-6 border-t border-slate-100 text-xs font-semibold text-emerald-700 flex items-center gap-2">
-                    <span>Continuous Learning</span>
-                    <span>→</span>
-                    <span>Real Deployment</span>
                   </div>
                 </div>
               </HoverCard>
@@ -320,9 +365,9 @@ export const AboutPage: React.FC = () => {
                   <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#0078D4] flex items-center justify-center">
                     <Users className="w-4 h-4" />
                   </div>
-                  <h4 className="font-bold text-sm text-slate-900">Inclusivity Across Disciplines</h4>
+                  <h4 className="font-bold text-sm text-slate-900">There’s room for every discipline</h4>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Tech belongs to everyone. We welcome students from biosystems, logistics, physical sciences, and software fields with open arms.
+                    You don’t have to study computing to join in. Curiosity and a willingness to learn are a great place to start.
                   </p>
                 </div>
               </HoverCard>
@@ -334,9 +379,9 @@ export const AboutPage: React.FC = () => {
                   <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
                     <Code2 className="w-4 h-4" />
                   </div>
-                  <h4 className="font-bold text-sm text-slate-900">Hands-On Practical Rigor</h4>
+                  <h4 className="font-bold text-sm text-slate-900">Learn by making</h4>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    We prioritize building deployable artifacts over passive lectures. Every participant leaves our labs with verified code and architecture.
+                    Try the tools, build small projects, and learn from the little things that don’t work the first time.
                   </p>
                 </div>
               </HoverCard>
@@ -348,9 +393,9 @@ export const AboutPage: React.FC = () => {
                   <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
-                  <h4 className="font-bold text-sm text-slate-900">Ethical &amp; Open Innovation</h4>
+                  <h4 className="font-bold text-sm text-slate-900">Build thoughtfully</h4>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    We adhere strictly to responsible AI principles, privacy safeguarding, accessible software, and open community contributions.
+                    We talk about the impact of what we build and make space for responsible, accessible, and open ideas.
                   </p>
                 </div>
               </HoverCard>
@@ -362,9 +407,9 @@ export const AboutPage: React.FC = () => {
                   <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
                     <HeartHandshake className="w-4 h-4" />
                   </div>
-                  <h4 className="font-bold text-sm text-slate-900">Community-First Mentorship</h4>
+                  <h4 className="font-bold text-sm text-slate-900">We grow by helping each other</h4>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Knowledge is magnified when shared. Peer code reviews and empathetic coaching form the foundational bedrock of all club operations.
+                    Ask for help, share what you’ve learned, and cheer on the people working alongside you.
                   </p>
                 </div>
               </HoverCard>
@@ -374,18 +419,23 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* 4. EVOLUTION / TIMELINE */}
-      <section className="py-16 sm:py-24 bg-white border-b border-slate-200">
+      <section className="relative overflow-hidden py-16 sm:py-24 bg-white border-b border-slate-200">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(550px_circle_at_center,white,transparent)]"
+          )}
+        />
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn direction="up">
             <div className="text-center max-w-xl mx-auto mb-14">
               <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                EVOLUTION
+                OUR STORY
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">
-                Our Journey Through Time
+                A few milestones along the way
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-2">
-                Trace our trajectory from grassroots beginnings to becoming one of the most prolific student developer bodies in the island.
+                Every year brings new people, new ideas, and another reason to keep building together.
               </p>
             </div>
           </FadeIn>
@@ -394,34 +444,28 @@ export const AboutPage: React.FC = () => {
           <div className="relative border-l-2 border-slate-200 ml-4 sm:ml-32 space-y-12">
             {[
               {
-                year: '2019',
-                badge: 'FOUNDATION',
-                title: 'Azure Fundamentals Bootcamp',
-                desc: 'Official formation of the Microsoft Student Chapter at Uva Wellassa University with 40 charter members.',
-              },
-              {
-                year: '2021',
-                badge: 'RESILIENCE',
-                title: 'Virtual Cloud Series & Outreach',
-                desc: 'Expanded island-wide despite lockdowns, conducting 18 remote webinars reaching 3,000+ university attendees across Sri Lanka.',
-              },
-              {
-                year: '2023',
-                badge: 'FLAGSHIP MILESTONE',
-                title: 'INVENTRIX Hackathon Launch',
-                desc: 'Inaugurated INVENTRIX, bringing 60+ university squads to Badulla alongside the launch of the UWU Student Innovation Cloud Hub.',
-              },
-              {
                 year: '2024',
-                badge: 'NATIONAL HONORS',
-                title: 'Imagine Cup Finalists & AI Dev Days',
-                desc: 'Two UWU project teams reached the Sri Lanka Imagine Cup finals, while our Azure OpenAI workshops trained 350+ engineers.',
+                badge: 'FOUNDATION',
+                title: 'Foundation',
+                desc: 'The Microsoft Club of Uva Wellassa University was founded in 2024 by a group of passionate students who recognized the potential of Microsoft technologies to shape the future of the tech industry.',
               },
               {
-                year: '2025/2026',
-                badge: 'THE FRONTIER',
-                title: 'Generative AI & Cloud-Native Systems',
-                desc: 'Expanding into LLM orchestration, microservice architectures, and multi-university research competitions.',
+                year: '2025',
+                badge: '1ST AGM',
+                title: '1st AGM',
+                desc: 'Held at the beginning of 2025, the Annual General Meeting marked the official launch of the Microsoft Club of Uva Wellassa University. It introduced the initial executive committee and set the stage for impactful activities ahead.',
+              },
+              {
+                year: '2025',
+                badge: 'COLLABORATION',
+                title: 'Ruhunu Session',
+                desc: 'In March 2025, the MS Club of Uva Wellassa University and the ICT Students’ Circle of the University of Ruhuna came together for a collaborative event. Interactive sessions and activities encouraged knowledge sharing, networking, and professional development for students from both universities.',
+              },
+              {
+                year: '2026',
+                badge: '2ND AGM',
+                title: '2nd AGM',
+                desc: 'Held at the beginning of 2026, the Annual General Meeting celebrated the Club’s journey and introduced its executive committee, setting the stage for the year ahead.',
               },
             ].map((item, idx) => (
               <FadeIn key={item.year} direction="up" delay={idx * 0.1}>
@@ -465,13 +509,13 @@ export const AboutPage: React.FC = () => {
           <FadeIn direction="up">
             <div className="text-center max-w-2xl mx-auto mb-14">
               <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                OPERATIONAL CORE
+                WHAT WE DO TOGETHER
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">
-                Four Pillars of Club Excellence
+                  Explore, build, and grow together
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-2">
-                Structured tracks engineered to transform ambitious students into deployable industry engineers.
+                Try new things, meet people, and discover what you enjoy.
               </p>
             </div>
           </FadeIn>
@@ -484,13 +528,13 @@ export const AboutPage: React.FC = () => {
                     <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#0078D4] flex items-center justify-center mb-3">
                       <Code2 className="w-5 h-5" />
                     </div>
-                    <h3 className="font-bold text-base text-slate-900">Technical Mastery</h3>
+                    <h3 className="font-bold text-base text-slate-900">Learn the tools</h3>
                     <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                      In-depth labs on Azure, .NET 9, TypeScript, Copilot tooling, and distributed SQL/NoSQL architectures.
+                      Explore cloud, software, and AI through guided workshops and small projects. Ask questions, try things out, and learn as a team.
                     </p>
                   </div>
                   <div className="pt-3 text-xs font-bold text-[#0078D4]">
-                    Certifications &amp; Labs →
+                    Learn by building →
                   </div>
                 </div>
               </HoverCard>
@@ -503,13 +547,13 @@ export const AboutPage: React.FC = () => {
                     <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
                       <Trophy className="w-5 h-5" />
                     </div>
-                    <h3 className="font-bold text-base text-slate-900">Hackathons &amp; Arenas</h3>
+                    <h3 className="font-bold text-base text-slate-900">Take on a challenge</h3>
                     <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                      Rapid product ideation and pressure-cooker engineering sprints including INVENTRIX and Imagine Cup prep.
+                      Team up, share ideas, and see what you can make during events like INVENTRIX and Imagine Cup.
                     </p>
                   </div>
                   <div className="pt-3 text-xs font-bold text-amber-600">
-                    Competitive Edge →
+                    Build something together →
                   </div>
                 </div>
               </HoverCard>
@@ -522,13 +566,13 @@ export const AboutPage: React.FC = () => {
                     <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center mb-3">
                       <Sparkles className="w-5 h-5" />
                     </div>
-                    <h3 className="font-bold text-base text-slate-900">Open Source Culture</h3>
+                    <h3 className="font-bold text-base text-slate-900">Share what you make</h3>
                     <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                      Contributing code to public repositories, fostering GitHub best practices, CI/CD pipelines, and shared utilities.
+                      Explore open-source projects, practice using GitHub, and make your work easier for others to build on.
                     </p>
                   </div>
                   <div className="pt-3 text-xs font-bold text-cyan-600">
-                    Public Repositories →
+                    Make it open →
                   </div>
                 </div>
               </HoverCard>
@@ -541,13 +585,13 @@ export const AboutPage: React.FC = () => {
                     <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
                       <Building className="w-5 h-5" />
                     </div>
-                    <h3 className="font-bold text-base text-slate-900">Corporate Readiness</h3>
+                    <h3 className="font-bold text-base text-slate-900">Feel ready for what’s next</h3>
                     <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                      Resume critiques, technical mock interviews, behavioral coaching, and real-time networking with tech CTOs.
+                      Get feedback on your resume, practice for interviews, and hear from people working in tech.
                     </p>
                   </div>
                   <div className="pt-3 text-xs font-bold text-emerald-600">
-                    Industry Transition →
+                    Take your next step →
                   </div>
                 </div>
               </HoverCard>
@@ -557,17 +601,19 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* 6. CALL TO ACTION */}
-      <section className="py-20 bg-[#061324] text-white text-center relative overflow-hidden">
+      <section className="py-16 sm:py-20 bg-[#061324] text-white text-center relative overflow-hidden border-t border-slate-800">
+        <div className="pointer-events-none absolute -right-20 -top-20 w-80 h-80 rounded-full bg-blue-500/10 blur-3xl" />
+        <div className="pointer-events-none absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-cyan-500/10 blur-3xl" />
         <div className="max-w-3xl mx-auto px-4 space-y-6 relative z-10">
           <FadeIn direction="up">
             <div className="text-xs font-bold uppercase tracking-wider text-cyan-400 font-mono">
-              BE A PART OF THE MOVEMENT
+              COME AS YOU ARE
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white mt-2">
-              Ready to Make an Impact with MS Club UWU?
+              Want to learn something new with us?
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 max-w-lg mx-auto leading-relaxed mt-2">
-              Whether you want to learn your very first line of code, architect resilient enterprise cloud software, or compete in global hackathons, your journey starts here in Badulla.
+              Join a workshop, meet a teammate, or simply come see what we’re working on. We’d love to have you at the next MS Club UWU event.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-4">

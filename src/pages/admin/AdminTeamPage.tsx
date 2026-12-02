@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Users,
   Plus,
@@ -19,6 +19,12 @@ import { TEAM_MEMBERS } from '../../data/teamData';
 import { useNotification } from '../../context/NotificationContext';
 import { TeamMember } from '../../types';
 import { AvatarBadge } from '../../components/common/TechVisual';
+import {
+  apiGetTeamMembers,
+  apiCreateTeamMember,
+  apiUpdateTeamMember,
+  apiDeleteTeamMember,
+} from '../../services/api';
 
 export const AdminTeamPage: React.FC = () => {
   const { showToast } = useNotification();
@@ -33,12 +39,19 @@ export const AdminTeamPage: React.FC = () => {
     academicYear: 'Year 3',
     category: 'Executive Leadership',
     avatar: '',
-    bio: '',
-    skills: ['TypeScript', 'Azure'],
-    mlsaBadge: 'MLSA Beta',
     linkedinUrl: '',
     githubUrl: '',
   });
+
+  useEffect(() => {
+    apiGetTeamMembers()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setMembers(data);
+        }
+      })
+      .catch((err) => console.warn('Could not fetch team members from backend:', err));
+  }, []);
 
   const handleOpenAdd = () => {
     setEditingMember({
@@ -48,9 +61,6 @@ export const AdminTeamPage: React.FC = () => {
       academicYear: 'Year 3',
       category: 'Executive Leadership',
       avatar: '',
-      bio: '',
-      skills: ['Azure', 'Leadership'],
-      mlsaBadge: 'MLSA Alpha',
       linkedinUrl: '',
       githubUrl: '',
     });
@@ -62,56 +72,85 @@ export const AdminTeamPage: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
-  const handleSaveMember = (e: React.FormEvent) => {
+  const handleSaveMember = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingMember.name || !editingMember.role) return;
 
     if (editingMember.id) {
-      setMembers(
-        members.map((m) =>
-          m.id === editingMember.id ? ({ ...m, ...editingMember } as TeamMember) : m
-        )
-      );
-      showToast({
-        type: 'success',
-        title: 'Member Profile Updated',
-        message: `${editingMember.name}'s photo URL and role synchronized.`,
-      });
+      try {
+        const updated = await apiUpdateTeamMember(editingMember.id, editingMember);
+        setMembers(
+          members.map((m) =>
+            m.id === editingMember.id ? ({ ...m, ...(updated || editingMember) } as TeamMember) : m
+          )
+        );
+        showToast({
+          type: 'success',
+          title: 'Member Profile Updated',
+          message: `${editingMember.name}'s photo URL and role synchronized.`,
+        });
+      } catch (err: any) {
+        showToast({
+          type: 'error',
+          title: 'Update Failed',
+          message: err.message || 'Could not update member in backend.',
+        });
+      }
     } else {
+      const category = editingMember.category || 'Executive Leadership';
       const newMember: TeamMember = {
         id: `member-${Date.now()}`,
         name: editingMember.name,
         role: editingMember.role,
         department: editingMember.department || 'Faculty of Applied Sciences',
         academicYear: editingMember.academicYear || 'Year 3',
-        category: (editingMember.category as any) || 'Executive Leadership',
+        category,
         avatar: editingMember.avatar || '',
-        bio: editingMember.bio || 'MS Club student executive representing UWU.',
-        skills:
-          editingMember.skills && editingMember.skills.length > 0
-            ? editingMember.skills
-            : ['Azure', 'Leadership'],
-        mlsaBadge: editingMember.mlsaBadge as any,
+        ...(category !== 'Executive Leadership' && {
+          bio: editingMember.bio || 'MS Club member representing UWU.',
+          skills: editingMember.skills?.length ? editingMember.skills : ['Azure', 'Leadership'],
+          mlsaBadge: editingMember.mlsaBadge,
+        }),
         linkedinUrl: editingMember.linkedinUrl,
         githubUrl: editingMember.githubUrl,
       };
-      setMembers([newMember, ...members]);
-      showToast({
-        type: 'success',
-        title: 'Leader Onboarded',
-        message: `${newMember.name} added to the official club roster.`,
-      });
+
+      try {
+        const created = await apiCreateTeamMember(newMember);
+        setMembers([created || newMember, ...members]);
+        showToast({
+          type: 'success',
+          title: 'Leader Onboarded',
+          message: `${newMember.name} added to the official club roster.`,
+        });
+      } catch (err: any) {
+        showToast({
+          type: 'error',
+          title: 'Onboarding Failed',
+          message: err.message || 'Could not save member to backend.',
+        });
+      }
     }
     setIsDrawerOpen(false);
   };
 
-  const handleDeleteMember = (id: string, name: string) => {
-    setMembers(members.filter((m) => m.id !== id));
-    showToast({
-      type: 'error',
-      title: 'Member Removed',
-      message: `Removed ${name} from active roster.`,
-    });
+  const handleDeleteMember = async (id: string, name: string) => {
+    if (!window.confirm(`Are you sure you want to remove ${name}?`)) return;
+    try {
+      await apiDeleteTeamMember(id);
+      setMembers(members.filter((m) => m.id !== id));
+      showToast({
+        type: 'error',
+        title: 'Member Removed',
+        message: `Removed ${name} from active roster.`,
+      });
+    } catch (err: any) {
+      showToast({
+        type: 'error',
+        title: 'Delete Failed',
+        message: err.message || 'Could not delete member from backend.',
+      });
+    }
   };
 
   const filteredMembers = members.filter((m) => {
@@ -180,16 +219,22 @@ export const AdminTeamPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            {['All', 'Executive Leadership', 'Domain Specialists', 'Faculty & Advisors'].map(
+            {[
+              'All',
+              'Executive Leadership',
+              'Committee Lead',
+              'Committee Member',
+              'Domain Specialists',
+              'Faculty & Advisors',
+            ].map(
               (cat) => (
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-xl transition-colors font-medium ${
-                    selectedCategory === cat
+                  className={`px-3 py-1.5 rounded-xl transition-colors font-medium ${selectedCategory === cat
                       ? 'bg-slate-900 text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
+                    }`}
                 >
                   {cat}
                 </button>
@@ -231,7 +276,7 @@ export const AdminTeamPage: React.FC = () => {
                   <td className="py-3.5 px-4">
                     <span className="font-semibold text-[#0078D4] block">{m.role}</span>
                     <span className="text-[10px] text-slate-500 font-mono">
-                      {m.skills.slice(0, 2).join(' • ')}
+                      {m.skills?.slice(0, 2).join(' • ') || '—'}
                     </span>
                   </td>
 
@@ -247,7 +292,7 @@ export const AdminTeamPage: React.FC = () => {
                         {m.mlsaBadge}
                       </span>
                     ) : (
-                      <span className="text-[10px] text-slate-400 font-mono">Faculty Patron</span>
+                      <span className="text-[10px] text-slate-400 font-mono">—</span>
                     )}
                   </td>
 
@@ -329,6 +374,8 @@ export const AdminTeamPage: React.FC = () => {
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white"
                     >
                       <option value="Executive Leadership">Executive Leadership</option>
+                      <option value="Committee Lead">Committee Lead</option>
+                      <option value="Committee Member">Committee Member</option>
                       <option value="Domain Specialists">Domain Specialists</option>
                       <option value="Faculty & Advisors">Faculty & Advisors</option>
                     </select>
@@ -388,16 +435,18 @@ export const AdminTeamPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Short Biography</label>
-                  <textarea
-                    rows={2}
-                    value={editingMember.bio || ''}
-                    onChange={(e) => setEditingMember({ ...editingMember, bio: e.target.value })}
-                    placeholder="Focus areas, achievements, Microsoft community contributions..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
-                  />
-                </div>
+                {editingMember.category !== 'Executive Leadership' && (
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Short Biography</label>
+                    <textarea
+                      rows={2}
+                      value={editingMember.bio || ''}
+                      onChange={(e) => setEditingMember({ ...editingMember, bio: e.target.value })}
+                      placeholder="Focus areas, achievements, Microsoft community contributions..."
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                    />
+                  </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>

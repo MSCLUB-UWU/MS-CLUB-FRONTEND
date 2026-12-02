@@ -1,0 +1,49 @@
+[
+  {
+    "id": "tm-11",
+    "name": "Dr. Asela Perera",
+    "role": "Senior Lecturer in Computer Systems",
+    "department": "Faculty of Technological Studies, UWU",
+    "academicYear": "Faculty Advisor",
+    "category": "Faculty & Advisors",
+    "avatar": "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=400&q=80",
+    "bio": "Guides the club’s curriculum governance, cloud-native curriculum integration, and institutional funding initiatives.",
+    "skills": [
+      "Ph.D.",
+      "Cloud Architectures",
+      "Curriculum Design"
+    ],
+    "email": "asela.p@uwu.ac.lk"
+  },
+  {
+    "id": "tm-12",
+    "name": "Prof. Hiruni Silva",
+    "role": "Head of Computing",
+    "department": "Uva Wellassa University of Sri Lanka",
+    "academicYear": "Academic Patron",
+    "category": "Faculty & Advisors",
+    "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80",
+    "bio": "Provides strategic leadership, departmental resources, and industry-academia synergy for student technical research papers.",
+    "skills": [
+      "Chair of Research",
+      "Machine Learning",
+      "AI Systems"
+    ],
+    "email": "hiruni.s@uwu.ac.lk"
+  },
+  {
+    "id": "tm-13",
+    "name": "Kasun Wickramaratne",
+    "role": "Senior Cloud Architect",
+    "department": "Enterprise Solutions, Global Tech",
+    "academicYear": "Microsoft MVP",
+    "category": "Faculty & Advisors",
+    "avatar": "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80",
+    "bio": "Mentors hackathon finalists, advises on modern Microsoft enterprise architecture, and facilitates corporate internship pathways.",
+    "skills": [
+      "Azure MVP",
+      "9x Certified",
+      "Enterprise Cloud"
+    ]
+  }
+]

@@ -1,17 +1,28 @@
 import React, { useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { Menu, X, ArrowRight } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
+import { PUBLIC_EVENTS_AND_HACKATHONS_ENABLED } from '../../config/features';
 
 export const Navbar: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const { scrollYProgress } = useScroll();
+  const scrollProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    restDelta: 0.001,
+  });
 
   const navLinks = [
     { name: 'Home', path: '/' },
     { name: 'About Us', path: '/about' },
-    { name: 'Events', path: '/events' },
-    { name: 'Hackathons', path: '/hackathons' },
+    ...(PUBLIC_EVENTS_AND_HACKATHONS_ENABLED
+      ? [
+          { name: 'Events', path: '/events' },
+          { name: 'Hackathons', path: '/hackathons' },
+        ]
+      : []),
     { name: 'Articles', path: '/articles' },
     { name: 'Gallery', path: '/gallery' },
     { name: 'Our Team', path: '/team' },
@@ -23,16 +34,16 @@ export const Navbar: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Official Logo & Brand Title */}
-          <Link to="/" className="flex items-center gap-3 group py-1">
+          <Link to="/" className="flex items-center gap-2 sm:gap-3 group py-1 min-w-0">
             <motion.img
               src="/logo.png"
               alt="MS Club UWU Official Logo"
-              className="h-9 sm:h-10 w-auto object-contain shrink-0"
+              className="h-8 sm:h-10 w-auto object-contain shrink-0"
               whileHover={{ scale: 1.08, rotate: [0, -3, 3, 0] }}
               transition={{ duration: 0.3 }}
             />
-            <div className="flex flex-col">
-              <span className="font-black text-base sm:text-lg tracking-tight text-slate-900 flex items-center gap-1.5 leading-none">
+            <div className="flex flex-col min-w-0">
+              <span className="font-black text-sm sm:text-lg tracking-tight text-slate-900 flex items-center gap-1 leading-none truncate">
                 MS CLUB <span className="text-[#0078D4]">UWU</span>
               </span>
               <span className="text-[9px] text-slate-500 font-semibold tracking-wider uppercase mt-1 hidden sm:block">
@@ -71,22 +82,25 @@ export const Navbar: React.FC = () => {
           </nav>
 
           {/* Right Action & Mobile Toggle */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-              <Link
-                to="/events"
-                className="inline-flex items-center gap-1.5 bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-semibold text-xs px-4 py-2.5 rounded-lg shadow-sm transition-all duration-200"
-              >
-                <span>Explore Events</span>
-                <ArrowRight className="w-4 h-4 hidden sm:inline" />
-              </Link>
-            </motion.div>
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            {PUBLIC_EVENTS_AND_HACKATHONS_ENABLED && (
+              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                <Link
+                  to="/events"
+                  className="inline-flex items-center gap-1.5 bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-semibold text-[11px] sm:text-xs px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-lg shadow-sm transition-all duration-200"
+                >
+                  <span className="hidden xs:inline">Explore </span>
+                  <span>Events</span>
+                  <ArrowRight className="w-3.5 h-3.5 hidden sm:inline" />
+                </Link>
+              </motion.div>
+            )}
 
             {/* Mobile menu button */}
             <motion.button
               whileTap={{ scale: 0.92 }}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none"
+              className="lg:hidden p-1.5 sm:p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none"
               aria-label="Toggle menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -154,6 +168,14 @@ export const Navbar: React.FC = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {location.pathname === '/contact' && (
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: scrollProgress }}
+          className="fixed left-0 right-0 top-0 z-50 h-1 origin-left bg-gradient-to-r from-[#0078D4] via-cyan-400 to-[#7FBA00]"
+        />
+      )}
     </header>
   );
 };

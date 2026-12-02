@@ -27,14 +27,13 @@ export const AdminSidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> 
 
   const menuItems = [
     { name: 'Dashboard Overview', path: '/admin', icon: LayoutDashboard },
-    { name: 'Events Management', path: '/admin/events', icon: Calendar, badge: '6 Active' },
-    { name: 'Hackathons', path: '/admin/hackathons', icon: Trophy, badge: '1 Active' },
-    { name: 'Registrations & Attendees', path: '/admin/registrations', icon: Users, badge: '+42' },
-    { name: 'Dynamic Form Builder', path: '/admin/form-builder', icon: FileCode2 },
+    { name: 'Events Management', path: '/admin/events', icon: Calendar },
+    { name: 'Hackathons', path: '/admin/hackathons', icon: Trophy },
+    { name: 'Registrations & Attendees', path: '/admin/registrations', icon: Users },
+    { name: 'Form Builder', path: '/admin/form-builder', icon: FileCode2 },
     { name: 'Articles & CMS', path: '/admin/articles', icon: BookOpen },
     { name: 'Media Gallery', path: '/admin/gallery', icon: ImageIcon },
     { name: 'Team Management', path: '/admin/team', icon: UserCheck },
-    { name: 'Messages & Inquiries', path: '/admin/messages', icon: MessageSquare, badge: '07' },
     { name: 'Website Settings', path: '/admin/settings', icon: Settings },
   ];
 
@@ -100,41 +99,22 @@ export const AdminSidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> 
                   <Icon className="w-4 h-4 shrink-0" />
                   <span className="truncate">{item.name}</span>
                 </div>
-                {item.badge && (
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold ${
-                      item.badge.includes('+')
-                        ? 'bg-emerald-500/20 text-emerald-300'
-                        : 'bg-slate-800 text-slate-300'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
               </NavLink>
             );
           })}
         </nav>
       </div>
 
-      {/* Bottom Area: Cosmos DB storage & Public link */}
+      {/* Bottom Area: Database status & Public link */}
       <div className="p-4 border-t border-slate-800/80 space-y-3">
-        {/* Cosmos DB status card */}
-        <div className="bg-[#070E1C] rounded-xl p-3 border border-slate-800/80">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-300 mb-1">
-            <Database className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Azure Cosmos DB</span>
+        <div className="bg-[#070E1C] rounded-xl p-3 border border-slate-800/80 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span>MongoDB Connected</span>
           </div>
-          <p className="text-[10px] text-slate-400 leading-tight mb-2">
-            Schema collections provisioned for 2026 Semester I intakes.
-          </p>
-          <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
-            <div className="bg-cyan-400 h-full w-[32%]" />
-          </div>
-          <div className="flex justify-between items-center text-[10px] text-slate-400 font-mono mt-1">
-            <span>Storage: 3.2 GB</span>
-            <span>10 GB Quota</span>
-          </div>
+          <span className="text-[10px] font-mono text-cyan-400 font-bold bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-800/60">
+            Atlas Live
+          </span>
         </div>
 
         {/* Exit to Public Portal */}
@@ -143,7 +123,7 @@ export const AdminSidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> 
             to="/"
             className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
           >
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
             <span>View Public Site</span>
           </Link>
           <button
@@ -152,6 +132,7 @@ export const AdminSidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> 
             title="Log out"
           >
             <LogOut className="w-3.5 h-3.5" />
+            <span>Sign Out</span>
           </button>
         </div>
       </div>

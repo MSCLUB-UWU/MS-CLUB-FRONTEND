@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   MessageSquare,
   Search,
@@ -21,14 +21,69 @@ import {
 import { INITIAL_MESSAGES } from '../../data/messagesData';
 import { useNotification } from '../../context/NotificationContext';
 import { ContactMessage } from '../../types';
+import { apiGetContactMessages, apiUpdateContactMessageStatus } from '../../services/api';
+
+const DEFAULT_EMPTY_MSG: ContactMessage = {
+  id: 'empty',
+  senderName: 'Communications Queue',
+  senderEmail: 'inbox@msclubuwu.org',
+  subject: 'No unhandled messages in queue',
+  message: 'All incoming dispatches and public inquiries from the Contact portal have been processed.',
+  inquiryCategory: 'General Inquiry',
+  timestamp: new Date().toLocaleDateString(),
+  status: 'Resolved',
+  priority: 'Normal',
+};
 
 export const AdminMessagesPage: React.FC = () => {
   const { showToast } = useNotification();
   const [messages, setMessages] = useState<ContactMessage[]>(INITIAL_MESSAGES);
-  const [selectedMsg, setSelectedMsg] = useState<ContactMessage>(INITIAL_MESSAGES[0]);
+  const [selectedMsg, setSelectedMsg] = useState<ContactMessage>(
+    INITIAL_MESSAGES.length > 0 ? INITIAL_MESSAGES[0] : DEFAULT_EMPTY_MSG
+  );
+
+  useEffect(() => {
+    apiGetContactMessages()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setMessages(data);
+          setSelectedMsg(data[0]);
+        }
+      })
+      .catch((err) => console.warn('Could not fetch messages from backend:', err));
+  }, []);
   const [replyText, setReplyText] = useState(
     `Dear Mr. Dilhan,\n\nThank you for your enthusiastic response and the generous offer of Platinum Tier Sponsorship for UWU INVENTRIX 2026. On behalf of the Microsoft Student Club UWU and our Faculty patron, we are thrilled to welcome Virtusa on board!`
   );
+
+  const handleResolveTicket = async () => {
+    if (selectedMsg.id && selectedMsg.id !== 'empty') {
+      try {
+        await apiUpdateContactMessageStatus(selectedMsg.id, 'Resolved');
+        setMessages((prev) =>
+          prev.map((m) => (m.id === selectedMsg.id ? { ...m, status: 'Resolved' } : m))
+        );
+        setSelectedMsg((prev) => ({ ...prev, status: 'Resolved' }));
+        showToast({
+          type: 'success',
+          title: 'Ticket Resolved',
+          message: 'Status updated to Resolved in backend.',
+        });
+      } catch (err: any) {
+        showToast({
+          type: 'error',
+          title: 'Update Failed',
+          message: err.message || 'Could not update status.',
+        });
+      }
+    } else {
+      showToast({
+        type: 'info',
+        title: 'Ticket Resolved',
+        message: 'Status updated to Resolved.',
+      });
+    }
+  };
 
   const handleSendReply = () => {
     showToast({
@@ -327,13 +382,7 @@ export const AdminMessagesPage: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <button
                 type="button"
-                onClick={() =>
-                  showToast({
-                    type: 'success',
-                    title: 'Ticket Resolved',
-                    message: 'Status updated to Resolved.',
-                  })
-                }
+                onClick={handleResolveTicket}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs"
               >
                 <Check className="w-3.5 h-3.5 text-emerald-600" />
