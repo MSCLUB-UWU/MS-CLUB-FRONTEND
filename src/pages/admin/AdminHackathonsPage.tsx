@@ -2695,7 +2695,13 @@ export const AdminHackathonsPage: React.FC = () => {
       return;
     }
 
-    const escape = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const escape = (val: any) => {
+      let s = String(val ?? '');
+      if (/^[\s]*[=+\-@\t\r]/.test(s)) {
+        s = `'${s}`;
+      }
+      return `"${s.replace(/"/g, '""')}"`;
+    };
     const baseHeaders = [
       'Squad ID',
       'Team Name',
@@ -2803,7 +2809,13 @@ export const AdminHackathonsPage: React.FC = () => {
       return;
     }
 
-    const escape = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const escape = (val: any) => {
+      let s = String(val ?? '');
+      if (/^[\s]*[=+\-@\t\r]/.test(s)) {
+        s = `'${s}`;
+      }
+      return `"${s.replace(/"/g, '""')}"`;
+    };
 
     // Determine max teammates across all squads (at least 3 member slots: Member 2, 3, 4)
     const maxTeammates = Math.max(
@@ -2914,7 +2926,13 @@ export const AdminHackathonsPage: React.FC = () => {
 
   // Export 3: SINGLE SQUAD CSV (1 clean tabular sheet for Excel/Sheets)
   const handleExportSingleSquadCsv = (squad: HackathonTeamRecord) => {
-    const escape = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const escape = (val: any) => {
+      let s = String(val ?? '');
+      if (/^[\s]*[=+\-@\t\r]/.test(s)) {
+        s = `'${s}`;
+      }
+      return `"${s.replace(/"/g, '""')}"`;
+    };
     const squadSize = squad.membersCount || (squad.members ? squad.members.length + 1 : 1);
 
     const baseHeaders = [
@@ -3008,6 +3026,14 @@ export const AdminHackathonsPage: React.FC = () => {
 
   // Export 4: PRINT / SAVE PDF DOSSIER (Opens a clean printable sheet in a new window)
   const handlePrintSquadDossier = (squad: HackathonTeamRecord) => {
+    const esc = (str: unknown) =>
+      String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
       showToast({
@@ -3022,8 +3048,8 @@ export const AdminHackathonsPage: React.FC = () => {
       .map(
         (m: any, idx: number) => `
       <div style="padding: 10px; border: 1px solid #E2E8F0; border-radius: 8px; margin-bottom: 8px; background: #F8FAFC;">
-        <div style="font-weight: bold; color: #0F172A; font-size: 13px;">${idx + 2}. ${m.name} &mdash; <span style="font-family: monospace; color: #0078D4;">${m.regNo || 'N/A'}</span></div>
-        <div style="font-size: 11px; color: #64748B; margin-top: 2px;">Role: <strong>${m.role || 'Member'}</strong> &bull; Email: ${m.email || 'N/A'}</div>
+        <div style="font-weight: bold; color: #0F172A; font-size: 13px;">${idx + 2}. ${esc(m.name)} &mdash; <span style="font-family: monospace; color: #0078D4;">${esc(m.regNo || 'N/A')}</span></div>
+        <div style="font-size: 11px; color: #64748B; margin-top: 2px;">Role: <strong>${esc(m.role || 'Member')}</strong> &bull; Email: ${esc(m.email || 'N/A')}</div>
       </div>`
       )
       .join('');
@@ -3038,8 +3064,8 @@ export const AdminHackathonsPage: React.FC = () => {
               const label = matchedField?.label || k.replace(/_/g, ' ');
               return `
         <tr>
-          <td style="padding: 6px 10px; border-bottom: 1px solid #E2E8F0; font-weight: 600; color: #475569; font-size: 11px; width: 40%; text-transform: capitalize;">${label}</td>
-          <td style="padding: 6px 10px; border-bottom: 1px solid #E2E8F0; color: #0F172A; font-size: 11px;">${Array.isArray(v) ? v.join(', ') : String(v)}</td>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #E2E8F0; font-weight: 600; color: #475569; font-size: 11px; width: 40%; text-transform: capitalize;">${esc(label)}</td>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #E2E8F0; color: #0F172A; font-size: 11px;">${esc(Array.isArray(v) ? v.join(', ') : String(v ?? ''))}</td>
         </tr>`;
             }
           )
@@ -3050,7 +3076,7 @@ export const AdminHackathonsPage: React.FC = () => {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>${squad.teamName} - Official Squad Dossier</title>
+        <title>${esc(squad.teamName)} - Official Squad Dossier</title>
         <style>
           body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 24px; color: #0F172A; background: #FFF; line-height: 1.4; }
           .header { border-bottom: 2px solid #0078D4; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-start; }
@@ -3069,13 +3095,13 @@ export const AdminHackathonsPage: React.FC = () => {
       <body>
         <div class="header">
           <div>
-            <div class="title">${squad.teamName}</div>
-            <div class="sub">Squad ID: ${squad.id} &bull; Hackathon: ${currentHackathon?.name || squad.hackathonName || 'Hackathon'}</div>
-            <div style="font-size: 12px; font-weight: 600; color: #0078D4; margin-top: 4px;">Track: ${squad.trackName}</div>
+            <div class="title">${esc(squad.teamName)}</div>
+            <div class="sub">Squad ID: ${esc(squad.id)} &bull; Hackathon: ${esc(currentHackathon?.name || squad.hackathonName || 'Hackathon')}</div>
+            <div style="font-size: 12px; font-weight: 600; color: #0078D4; margin-top: 4px;">Track: ${esc(squad.trackName)}</div>
           </div>
           <div style="text-align: right;">
-            <span class="badge">${squad.status}</span>
-            <div style="font-size: 10px; color: #64748B; margin-top: 4px;">Strength: ${squad.membersCount || (squad.members ? squad.members.length + 1 : 1)} Participants</div>
+            <span class="badge">${esc(squad.status)}</span>
+            <div style="font-size: 10px; color: #64748B; margin-top: 4px;">Strength: ${esc(squad.membersCount || (squad.members ? squad.members.length + 1 : 1))} Participants</div>
           </div>
         </div>
 
@@ -3088,10 +3114,10 @@ export const AdminHackathonsPage: React.FC = () => {
         <div class="section">
           <div class="section-title">Team Leader & Captain</div>
           <div style="padding: 12px; border: 1px solid #CBD5E1; border-radius: 8px; background: #F1F5F9;">
-            <div style="font-size: 14px; font-weight: 700; color: #0F172A;">${squad.leaderName}</div>
-            ${squad.leaderRegNo ? `<div style="font-size: 11px; font-family: monospace; color: #0078D4; font-weight: bold; margin-top: 2px;">Student Reg No: ${squad.leaderRegNo}</div>` : ''}
+            <div style="font-size: 14px; font-weight: 700; color: #0F172A;">${esc(squad.leaderName)}</div>
+            ${squad.leaderRegNo ? `<div style="font-size: 11px; font-family: monospace; color: #0078D4; font-weight: bold; margin-top: 2px;">Student Reg No: ${esc(squad.leaderRegNo)}</div>` : ''}
             <div style="font-size: 11px; color: #475569; margin-top: 4px;">
-              ${squad.leaderEmail ? `Email: <strong>${squad.leaderEmail}</strong>` : ''} ${squad.leaderPhone ? `&bull; Phone: <strong>${squad.leaderPhone}</strong>` : ''}
+              ${squad.leaderEmail ? `Email: <strong>${esc(squad.leaderEmail)}</strong>` : ''} ${squad.leaderPhone ? `&bull; Phone: <strong>${esc(squad.leaderPhone)}</strong>` : ''}
             </div>
           </div>
         </div>
@@ -3105,9 +3131,9 @@ export const AdminHackathonsPage: React.FC = () => {
         ${Boolean(squad.solutionTitle || squad.pitchSummary || (squad.azureServices && squad.azureServices.length > 0)) ? `
         <div class="section">
           <div class="section-title">Technical Proposal & Solution Blueprint</div>
-          ${squad.solutionTitle ? `<div style="font-size: 13px; font-weight: bold; color: #0F172A;">${squad.solutionTitle}</div>` : ''}
-          ${squad.pitchSummary ? `<div style="font-size: 11px; color: #334155; margin-top: 4px; white-space: pre-wrap; background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid #E2E8F0;">${squad.pitchSummary}</div>` : ''}
-          ${squad.azureServices?.length ? `<div style="margin-top: 8px; font-size: 11px; color: #64748B;">Planned Azure Services: <strong>${squad.azureServices.join(', ')}</strong></div>` : ''}
+          ${squad.solutionTitle ? `<div style="font-size: 13px; font-weight: bold; color: #0F172A;">${esc(squad.solutionTitle)}</div>` : ''}
+          ${squad.pitchSummary ? `<div style="font-size: 11px; color: #334155; margin-top: 4px; white-space: pre-wrap; background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid #E2E8F0;">${esc(squad.pitchSummary)}</div>` : ''}
+          ${squad.azureServices?.length ? `<div style="margin-top: 8px; font-size: 11px; color: #64748B;">Planned Azure Services: <strong>${esc(squad.azureServices.join(', '))}</strong></div>` : ''}
         </div>` : ''}
 
         <div style="margin-top: 30px; text-align: center;">

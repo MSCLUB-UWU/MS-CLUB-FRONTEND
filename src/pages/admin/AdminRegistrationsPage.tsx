@@ -21,7 +21,7 @@ import {
   apiGetAllRegistrations,
   apiUpdateRegistrationStatus,
   apiDeleteRegistration,
-  apiExportRegistrationsCsvUrl,
+  apiDownloadRegistrationsCsv,
 } from '../../services/api';
 import { useNotification } from '../../context/NotificationContext';
 import { RegistrationRecord } from '../../types';
@@ -190,13 +190,21 @@ export const AdminRegistrationsPage: React.FC = () => {
     });
   };
 
-  const handleExportCsv = () => {
-    window.open(apiExportRegistrationsCsvUrl(), '_blank');
-    showToast({
-      type: 'info',
-      title: 'Export Complete',
-      message: 'Registrations master CSV generated.',
-    });
+  const handleExportCsv = async () => {
+    try {
+      await apiDownloadRegistrationsCsv();
+      showToast({
+        type: 'info',
+        title: 'Export Complete',
+        message: 'Registrations master CSV generated.',
+      });
+    } catch (err: any) {
+      showToast({
+        type: 'error',
+        title: 'Export Failed',
+        message: err?.message || 'Could not export registrations CSV.',
+      });
+    }
   };
 
   const distinctEvents = Array.from(new Set(registrations.map((r) => r.eventTitle).filter(Boolean)));

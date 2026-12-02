@@ -10,7 +10,10 @@ import {
 } from '../types';
 
 export const API_BASE_URL =
-  (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000/api/v1';
+  (import.meta as any).env?.VITE_API_URL ||
+  ((import.meta as any).env?.PROD
+    ? 'https://ms-club-backend.vercel.app/api/v1'
+    : 'http://localhost:5000/api/v1');
 
 const getAuthHeaders = (): Record<string, string> => {
   const token = localStorage.getItem('ms_club_admin_token');
@@ -287,6 +290,31 @@ export const apiExportRegistrationsCsvUrl = (query?: {
   if (query?.eventId) params.append('eventId', query.eventId);
   const q = params.toString();
   return `${API_BASE_URL}/registrations/export/csv${q ? `?${q}` : ''}`;
+};
+
+export const apiDownloadRegistrationsCsv = async (query?: {
+  type?: string;
+  hackathonId?: string;
+  eventId?: string;
+}) => {
+  const url = apiExportRegistrationsCsvUrl(query);
+  const token = localStorage.getItem('ms_club_admin_token');
+  const res = await fetch(url, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => null);
+    throw new Error(errData?.message || 'Failed to download CSV export');
+  }
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = 'msclub-registrations-master.csv';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(objectUrl);
 };
 
 // ----------------- ADMIN DASHBOARD TELEMETRY -----------------

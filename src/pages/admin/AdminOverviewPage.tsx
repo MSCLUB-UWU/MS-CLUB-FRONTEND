@@ -24,7 +24,7 @@ import {
   apiGetHackathons,
   apiGetAllRegistrations,
   apiGetAdminOverview,
-  apiExportRegistrationsCsvUrl,
+  apiDownloadRegistrationsCsv,
 } from '../../services/api';
 import { useNotification } from '../../context/NotificationContext';
 import { EventItem, HackathonItem, RegistrationRecord } from '../../types';
@@ -93,13 +93,21 @@ export const AdminOverviewPage: React.FC = () => {
   const articlesCount = overviewKpis?.totalArticles || 0;
   const galleryCount = overviewKpis?.totalGallery || 0;
 
-  const handleExportCsv = () => {
-    window.open(apiExportRegistrationsCsvUrl(), '_blank');
-    showToast({
-      type: 'info',
-      title: 'Exporting Registrations',
-      message: 'Downloading student registrations CSV from database.',
-    });
+  const handleExportCsv = async () => {
+    try {
+      await apiDownloadRegistrationsCsv();
+      showToast({
+        type: 'info',
+        title: 'Exporting Registrations',
+        message: 'Downloading student registrations CSV from database.',
+      });
+    } catch (err: any) {
+      showToast({
+        type: 'error',
+        title: 'Export Failed',
+        message: err?.message || 'Could not download registrations CSV.',
+      });
+    }
   };
 
   return (
