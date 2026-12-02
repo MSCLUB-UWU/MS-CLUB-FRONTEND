@@ -1,7 +1,7 @@
 export interface EventSpeaker {
   name: string;
   role: string;
-  avatar: string;
+  avatar?: string;
   handle?: string;
   bio?: string;
 }
@@ -32,11 +32,17 @@ export interface EventItem {
   bannerImage: string;
   isFlagship?: boolean;
   registrationCutoff?: string;
+  allowRegistration?: boolean;
+  showSchedule?: boolean;
+  showSpeakers?: boolean;
+  showPerks?: boolean;
+  showRequirements?: boolean;
   instructors: EventSpeaker[];
   agenda: EventAgendaItem[];
   hardwareRequirements?: string[];
   entryRequirements?: string[];
   perks?: { title: string; desc: string; icon: string }[];
+  customFormFields?: any[];
 }
 
 export interface HackathonTrack {
@@ -91,9 +97,30 @@ export interface HackathonItem {
   grandPrize: string;
   totalPool: string;
   azureCredits: string;
-  status?: 'Registration Open' | 'Upcoming' | 'Completed' | 'In Progress';
+  hidePrizePool?: boolean;
+  showTracks?: boolean;
+  showTimeline?: boolean;
+  showPrizes?: boolean;
+  showEligibility?: boolean;
+  showRegistration?: boolean;
+  showFaqs?: boolean;
+  showWinners?: boolean;
+  showPerks?: boolean;
+  perks?: { title: string; desc: string; icon: string }[];
+  status?: 'Registration Open' | 'Upcoming' | 'Completed' | 'In Progress' | 'Coming Soon';
+  isComingSoon?: boolean;
+  comingSoonBanner?: {
+    enabled?: boolean;
+    headline?: string;
+    subheadline?: string;
+    bannerImage?: string;
+    badge?: string;
+    announcementDate?: string;
+  };
   bannerImage?: string;
   featured?: boolean;
+  registrationType?: 'team' | 'individual' | 'none';
+  customFormFields?: any[];
   winnerTeams?: HackathonWinner[];
   daysRemaining: number;
   hoursRemaining: number;
@@ -127,6 +154,7 @@ export interface ArticleItem {
   sharesCount?: number;
   externalUrl?: string;
   platform?: 'Medium' | 'Microsoft Tech Community' | 'Dev.to' | 'Substack' | 'External';
+  status?: 'Live' | 'In Review' | 'Draft';
 }
 
 export interface GalleryItem {
@@ -152,10 +180,15 @@ export interface TeamMember {
   department: string;
   academicYear: string;
   mlsaBadge?: 'MLSA Gold' | 'MLSA Beta' | 'MLSA Alpha' | 'Fiscal Lead' | 'Lead Designer' | 'OSS Maintainer' | 'Competition Lead' | 'Lead Facilitator';
-  category: 'Executive Leadership' | 'Domain Specialists' | 'Faculty & Advisors';
+  category:
+  | 'Executive Leadership'
+  | 'Committee Lead'
+  | 'Committee Member'
+  | 'Domain Specialists'
+  | 'Faculty & Advisors';
   avatar: string;
-  bio: string;
-  skills: string[];
+  bio?: string;
+  skills?: string[];
   githubUrl?: string;
   linkedinUrl?: string;
   msLearnUrl?: string;
@@ -165,20 +198,34 @@ export interface TeamMember {
 export interface RegistrationRecord {
   id: string;
   studentName: string;
+  leaderName?: string;
+  teamName?: string;
   email: string;
   enrolmentId: string;
   faculty: string;
-  department: string;
+  department?: string;
   eventTitle: string;
-  eventSlug: string;
+  eventSlug?: string;
+  eventDate?: string;
   timestamp: string;
-  status: 'Approved' | 'Pending Review' | 'Waitlisted' | 'Checked-In';
+  status: 'Approved' | 'Pending Review' | 'Waitlisted' | 'Checked-In' | string;
   qrCode?: string;
   azureSandboxStatus?: string;
+  ticketNumber?: string;
+  phone?: string;
+  academicYear?: string;
+  experienceLevel?: string;
+  github?: string;
+  notes?: string;
+  registrationType?: 'event' | 'hackathon' | string;
+  rawHackathonData?: any;
+  customResponses?: Record<string, any>;
 }
 
 export interface HackathonTeamRecord {
   id: string;
+  hackathonId?: string;
+  hackathonName?: string;
   teamName: string;
   trackId: string;
   trackName: string;
@@ -197,8 +244,11 @@ export interface HackathonTeamRecord {
   solutionTitle: string;
   pitchSummary: string;
   azureServices: string[];
-  status: 'Approved' | 'Pending Review';
+  customResponses?: Record<string, any>;
+  status: 'Approved' | 'Pending Review' | 'Waitlisted' | string;
   submittedAt: string;
+  ticketNumber?: string;
+  createdAt?: string;
 }
 
 export interface ContactMessage {
@@ -206,7 +256,7 @@ export interface ContactMessage {
   inquiryCategory: 'General Inquiry' | 'Event Sponsorship' | 'Hackathons' | 'Speaker Proposal' | 'Tech Support' | 'MLSA Program';
   senderName: string;
   senderEmail: string;
-  organization: string;
+  organization?: string;
   subject: string;
   message: string;
   timestamp: string;

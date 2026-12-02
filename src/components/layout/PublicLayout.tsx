@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
+import { AIWidget } from '../ai/AIWidget';
 
 export const PublicLayout: React.FC = () => {
   const { pathname } = useLocation();
@@ -12,7 +13,7 @@ export const PublicLayout: React.FC = () => {
   }, [pathname]);
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#FAFAFC] selection:bg-sky-500 selection:text-white">
+    <div className="min-h-screen flex flex-col justify-between bg-[#FAFAFC] selection:bg-sky-500 selection:text-white overflow-x-hidden">
       <Navbar />
       <main className="flex-1 overflow-x-hidden">
         <AnimatePresence mode="wait">
@@ -28,6 +29,7 @@ export const PublicLayout: React.FC = () => {
         </AnimatePresence>
       </main>
       <Footer />
+      <AIWidget />
     </div>
   );
 };

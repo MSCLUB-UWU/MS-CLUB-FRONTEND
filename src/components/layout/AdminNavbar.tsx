@@ -10,19 +10,18 @@ export const AdminNavbar: React.FC<{ onToggleSidebar?: () => void }> = ({
 
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
-      {/* Top Azure Cluster Status Line */}
+      {/* Top Header Status Line */}
       <div className="bg-[#0B1426] text-slate-300 px-4 sm:px-8 py-1.5 text-[11px] font-mono flex flex-wrap items-center justify-between border-b border-slate-800">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="font-semibold text-white">UWU-MS-CORE v2.4</span>
+          <span className="font-semibold text-white">MS CLUB UWU</span>
           <span className="text-slate-500">•</span>
-          <span className="text-slate-400 hidden sm:inline">Production Cluster</span>
-          <span className="text-slate-500 hidden sm:inline">•</span>
-          <span className="text-cyan-300">Azure Southeast Asia [Passara Node]</span>
+          <span className="text-slate-300">Content Management & Administration</span>
         </div>
-        <div className="hidden md:flex items-center gap-4 text-slate-400">
-          <span>Sync Status: <strong className="text-emerald-400 font-semibold">Active</strong></span>
-          <span>Last Telemetry Sync: 2 mins ago</span>
+        <div className="hidden md:flex items-center gap-3 text-slate-400">
+          <span>Portal Status: <strong className="text-emerald-400 font-semibold">Active</strong></span>
+          <span>•</span>
+          <span>Uva Wellassa University</span>
         </div>
       </div>
 
@@ -82,10 +81,10 @@ export const AdminNavbar: React.FC<{ onToggleSidebar?: () => void }> = ({
             </div>
             <div className="hidden sm:block text-left">
               <div className="text-xs font-bold text-slate-900 leading-none">
-                {user ? user.name : 'Charuka K.'}
+                {user?.name || 'Administrator'}
               </div>
               <div className="text-[10px] text-slate-500 font-medium mt-0.5">
-                {user ? user.role : 'Superuser'}
+                {user?.role || 'Superuser'}
               </div>
             </div>
           </div>

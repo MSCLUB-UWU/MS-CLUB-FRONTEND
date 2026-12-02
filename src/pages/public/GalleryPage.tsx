@@ -1,21 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Camera,
   Maximize2,
-  Filter,
-  LayoutGrid,
   Calendar,
-  MapPin,
   Upload,
   CheckCircle2,
-  ChevronDown,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useScroll, useSpring } from 'framer-motion';
 import { GALLERY_DATA } from '../../data/galleryData';
+import { readLocalData, writeLocalData } from '../../data/localData';
+import { apiGetGallery } from '../../services/api';
 import { LightboxModal } from '../../components/gallery/LightboxModal';
 import { GalleryItem } from '../../types';
-import { useNotification } from '../../context/NotificationContext';
-import { TechBanner } from '../../components/common/TechVisual';
 import {
   FadeIn,
   StaggerContainer,
@@ -23,87 +19,125 @@ import {
   AnimatedCounter,
   ScaleIn,
 } from '../../components/common/MotionWrapper';
+import { DotPattern } from '@/registry/magicui/dot-pattern';
+import { cn } from '@/lib/utils';
 
 export const GalleryPage: React.FC = () => {
-  const { showToast } = useNotification();
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(() => readLocalData('msclub-gallery', GALLERY_DATA));
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeLightboxItem, setActiveLightboxItem] = useState<GalleryItem | null>(null);
 
+  useEffect(() => {
+    apiGetGallery()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setGalleryItems(data);
+          writeLocalData('msclub-gallery', data);
+        }
+      })
+      .catch((err) => console.warn('Could not fetch gallery from backend:', err));
+  }, []);
+  const { scrollYProgress } = useScroll();
+  const scrollProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    restDelta: 0.001,
+  });
+
   const categories = [
-    { label: 'All Highlights', count: 48, key: 'All' },
-    { label: 'Workshops & Labs', count: 18, key: 'Workshops & Labs' },
-    { label: 'Inventrix Hackathon', count: 14, key: 'Inventrix Hackathon' },
-    { label: 'Guest Keynotes & Panels', count: 8, key: 'Guest Keynotes & Panels' },
-    { label: 'Campus Community', count: 8, key: 'Campus Community' },
+    { label: 'All moments', count: galleryItems.length, key: 'All' },
+    ...Array.from(new Set(galleryItems.map((item) => item.category))).map((category) => ({
+      label: category,
+      count: galleryItems.filter((item) => item.category === category).length,
+      key: category,
+    })),
+  ];
+  const imageHeights = [
+    'h-72 sm:h-64',
+    'h-[26rem] sm:h-[25rem]',
+    'h-80 sm:h-[19rem]',
+    'h-72 sm:h-[22rem]',
+    'h-[25rem] sm:h-[26rem]',
+    'h-80 sm:h-[21rem]',
+    'h-[23rem] sm:h-[19rem]',
+    'h-72 sm:h-[24rem]',
   ];
 
-  const filteredItems = GALLERY_DATA.filter((item) => {
+  const filteredItems = galleryItems.filter((item) => {
     if (selectedCategory === 'All') return true;
     return item.category === selectedCategory;
   });
 
   return (
     <div className="min-h-screen bg-[#FAFAFC] overflow-x-hidden">
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: scrollProgress }}
+        className="fixed left-0 right-0 top-0 z-50 h-1 origin-left bg-gradient-to-r from-[#0078D4] via-cyan-400 to-[#7FBA00]"
+      />
+
       {/* 1. HERO HEADER */}
-      <section className="pt-12 sm:pt-16 pb-10 border-b border-slate-200 bg-gradient-to-b from-blue-50/40 via-white to-[#FAFAFC]">
+      <section className="relative isolate overflow-hidden border-b border-slate-200 bg-gradient-to-br from-sky-50 via-white to-[#FAFAFC] py-12 sm:py-16">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(450px_circle_at_center,white,transparent)] sm:[mask-image:radial-gradient(650px_circle_at_center,white,transparent)]"
+          )}
+        />
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-32 -top-32 -z-10 h-96 w-96 rounded-full bg-sky-200/45 blur-3xl"
+          animate={{ scale: [1, 1.12, 1], opacity: [0.35, 0.6, 0.35] }}
+          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <FadeIn direction="up">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
               <div className="space-y-3 max-w-2xl">
-                <div className="text-xs text-slate-500 font-mono">
-                  <span className="text-[#0078D4] font-semibold">• OFFICIAL ARCHIVE</span> / Uva Wellassa University / Visual Chronicle
+                <div className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-[#0078D4] shadow-sm backdrop-blur">
+                  <Camera className="h-3.5 w-3.5" />
+                  <span>MS Club UWU · Campus memories</span>
                 </div>
-                <div className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                  VISUAL LEGACY &amp; MILESTONES
-                </div>
-                <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                  Moments That Define <br className="hidden sm:inline" />
-                  <span className="text-emerald-600">Our Journey</span>
+                <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
+                  Little moments.
+                  <br className="hidden sm:inline" />
+                  <span className="text-[#0078D4]"> Big memories.</span>
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  Glimpses into our vibrant hackathon sprints, Azure workshops, tech conferences, and student achievements at Uva Wellassa University.
+                <p className="max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+                  From late-night builds to shared wins, here’s a little of what club life looks like. Pick a photo to take a closer look.
                 </p>
               </div>
 
-              {/* Right Metric Card */}
-              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4 self-start md:self-auto">
-                <div className="flex -space-x-2">
-                  <div className="w-8 h-8 rounded-full bg-[#0078D4] text-white flex items-center justify-center text-xs font-bold ring-2 ring-white">
-                    UW
-                  </div>
-                  <div className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold ring-2 ring-white">
-                    MS
-                  </div>
-                  <div className="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center text-xs font-bold ring-2 ring-white">
-                    26
-                  </div>
+              <div className="flex items-center gap-3 self-start rounded-2xl border border-slate-200 bg-white/85 p-4 shadow-sm backdrop-blur md:self-auto">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-[#0078D4]">
+                  <Camera className="h-5 w-5" />
                 </div>
                 <div>
-                  <div className="text-xl font-extrabold text-slate-900 font-mono leading-none">
-                    <AnimatedCounter target={1240} suffix="+" />
+                  <div className="text-xl font-extrabold leading-none text-slate-900">
+                    <AnimatedCounter target={galleryItems.length} />
                   </div>
-                  <div className="text-[10px] text-slate-500 mt-0.5">
-                    Frames Captured in 2024–2026
+                  <div className="mt-1 text-xs text-slate-500">
+                    moments to explore
                   </div>
                 </div>
               </div>
             </div>
           </FadeIn>
 
-          {/* Category Tabs with Animated Pill */}
+          {/* Category filters */}
           <FadeIn direction="up" delay={0.15}>
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-slate-100">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1">
                 {categories.map((cat) => {
                   const isActive = selectedCategory === cat.key;
                   return (
                     <button
                       key={cat.key}
                       onClick={() => setSelectedCategory(cat.key)}
-                      className={`relative text-xs font-semibold px-3.5 py-1.5 rounded-full transition-colors ${
+                      aria-pressed={isActive}
+                      className={`relative shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
                         isActive
                           ? 'text-white'
-                          : 'text-slate-600 border border-slate-200 hover:bg-slate-50'
+                          : 'border border-slate-200 bg-white/80 text-slate-600 hover:bg-white'
                       }`}
                     >
                       {isActive && (
@@ -114,18 +148,14 @@ export const GalleryPage: React.FC = () => {
                         />
                       )}
                       <span className="relative z-10">
-                        {cat.label} ({cat.count})
+                        {cat.label} <span className={isActive ? 'text-white/70' : 'text-slate-400'}>{cat.count}</span>
                       </span>
                     </button>
                   );
                 })}
               </div>
-
-              <div className="text-xs text-slate-400 hidden sm:flex items-center gap-2">
-                <span>DISPLAY:</span>
-                <button className="p-1.5 rounded-lg bg-slate-100 text-slate-800">
-                  <LayoutGrid className="w-4 h-4" />
-                </button>
+              <div className="shrink-0 text-xs text-slate-500" aria-live="polite">
+                Showing <span className="font-bold text-slate-800">{filteredItems.length}</span> {filteredItems.length === 1 ? 'moment' : 'moments'}
               </div>
             </div>
           </FadeIn>
@@ -133,128 +163,58 @@ export const GalleryPage: React.FC = () => {
       </section>
 
       {/* 2. GALLERY GRID */}
-      <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredItems.map((item) => (
-            <StaggerItem key={item.id}>
-              <motion.div
-                whileHover={{ scale: 1.025, y: -4 }}
-                transition={{ duration: 0.25 }}
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        <StaggerContainer className="columns-1 gap-5 sm:columns-2 lg:columns-3">
+          {filteredItems.map((item, index) => (
+            <StaggerItem key={item.id} className="mb-5 break-inside-avoid">
+              <motion.button
+                type="button"
+                whileHover={{ y: -5 }}
+                whileTap={{ scale: 0.99 }}
+                transition={{ duration: 0.22, ease: 'easeOut' }}
                 onClick={() => setActiveLightboxItem(item)}
-                className="group relative rounded-3xl overflow-hidden bg-slate-900 shadow-sm hover:shadow-card-hover border border-slate-200 cursor-pointer flex flex-col justify-end min-h-[300px]"
+                aria-label={`Open photo: ${item.title}`}
+                className={`group relative block w-full overflow-hidden rounded-2xl border border-white bg-slate-900 text-left shadow-md shadow-slate-900/10 outline-none transition-shadow duration-300 hover:shadow-xl hover:shadow-slate-900/20 focus-visible:ring-4 focus-visible:ring-[#0078D4]/50 ${
+                  imageHeights[index % imageHeights.length]
+                }`}
               >
-                <TechBanner
-                  title={item.title}
-                  category={item.category}
-                  imageUrl={item.imageUrl}
-                  size="lg"
-                  className="absolute inset-0 w-full h-full"
+                <img
+                  src={item.imageUrl}
+                  alt=""
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  draggable={false}
+                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 />
+                <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/5 to-slate-950/15 opacity-90 transition-opacity duration-300 group-hover:opacity-100" />
 
-                {/* Gradient Backdrop */}
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/40 to-transparent group-hover:from-slate-950 transition-colors duration-300" />
+                <span className="absolute left-3 top-3 z-10 max-w-[calc(100%-3.5rem)] truncate rounded-full border border-white/15 bg-slate-950/55 px-3 py-1 text-[10px] font-semibold text-white shadow-sm backdrop-blur-md">
+                  {item.category}
+                </span>
+                <span className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white opacity-0 shadow-sm backdrop-blur-md transition-all duration-200 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <Maximize2 className="h-4 w-4" />
+                </span>
 
-                {/* Top Badge & Expand Icon */}
-                <div className="absolute top-4 left-4 right-4 flex items-center justify-between z-20">
-                  <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-950/80 text-white backdrop-blur-xs border border-white/10 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                    {item.badge || item.category}
+                <span className="absolute inset-x-0 bottom-0 z-10 block bg-slate-950/65 px-4 py-3 text-white backdrop-blur-sm sm:px-5 sm:py-4">
+                  <span className="mb-1 block truncate text-[10px] font-semibold uppercase tracking-wide text-cyan-200">
+                    {item.event}
                   </span>
-
-                  <div className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-md text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Maximize2 className="w-4 h-4" />
-                  </div>
-                </div>
-
-                {/* Content at Bottom */}
-                <div className="relative p-5 space-y-1.5 text-white z-20">
-                  <div className="text-[11px] text-cyan-300 font-medium flex items-center gap-2">
-                    <Calendar className="w-3.5 h-3.5" />
-                    <span>{item.date}</span>
-                  </div>
-                  <h3 className="font-bold text-base text-white group-hover:text-cyan-300 transition-colors leading-snug">
+                  <span className="line-clamp-2 block text-sm font-bold leading-snug sm:text-base">
                     {item.title}
-                  </h3>
-                  <div className="text-xs text-slate-300 flex items-center gap-1.5 pt-0.5">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="truncate">{item.location}</span>
-                  </div>
-                </div>
-              </motion.div>
+                  </span>
+                  <span className="mt-2 flex items-center gap-1.5 text-[10px] font-medium text-slate-300">
+                    <Calendar className="h-3 w-3 shrink-0" />
+                    {item.date}
+                  </span>
+                </span>
+              </motion.button>
             </StaggerItem>
           ))}
         </StaggerContainer>
 
-        {/* Load more records indicator */}
-        <div className="mt-12 flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-slate-200">
-          <span className="text-xs text-slate-500">
-            Showing <strong>{filteredItems.length}</strong> of <strong>48</strong> highlighted records
-          </span>
-          <button
-            onClick={() =>
-              showToast({
-                type: 'info',
-                title: 'Loading Archives',
-                message: 'All highlighted photos for current season loaded.',
-              })
-            }
-            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-          >
-            <span>Load More Archives</span>
-            <ChevronDown className="w-3.5 h-3.5" />
-          </button>
-        </div>
       </section>
 
       {/* 3. COMMUNITY SUBMISSIONS CALLOUT */}
-      <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <ScaleIn delay={0.1}>
-          <div className="bg-[#061324] text-white rounded-3xl p-8 sm:p-12 border border-slate-800 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-8">
-            <div className="space-y-3 max-w-2xl">
-              <span className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-400">
-                COMMUNITY SUBMISSIONS
-              </span>
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
-                Captured moments at an MS Club UWU event?
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                Submit your high-resolution photos and stage captures to the official club media and documentation team. Help us preserve the spirit of student tech excellence.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-300">
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  Raw &amp; JPEG Accepted
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  Photographer Credits Guaranteed
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  Featured on UWU Tech Portals
-                </span>
-              </div>
-            </div>
-
-            <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={() =>
-                showToast({
-                  type: 'info',
-                  title: 'Media Drive Upload Portal',
-                  message: 'Opening direct UWU Club OneDrive upload repository...',
-                })
-              }
-              className="px-6 py-3.5 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs sm:text-sm shadow-md transition-all flex items-center gap-2 shrink-0"
-            >
-              <Upload className="w-4 h-4" />
-              <span>Submit Photos to Media Team</span>
-            </motion.button>
-          </div>
-        </ScaleIn>
-      </section>
+      
 
       {/* Interactive Lightbox Modal (Only Image and Title) */}
       {activeLightboxItem && (

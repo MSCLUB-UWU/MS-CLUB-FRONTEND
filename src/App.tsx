@@ -2,6 +2,8 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { NotificationProvider } from './context/NotificationContext';
 import { AdminAuthProvider } from './context/AdminAuthContext';
+import { PUBLIC_EVENTS_AND_HACKATHONS_ENABLED } from './config/features';
+import { CursorGlow } from './components/common/CursorGlow';
 
 // Layouts
 import { PublicLayout } from './components/layout/PublicLayout';
@@ -38,43 +40,55 @@ export function App() {
     <BrowserRouter>
       <NotificationProvider>
         <AdminAuthProvider>
-          <Routes>
-            {/* Public Website Routes */}
-            <Route path="/" element={<PublicLayout />}>
-              <Route index element={<HomePage />} />
-              <Route path="about" element={<AboutPage />} />
-              <Route path="events" element={<EventsPage />} />
-              <Route path="events/:slug" element={<EventDetailPage />} />
-              <Route path="hackathons" element={<HackathonsPage />} />
-              <Route path="hackathons/register" element={<HackathonRegisterPage />} />
-              <Route path="hackathons/:id" element={<HackathonDetailPage />} />
-              <Route path="articles" element={<ArticlesPage />} />
-              <Route path="articles/:slug" element={<Navigate to="/articles" replace />} />
-              <Route path="gallery" element={<GalleryPage />} />
-              <Route path="team" element={<TeamPage />} />
-              <Route path="contact" element={<ContactPage />} />
-            </Route>
+          <>
+            <CursorGlow />
+            <Routes>
+              {/* Public Website Routes */}
+              <Route path="/" element={<PublicLayout />}>
+                <Route index element={<HomePage />} />
+                <Route path="about" element={<AboutPage />} />
+                {PUBLIC_EVENTS_AND_HACKATHONS_ENABLED ? (
+                  <>
+                    <Route path="events" element={<EventsPage />} />
+                    <Route path="events/:slug" element={<EventDetailPage />} />
+                    <Route path="hackathons" element={<HackathonsPage />} />
+                    <Route path="hackathons/register" element={<HackathonRegisterPage />} />
+                    <Route path="hackathons/:id" element={<HackathonDetailPage />} />
+                  </>
+                ) : (
+                  <>
+                    <Route path="events/*" element={<Navigate to="/" replace />} />
+                    <Route path="hackathons/*" element={<Navigate to="/" replace />} />
+                  </>
+                )}
+                <Route path="articles" element={<ArticlesPage />} />
+                <Route path="articles/:slug" element={<Navigate to="/articles" replace />} />
+                <Route path="gallery" element={<GalleryPage />} />
+                <Route path="team" element={<TeamPage />} />
+                <Route path="contact" element={<ContactPage />} />
+              </Route>
 
-            {/* Admin Login */}
-            <Route path="/admin/login" element={<AdminLoginPage />} />
+              {/* Admin Login */}
+              <Route path="/admin/login" element={<AdminLoginPage />} />
 
-            {/* Protected Admin Console Routes */}
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<AdminOverviewPage />} />
-              <Route path="events" element={<AdminEventsPage />} />
-              <Route path="registrations" element={<AdminRegistrationsPage />} />
-              <Route path="hackathons" element={<AdminHackathonsPage />} />
-              <Route path="form-builder" element={<AdminFormBuilderPage />} />
-              <Route path="articles" element={<AdminArticlesPage />} />
-              <Route path="gallery" element={<AdminGalleryPage />} />
-              <Route path="team" element={<AdminTeamPage />} />
-              <Route path="messages" element={<AdminMessagesPage />} />
-              <Route path="settings" element={<AdminSettingsPage />} />
-            </Route>
+              {/* Protected Admin Console Routes */}
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<AdminOverviewPage />} />
+                <Route path="events" element={<AdminEventsPage />} />
+                <Route path="registrations" element={<AdminRegistrationsPage />} />
+                <Route path="hackathons" element={<AdminHackathonsPage />} />
+                <Route path="form-builder" element={<AdminFormBuilderPage />} />
+                <Route path="articles" element={<AdminArticlesPage />} />
+                <Route path="gallery" element={<AdminGalleryPage />} />
+                <Route path="team" element={<AdminTeamPage />} />
+                <Route path="messages" element={<AdminMessagesPage />} />
+                <Route path="settings" element={<AdminSettingsPage />} />
+              </Route>
 
-            {/* Catch-all redirect */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              {/* Catch-all redirect */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </>
         </AdminAuthProvider>
       </NotificationProvider>
     </BrowserRouter>
