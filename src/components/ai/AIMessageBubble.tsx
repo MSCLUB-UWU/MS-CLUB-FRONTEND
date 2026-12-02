@@ -83,6 +83,22 @@ export const AIMessageBubble: React.FC<AIMessageBubbleProps> = ({
     );
   };
 
+  // Sanitize markdown/card URLs to prevent javascript: or data: XSS execution
+  const sanitizeUrl = (rawUrl: string): string => {
+    const trimmed = (rawUrl || '').trim();
+    if (!trimmed) return '#';
+    if (trimmed.startsWith('/') || trimmed.startsWith('#')) return trimmed;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'mailto:') {
+        return trimmed;
+      }
+    } catch {
+      return '#';
+    }
+    return '#';
+  };
+
   // Helper to parse bold, code, and markdown links
   const parseInlineFormatting = (str: string): React.ReactNode => {
     // Parse markdown links [text](url)
@@ -96,7 +112,7 @@ export const AIMessageBubble: React.FC<AIMessageBubbleProps> = ({
         parts.push(parseBoldAndCode(str.slice(lastIndex, match.index), `${lastIndex}`));
       }
       const label = match[1];
-      const href = match[2];
+      const href = sanitizeUrl(match[2]);
       const isInternal = href.startsWith('/') || href.startsWith('#');
 
       parts.push(
@@ -173,10 +189,14 @@ export const AIMessageBubble: React.FC<AIMessageBubbleProps> = ({
                   return <AIRegistrationCard key={idx} data={card.data} onCloseWidget={onCloseWidget} />;
                 }
                 if (card.type === 'link') {
+                  const safeLinkUrl = sanitizeUrl(card.data?.url || '');
+                  const isExternal = safeLinkUrl.startsWith('http://') || safeLinkUrl.startsWith('https://');
                   return (
                     <a
                       key={idx}
-                      href={card.data.url}
+                      href={safeLinkUrl}
+                      target={isExternal ? '_blank' : undefined}
+                      rel={isExternal ? 'noopener noreferrer' : undefined}
                       className="block mt-2 p-2.5 rounded-lg bg-sky-50 dark:bg-slate-800 border border-sky-200 dark:border-sky-800/40 hover:border-sky-400 transition-colors"
                     >
                       <div className="flex items-center justify-between text-xs font-semibold text-sky-700 dark:text-sky-300">
