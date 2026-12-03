@@ -632,9 +632,9 @@ export const HackathonsPage: React.FC = () => {
     switch (status) {
       case 'Registration Open':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold border border-emerald-500/40 backdrop-blur-xs whitespace-nowrap">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Registration Open</span>
+          <span className="inline-flex items-center gap-2 rounded-sm border-l-2 border-emerald-400 bg-slate-950/75 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm whitespace-nowrap">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span>Sign-ups are open</span>
           </span>
         );
       case 'Upcoming':
@@ -795,14 +795,7 @@ export const HackathonsPage: React.FC = () => {
 
             {/* Practical Guidelines & Overview Bar */}
             <FadeIn direction="up" delay={0.4}>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 pt-4 max-w-2xl mx-auto text-left">
-                <div className="bg-slate-900/80 backdrop-blur-md border border-slate-800 p-3.5 sm:p-4 rounded-2xl transition-colors">
-                  <div className="text-xs font-medium text-slate-400">Team Size</div>
-                  <div className="text-base sm:text-lg font-bold text-cyan-300 mt-0.5">
-                    3–5 Students
-                  </div>
-                </div>
-
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 pt-4 max-w-2xl mx-auto text-center">
                 <div className="bg-slate-900/80 backdrop-blur-md border border-slate-800 p-3.5 sm:p-4 rounded-2xl transition-colors">
                   <div className="text-xs font-medium text-slate-400">Eligibility</div>
                   <div className="text-base sm:text-lg font-bold text-amber-300 mt-0.5">
@@ -817,7 +810,7 @@ export const HackathonsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="bg-slate-900/80 backdrop-blur-md border border-slate-800 p-3.5 sm:p-4 rounded-2xl transition-colors">
+                <div className="col-span-2 w-1/2 justify-self-center bg-slate-900/80 backdrop-blur-md border border-slate-800 p-3.5 sm:col-span-1 sm:w-full sm:justify-self-auto sm:p-4 rounded-2xl transition-colors">
                   <div className="text-xs font-medium text-slate-400">Participation</div>
                   <div className="text-base sm:text-lg font-bold text-white mt-0.5">
                     100% Free

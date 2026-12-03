@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import {
   Search,
-  ArrowRight,
   Bookmark,
   Share2,
   Sparkles,
   Code2,
   ExternalLink,
-  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { ARTICLES_DATA } from '../../data/articlesData';
@@ -44,7 +44,8 @@ export const ArticlesPage: React.FC = () => {
   }, []);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('All Topics');
-  const [emailSub, setEmailSub] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const articlesPerPage = 9;
   const { scrollYProgress } = useScroll();
   const scrollProgress = useSpring(scrollYProgress, {
     stiffness: 120,
@@ -60,6 +61,10 @@ export const ArticlesPage: React.FC = () => {
     'Career & Mentorship',
     'Student Spotlights',
   ];
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, selectedTopic]);
 
   const liveArticles = articles.filter((a) => !a.status || a.status === 'Live');
   const sortedArticles = [...liveArticles].sort((a, b) => {
@@ -118,16 +123,15 @@ export const ArticlesPage: React.FC = () => {
     return matchesSearch && matchesTopic;
   });
 
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!emailSub) return;
-    showToast({
-      type: 'success',
-      title: 'Subscribed to Tech Dispatch!',
-      message: `Weekly curated engineering digests will be dispatched to ${emailSub}.`,
-    });
-    setEmailSub('');
-  };
+  const totalPages = Math.ceil(filteredArticles.length / articlesPerPage);
+  const page = Math.min(currentPage, Math.max(totalPages, 1));
+  const pageArticles = filteredArticles.slice((page - 1) * articlesPerPage, page * articlesPerPage);
+  const visiblePages = totalPages <= 5
+    ? Array.from({ length: totalPages }, (_, index) => index + 1)
+    : Array.from(
+        { length: 5 },
+        (_, index) => Math.max(1, Math.min(page - 2, totalPages - 4)) + index,
+      );
 
   const handleShare = (e: React.MouseEvent, artTitle: string, url?: string) => {
     e.stopPropagation();
@@ -364,7 +368,7 @@ export const ArticlesPage: React.FC = () => {
 
         {filteredArticles.length > 0 ? (
           <StaggerContainer className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {filteredArticles.map((art) => {
+            {pageArticles.map((art) => {
               const articleUrl = getArticleUrl(art);
 
               return (
@@ -493,72 +497,84 @@ export const ArticlesPage: React.FC = () => {
             </button>
           </div>
         )}
-      </section>
 
-      {/* 4. NEWSLETTER / DISPATCH SUBSCRIBE */}
-      <section className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <ScaleIn delay={0.1}>
-          <div className="bg-[#061324] text-white rounded-3xl p-6 sm:p-10 lg:p-12 border border-slate-800 shadow-2xl relative overflow-hidden">
-            <div className="pointer-events-none absolute -right-24 -top-24 w-80 h-80 rounded-full bg-blue-500/10 blur-3xl" />
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
-              <div className="lg:col-span-7 space-y-3">
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-400">
-                  WEEKLY CURATED INTELLIGENCE
-                </span>
-                <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
-                  Subscribe to UWU Tech Dispatch
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
-                  No password or login required. Enter your university or personal email to receive weekly digests of student research papers, architectural blueprints, and upcoming Microsoft hackathon briefs.
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 text-xs text-slate-300">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>Zero spam, strictly peer-reviewed engineering</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>Direct GitHub repository starter files</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>Early access to club hackathon slots</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>1-click unsubscribe anytime</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="lg:col-span-5 bg-slate-900/90 rounded-2xl p-5 sm:p-6 border border-slate-800 space-y-3">
-                <span className="text-xs font-semibold text-slate-300 block">
-                  Join 1,200+ Campus Technologists
-                </span>
-                <form onSubmit={handleSubscribe} className="space-y-3">
-                  <input
-                    type="email"
-                    required
-                    value={emailSub}
-                    onChange={(e) => setEmailSub(e.target.value)}
-                    placeholder="Enter your student email..."
-                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#50E6FF]"
-                  />
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    type="submit"
-                    className="w-full py-2.5 rounded-xl bg-[#0078D4] hover:bg-[#106EBE] active:bg-[#005A9E] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
+        {totalPages > 1 && (
+          <nav
+            aria-label="Article pages"
+            className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-slate-200 pt-6 sm:flex-row"
+          >
+            <p className="text-xs text-slate-500" aria-live="polite">
+              Showing {(page - 1) * articlesPerPage + 1}–
+              {Math.min(page * articlesPerPage, filteredArticles.length)} of {filteredArticles.length} articles
+            </p>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCurrentPage(page - 1)}
+                disabled={page === 1}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:border-[#0078D4] hover:text-[#0078D4] disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="Go to previous page"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                <span>Previous</span>
+              </button>
+              {visiblePages[0] > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage(1)}
+                    className="h-9 min-w-9 rounded-lg px-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+                    aria-label="Go to page 1"
                   >
-                    <span>Receive Dispatch Digest</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </motion.button>
-                </form>
-              </div>
+                    1
+                  </button>
+                  {visiblePages[0] > 2 && <span className="px-1 text-slate-400" aria-hidden="true">…</span>}
+                </>
+              )}
+              {visiblePages.map((pageNumber) => (
+                <button
+                  key={pageNumber}
+                  type="button"
+                  onClick={() => setCurrentPage(pageNumber)}
+                  aria-label={`Go to page ${pageNumber}`}
+                  aria-current={pageNumber === page ? 'page' : undefined}
+                  className={`h-9 min-w-9 rounded-lg px-2 text-xs font-semibold transition-colors ${
+                    pageNumber === page
+                      ? 'bg-[#0078D4] text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {pageNumber}
+                </button>
+              ))}
+              {visiblePages[visiblePages.length - 1] < totalPages && (
+                <>
+                  {visiblePages[visiblePages.length - 1] < totalPages - 1 && (
+                    <span className="px-1 text-slate-400" aria-hidden="true">…</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage(totalPages)}
+                    className="h-9 min-w-9 rounded-lg px-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+                    aria-label={`Go to page ${totalPages}`}
+                  >
+                    {totalPages}
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => setCurrentPage(page + 1)}
+                disabled={page === totalPages}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:border-[#0078D4] hover:text-[#0078D4] disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="Go to next page"
+              >
+                <span>Next</span>
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
-          </div>
-        </ScaleIn>
+          </nav>
+        )}
       </section>
     </div>
   );

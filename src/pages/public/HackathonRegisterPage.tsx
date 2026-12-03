@@ -14,9 +14,7 @@ import {
   ArrowLeft,
   Clock,
   Sparkles,
-  ExternalLink,
   MessageSquare,
-  HelpCircle,
   Save,
   Check,
   Edit3,
@@ -1752,36 +1750,6 @@ export const HackathonRegisterPage: React.FC = () => {
                 </HoverCard>
               </StaggerItem>
 
-              {/* Registration Helpdesk */}
-              <StaggerItem>
-                <HoverCard lift={4} className="bg-slate-50 rounded-3xl p-6 border border-slate-200 space-y-3">
-                  <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <HelpCircle className="w-4 h-4 text-[#0078D4]" />
-                    <span>Registration Helpdesk</span>
-                  </h4>
-                  <p className="text-[11px] text-slate-500">
-                    Trouble with university emails or need verification assistance for your team roster? Reach out directly to our committee.
-                  </p>
-                  <div className="space-y-2 pt-1 text-xs">
-                    <a
-                      href="https://whatsapp.com"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200 hover:border-emerald-300 font-semibold text-slate-700 transition-colors"
-                    >
-                      <span>Live WhatsApp Helpdesk</span>
-                      <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-                    </a>
-                    <a
-                      href="mailto:inventrix@msclubuwu.org"
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200 hover:border-blue-300 font-semibold text-[#0078D4] transition-colors"
-                    >
-                      <span>inventrix@msclubuwu.org</span>
-                      <span>→</span>
-                    </a>
-                  </div>
-                </HoverCard>
-              </StaggerItem>
             </StaggerContainer>
           </div>
         </form>

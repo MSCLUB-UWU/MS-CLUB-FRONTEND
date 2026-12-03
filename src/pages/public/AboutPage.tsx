@@ -118,7 +118,7 @@ export const AboutPage: React.FC = () => {
                 <div className="grid grid-cols-2 gap-4 border-t border-slate-200/80 pt-6 sm:grid-cols-4 sm:gap-6">
                   <div className="rounded-2xl bg-white/65 p-3 sm:bg-transparent sm:p-0">
                     <div className="text-2xl sm:text-3xl font-extrabold text-[#0078D4] font-mono">
-                      <AnimatedCounter target={1200} suffix="+" />
+                      <AnimatedCounter target={500} suffix="+" />
                     </div>
                     <div className="text-xs text-slate-500 font-medium mt-0.5">
                       Students reached
@@ -126,7 +126,7 @@ export const AboutPage: React.FC = () => {
                   </div>
                   <div className="rounded-2xl bg-white/65 p-3 sm:bg-transparent sm:p-0">
                     <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 font-mono">
-                      <AnimatedCounter target={45} suffix="+" />
+                      <AnimatedCounter target={20} suffix="+" />
                     </div>
                     <div className="text-xs text-slate-500 font-medium mt-0.5">
                       Tech sessions
@@ -134,7 +134,7 @@ export const AboutPage: React.FC = () => {
                   </div>
                   <div className="rounded-2xl bg-white/65 p-3 sm:bg-transparent sm:p-0">
                     <div className="text-2xl sm:text-3xl font-extrabold text-amber-500 font-mono">
-                      <AnimatedCounter target={12} suffix="x" />
+                      <AnimatedCounter target={5} suffix="x" />
                     </div>
                     <div className="text-xs text-slate-500 font-medium mt-0.5">
                       Hackathon podium finishes
@@ -142,7 +142,7 @@ export const AboutPage: React.FC = () => {
                   </div>
                   <div className="rounded-2xl bg-white/65 p-3 sm:bg-transparent sm:p-0">
                     <div className="text-2xl sm:text-3xl font-extrabold text-purple-600 font-mono">
-                      <AnimatedCounter target={28} suffix="+" />
+                      <AnimatedCounter target={10} suffix="+" />
                     </div>
                     <div className="text-xs text-slate-500 font-medium mt-0.5">
                       Industry mentors
@@ -213,7 +213,7 @@ export const AboutPage: React.FC = () => {
                   A few curious students. A community that keeps growing.
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mt-2">
-                  MS Club UWU began in 2019 with students who wanted to learn cloud computing by doing, not just reading about it. They met, experimented, shared what worked, and invited others to join.
+                  MS Club UWU began in 2024 with students who wanted to learn cloud computing by doing, not just reading about it. They met, experimented, shared what worked, and invited others to join.
                 </p>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                   Since then, the club has grown into a place where students from different faculties can learn side by side, get help from peers, and explore Microsoft technologies, AI, and cloud computing together.

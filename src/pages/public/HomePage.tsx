@@ -251,22 +251,22 @@ export const HomePage: React.FC = () => {
                   <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
                     {[
                       {
-                        target: 1200,
+                        target: 500,
                         label: 'Workshop attendees',
                         icon: Users,
                         valueColor: 'text-[#0078D4]',
                         iconColor: 'bg-blue-50 text-[#0078D4]',
                       },
                       {
-                        target: 15,
+                        target: 5,
                         label: 'Hackathon awards',
                         icon: Trophy,
                         valueColor: 'text-amber-600',
                         iconColor: 'bg-amber-50 text-amber-600',
                       },
                       {
-                        target: 40,
-                        label: 'Certified students',
+                        target: 20,
+                        label: 'Sessions conducted',
                         icon: Award,
                         valueColor: 'text-emerald-600',
                         iconColor: 'bg-emerald-50 text-emerald-600',
