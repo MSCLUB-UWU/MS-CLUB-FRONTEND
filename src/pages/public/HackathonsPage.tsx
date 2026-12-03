@@ -1073,28 +1073,7 @@ export const HackathonsPage: React.FC = () => {
                   Get your team ready! Microsoft Club of Uva Wellassa University is organizing our next flagship hackathon. Expect 36 hours of focused building, free Azure cloud sandboxes, direct mentor reviews, and awards for working prototypes.
                 </p>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto text-left pt-3 text-xs">
-                  <div className="bg-[#06101E]/80 border border-slate-800 rounded-xl p-3">
-                    <span className="text-xs uppercase text-cyan-400 block font-bold">Team Size</span>
-                    <strong className="text-white block mt-0.5">3–5 Members</strong>
-                    <span className="text-slate-400 text-[11px] block">Cross-faculty welcome</span>
-                  </div>
-                  <div className="bg-[#06101E]/80 border border-slate-800 rounded-xl p-3">
-                    <span className="text-xs uppercase text-emerald-400 block font-bold">Azure Credits</span>
-                    <strong className="text-white block mt-0.5">$300+ Credits</strong>
-                    <span className="text-slate-400 text-[11px] block">Free cloud sandboxes</span>
-                  </div>
-                  <div className="bg-[#06101E]/80 border border-slate-800 rounded-xl p-3">
-                    <span className="text-xs uppercase text-amber-400 block font-bold">Prize Pool</span>
-                    <strong className="text-amber-300 block mt-0.5">LKR 300,000+</strong>
-                    <span className="text-slate-400 text-[11px] block">Trophies &amp; awards</span>
-                  </div>
-                  <div className="bg-[#06101E]/80 border border-slate-800 rounded-xl p-3">
-                    <span className="text-xs uppercase text-blue-400 block font-bold">Format</span>
-                    <strong className="text-white block mt-0.5">36-Hr Sprint</strong>
-                    <span className="text-slate-400 text-[11px] block">UWU Campus &amp; Online</span>
-                  </div>
-                </div>
+                
 
                 <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                   <Link
