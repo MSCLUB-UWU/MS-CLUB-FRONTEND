@@ -15,6 +15,7 @@ import {
   Flame,
   Sparkles,
   SlidersHorizontal,
+  ChevronDown,
 } from 'lucide-react';
 import {
   motion,
@@ -40,6 +41,12 @@ import { cn } from '@/lib/utils';
 
 type FilterCategory = 'All' | 'Registration Open' | 'Upcoming' | 'Completed';
 type SortOption = 'featured' | 'prize' | 'date';
+
+const SORT_OPTIONS: { value: SortOption; label: string }[] = [
+  { value: 'featured', label: 'Featured First' },
+  { value: 'prize', label: 'Highest Prize Pool' },
+  { value: 'date', label: 'Sprint Dates (Soonest)' },
+];
 
 /* ---------- SpiritX Motion Primitives ---------- */
 
@@ -500,6 +507,9 @@ export const HackathonsPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState<FilterCategory>('All');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
+  const [isSortMenuOpen, setIsSortMenuOpen] = useState(false);
+  const sortMenuRef = useRef<HTMLDivElement>(null);
+  const sortTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -526,6 +536,19 @@ export const HackathonsPage: React.FC = () => {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!isSortMenuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !sortMenuRef.current?.contains(event.target)) {
+        setIsSortMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [isSortMenuOpen]);
 
   const featuredHackathon: HackathonItem | null = hackathonsList[0] || null;
 
@@ -1165,16 +1188,74 @@ export const HackathonsPage: React.FC = () => {
                     <SlidersHorizontal className="w-3.5 h-3.5 text-[#0078D4]" />
                     <span>Sort by:</span>
                   </span>
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as SortOption)}
-                    aria-label="Sort hackathons"
-                    className="text-xs font-bold px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#0078D4] transition-all"
+                  <div
+                    ref={sortMenuRef}
+                    className="relative"
+                    onBlur={(event) => {
+                      const nextTarget = event.relatedTarget;
+                      if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+                        setIsSortMenuOpen(false);
+                      }
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape' && isSortMenuOpen) {
+                        event.preventDefault();
+                        setIsSortMenuOpen(false);
+                        sortTriggerRef.current?.focus();
+                      }
+                    }}
                   >
-                    <option value="featured">Featured First</option>
-                    <option value="prize">Highest Prize Pool</option>
-                    <option value="date">Sprint Dates (Soonest)</option>
-                  </select>
+                    <button
+                      ref={sortTriggerRef}
+                      type="button"
+                      aria-label={`Sort by: ${SORT_OPTIONS.find((option) => option.value === sortBy)?.label}`}
+                      aria-expanded={isSortMenuOpen}
+                      aria-controls="hackathon-sort-options"
+                      onClick={() => setIsSortMenuOpen((open) => !open)}
+                      className="flex min-w-[12rem] items-center justify-between gap-4 px-3.5 py-2.5 rounded-xl border border-slate-200/90 bg-white text-slate-700 text-xs font-bold shadow-sm hover:border-slate-300 hover:bg-slate-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0078D4]/25 focus-visible:border-[#0078D4] transition-all"
+                    >
+                      <span>{SORT_OPTIONS.find((option) => option.value === sortBy)?.label}</span>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={`w-3.5 h-3.5 text-slate-500 transition-transform ${isSortMenuOpen ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                    {isSortMenuOpen && (
+                      <div
+                        id="hackathon-sort-options"
+                        role="group"
+                        aria-label="Sort options"
+                        className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_16px_40px_-16px_rgba(11,20,38,0.28)] backdrop-blur-md"
+                      >
+                        {SORT_OPTIONS.map((option) => {
+                          const isSelected = sortBy === option.value;
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => {
+                                setSortBy(option.value);
+                                setIsSortMenuOpen(false);
+                                sortTriggerRef.current?.focus();
+                              }}
+                              className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0078D4] ${
+                                isSelected
+                                  ? 'bg-[#0B1426] text-white'
+                                  : 'text-slate-700 hover:bg-slate-100'
+                              }`}
+                            >
+                              <span>{option.label}</span>
+                              <span
+                                aria-hidden="true"
+                                className={`h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-[#50E6FF]' : 'bg-transparent'}`}
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </FadeIn>
