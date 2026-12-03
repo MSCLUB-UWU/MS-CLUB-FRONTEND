@@ -4,7 +4,6 @@ import {
   Github,
   Linkedin,
   Search,
-  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -27,6 +26,12 @@ type DirectoryCategory = Extract<
   'Executive Leadership' | 'Committee Lead' | 'Committee Member'
 >;
 type DirectoryFilter = 'All Members' | DirectoryCategory;
+
+const directoryCategories: DirectoryCategory[] = [
+  'Executive Leadership',
+  'Committee Lead',
+  'Committee Member',
+];
 
 const directoryFilters: DirectoryFilter[] = [
   'All Members',
@@ -59,6 +64,63 @@ const getProfileUrl = (value: string | undefined, domain: string) => {
 
 const formatDirectoryText = (value: string) =>
   value.replace(/\bFinancual\b/gi, 'Financial').replace(/\bComunication\b/gi, 'Communication');
+
+const deduplicateTeamMembers = (members: TeamMember[]) => {
+  const seen = new Set<string>();
+  return members.filter((member) => {
+    const identity = [
+      member.name.trim(),
+      member.role.trim(),
+      member.department.trim(),
+      member.academicYear.trim(),
+      member.category,
+      member.avatar,
+    ]
+      .join('|')
+      .toLocaleLowerCase();
+    if (seen.has(identity)) return false;
+    seen.add(identity);
+    return true;
+  });
+};
+
+const isDirectoryCategory = (
+  category: TeamMember['category'],
+): category is DirectoryCategory =>
+  directoryCategories.some((directoryCategory) => directoryCategory === category);
+
+const getDirectoryMembers = (members: TeamMember[]) =>
+  deduplicateTeamMembers(members.filter((member) => isDirectoryCategory(member.category)));
+
+const getMemberTheme = (member: TeamMember) => {
+  if (member.category === 'Executive Leadership') {
+    return { background: '#EFF6FF', text: '#0067B8' };
+  }
+
+  const role = member.role.toLocaleLowerCase();
+  if (role.includes('logistic')) {
+    return { background: '#EFF6FF', text: '#0067B8' };
+  }
+  if (role.includes('event')) {
+    return { background: '#FFF1EC', text: '#C43A00' };
+  }
+  if (role.includes('financ')) {
+    return { background: '#F3F9E8', text: '#557B00' };
+  }
+  if (role.includes('content')) {
+    return { background: '#F4F0FB', text: '#6841A5' };
+  }
+  if (role.includes('design')) {
+    return { background: '#FFF8E3', text: '#8A6200' };
+  }
+  if (role.includes('web')) {
+    return { background: '#E7F7FF', text: '#0076B8' };
+  }
+  if (role.includes('media')) {
+    return { background: '#FFF0EA', text: '#B43300' };
+  }
+  return { background: '#EFF6FF', text: '#0067B8' };
+};
 
 const getCommitteeName = (role: string) =>
   formatDirectoryText(role)
@@ -100,18 +162,11 @@ const SocialLinks: React.FC<{ member: TeamMember }> = ({ member }) => {
   );
 };
 
-const MemberPhoto: React.FC<{ member: TeamMember; featured?: boolean }> = ({
-  member,
-  featured = false,
-}) => {
+const MemberPhoto: React.FC<{ member: TeamMember }> = ({ member }) => {
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
-    <div
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-sky-100 via-blue-50 to-indigo-100 ${
-        featured ? 'h-64 sm:h-full sm:min-h-72' : 'aspect-[4/3] w-full'
-      }`}
-    >
+    <div className="relative flex h-full w-full shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-sky-100 via-blue-50 to-indigo-100">
       {member.avatar && !imageFailed ? (
         <img
           src={member.avatar}
@@ -124,64 +179,68 @@ const MemberPhoto: React.FC<{ member: TeamMember; featured?: boolean }> = ({
       ) : (
         <AvatarBadge name={member.name.trim()} role={member.role} size="xl" />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent" />
-      {featured && (
-        <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-slate-950/55 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
-          <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-          XCOM President
-        </div>
-      )}
     </div>
   );
 };
 
-const MemberCard: React.FC<{ member: TeamMember }> = ({ member }) => (
-  <HoverCard lift={6} className="h-full">
-    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm transition-all duration-300 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-950/5">
-      <MemberPhoto member={member} />
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <div className="flex-1">
-          <p className="mb-2 inline-flex max-w-full items-center rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#0067B8]">
+const MemberCard: React.FC<{ member: TeamMember }> = ({ member }) => {
+  const theme = getMemberTheme(member);
+
+  return (
+    <HoverCard lift={4} className="h-full">
+      <article className="group flex h-full flex-col items-center rounded-2xl border border-slate-200/80 bg-white px-4 py-5 text-center shadow-sm transition-all duration-300 hover:border-[#0078D4]/40 hover:shadow-lg hover:shadow-blue-950/5">
+        <div className="mb-3 h-32 w-32 rounded-full border border-slate-200 p-[3px] shadow-sm transition duration-300 group-hover:scale-105 group-hover:border-[#0078D4]/40 group-hover:ring-4 group-hover:ring-[#0078D4]/10 sm:h-36 sm:w-36">
+          <div className="h-full w-full overflow-hidden rounded-full border-[3px] border-white shadow-sm">
+            <MemberPhoto member={member} />
+          </div>
+        </div>
+        <div className="flex w-full flex-1 flex-col items-center">
+          <p
+            className="mb-1.5 inline-flex h-7 max-w-full items-center rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide"
+            style={{ backgroundColor: theme.background, color: theme.text }}
+          >
             <span className="truncate">{formatDirectoryText(member.role)}</span>
           </p>
-          <h3 className="text-lg font-bold leading-snug text-slate-900">
+          <h3 className="line-clamp-2 h-10 text-sm font-bold leading-snug text-slate-900">
             {member.name.trim()}
           </h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-500">
+          <p className="mt-1 line-clamp-2 h-10 text-xs leading-5 text-slate-500">
             {formatDirectoryText(member.department)}
           </p>
-          <p className="mt-1 text-xs font-medium text-slate-400">{member.academicYear}</p>
+          <p className="mt-1 h-4 text-[11px] font-medium text-slate-400">{member.academicYear}</p>
+          <div className="mt-auto flex min-h-9 w-full items-center justify-between border-t border-slate-100 pt-2">
+            <span className="text-xs font-medium text-slate-400">Connect</span>
+            <SocialLinks member={member} />
+          </div>
         </div>
-        <div className="mt-5 flex min-h-9 items-center justify-between border-t border-slate-100 pt-4">
-          <span className="text-xs font-medium text-slate-400">Connect</span>
-          <SocialLinks member={member} />
-        </div>
-      </div>
-    </article>
-  </HoverCard>
-);
+      </article>
+    </HoverCard>
+  );
+};
 
 const FeaturedPresident: React.FC<{ member: TeamMember }> = ({ member }) => (
   <FadeIn direction="up">
     <HoverCard lift={4}>
-      <article className="group mb-8 grid overflow-hidden rounded-[2rem] border border-blue-100 bg-white shadow-sm transition-all hover:border-blue-200 hover:shadow-md md:grid-cols-[0.8fr_1.2fr]">
-        <MemberPhoto member={member} featured />
-        <div className="flex flex-col justify-center p-6 sm:p-9 lg:p-12">
+      <article className="group mb-8 flex flex-col items-center gap-5 rounded-3xl border border-blue-100 bg-white p-5 text-center shadow-sm transition-all hover:border-blue-200 hover:shadow-md sm:p-7 md:flex-row md:text-left">
+        <div className="h-40 w-40 shrink-0 rounded-full border-[3px] border-[#0078D4] p-1 shadow-sm ring-4 ring-[#0078D4]/10 sm:h-44 sm:w-44">
+          <div className="h-full w-full overflow-hidden rounded-full border-4 border-white shadow-sm">
+            <MemberPhoto member={member} />
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col items-center md:items-start">
           <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#0078D4]">
-            Leading the way
+            XCOM President
           </span>
-          <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+          <h3 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
             {member.name.trim()}
           </h3>
-          <p className="mt-2 text-lg font-semibold text-[#0078D4]">{member.role}</p>
-          <p className="mt-5 max-w-xl text-sm leading-7 text-slate-600">
-            {member.department}
-            <span className="mx-2 text-slate-300" aria-hidden="true">
-              •
-            </span>
+          <p className="mt-1 text-sm font-semibold text-[#0078D4]">{member.role}</p>
+          <p className="mt-3 text-sm text-slate-600">
+            {formatDirectoryText(member.department)}
+            <span className="mx-2 text-slate-300" aria-hidden="true">•</span>
             {member.academicYear}
           </p>
-          <div className="mt-7 flex items-center justify-between gap-4 border-t border-slate-100 pt-5">
+          <div className="mt-4 flex w-full items-center justify-between gap-4 border-t border-slate-100 pt-3">
             <span className="text-sm font-medium text-slate-500">Connect with the president</span>
             <SocialLinks member={member} />
           </div>
@@ -192,7 +251,9 @@ const FeaturedPresident: React.FC<{ member: TeamMember }> = ({ member }) => (
 );
 
 export const TeamPage: React.FC = () => {
-  const [allMembers, setAllMembers] = useState<TeamMember[]>(committeeMembers);
+  const [allMembers, setAllMembers] = useState<TeamMember[]>(() =>
+    getDirectoryMembers(committeeMembers),
+  );
   const [selectedFilter, setSelectedFilter] = useState<DirectoryFilter>('All Members');
   const [search, setSearch] = useState('');
 
@@ -200,7 +261,7 @@ export const TeamPage: React.FC = () => {
     apiGetTeamMembers()
       .then((data) => {
         if (data && data.length > 0) {
-          setAllMembers(data);
+          setAllMembers(getDirectoryMembers(data));
         }
       })
       .catch((err) => console.warn('Could not fetch team members from backend:', err));
@@ -311,7 +372,7 @@ export const TeamPage: React.FC = () => {
 
       <section id="xcom-directory" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         {/* Metric Cards with Staggered Entrance and Animated Counters */}
-        <StaggerContainer staggerDelay={0.08} className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 mb-10">
+        <StaggerContainer staggerDelay={0.08} className="mb-10 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
           {directoryFilters.map((filter) => {
             const active = selectedFilter === filter;
             return (
@@ -416,7 +477,7 @@ export const TeamPage: React.FC = () => {
 
           <p className="mb-6 text-sm text-slate-500" aria-live="polite">
             Showing <span className="font-semibold text-slate-800">{visibleMemberCount}</span> of{' '}
-            <span className="font-semibold text-slate-800">{committeeMembers.length}</span> XCOM
+            <span className="font-semibold text-slate-800">{allMembers.length}</span> XCOM
             members
           </p>
         </FadeIn>
@@ -455,9 +516,9 @@ export const TeamPage: React.FC = () => {
                 </FadeIn>
                 {president && <FeaturedPresident member={president} />}
                 {executiveTeam.length > 0 && (
-                  <StaggerContainer staggerDelay={0.06} className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  <StaggerContainer staggerDelay={0.06} className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                     {executiveTeam.map((member) => (
-                      <StaggerItem key={member.id}>
+                      <StaggerItem key={member.id} className="h-full">
                         <MemberCard member={member} />
                       </StaggerItem>
                     ))}
@@ -486,9 +547,9 @@ export const TeamPage: React.FC = () => {
                     </span>
                   </div>
                 </FadeIn>
-                <StaggerContainer staggerDelay={0.06} className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <StaggerContainer staggerDelay={0.06} className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                   {committeeLeads.map((member) => (
-                    <StaggerItem key={member.id}>
+                    <StaggerItem key={member.id} className="h-full">
                       <MemberCard member={member} />
                     </StaggerItem>
                   ))}
@@ -513,15 +574,16 @@ export const TeamPage: React.FC = () => {
                     </span>
                   </div>
                 </FadeIn>
-                <StaggerContainer staggerDelay={0.05} className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <StaggerContainer staggerDelay={0.05} className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                   {members.map((member) => (
-                    <StaggerItem key={member.id}>
+                    <StaggerItem key={member.id} className="h-full">
                       <MemberCard member={member} />
                     </StaggerItem>
                   ))}
                 </StaggerContainer>
               </section>
             ))}
+
           </div>
         )}
 
