@@ -701,6 +701,7 @@ const UpcomingAlternatingTimeline: React.FC<UpcomingAlternatingTimelineProps> = 
 
 export const EventsPage: React.FC = () => {
   const [eventsList, setEventsList] = useState<EventItem[]>(EVENTS_DATA);
+  const [isLoadingEvents, setIsLoadingEvents] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [openOnly, setOpenOnly] = useState(false);
@@ -708,8 +709,11 @@ export const EventsPage: React.FC = () => {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   useEffect(() => {
+    let isMounted = true;
+
     apiGetEvents()
       .then((data) => {
+        if (!isMounted) return;
         if (data && data.length > 0) {
           setEventsList(data);
         } else {
@@ -717,9 +721,17 @@ export const EventsPage: React.FC = () => {
         }
       })
       .catch((err) => {
+        if (!isMounted) return;
         console.warn('Could not fetch events from backend:', err);
         setEventsList(EVENTS_DATA);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoadingEvents(false);
       });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const reduceMotion = useReducedMotion();
@@ -1199,7 +1211,20 @@ export const EventsPage: React.FC = () => {
         </FadeIn>
 
         <AnimatePresence mode="wait">
-          {gridEvents.length === 0 ? (
+          {isLoadingEvents ? (
+            <motion.div
+              key="loading"
+              role="status"
+              aria-live="polite"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="text-center py-16 bg-white rounded-3xl border border-slate-200 p-8"
+            >
+              <div className="w-8 h-8 border-4 border-[#0078D4] border-t-transparent rounded-full animate-spin mx-auto" />
+              <p className="text-sm text-slate-500 font-medium mt-3">Loading events...</p>
+            </motion.div>
+          ) : gridEvents.length === 0 ? (
             <motion.div
               key="empty"
               initial={{ opacity: 0, y: 16 }}

@@ -496,13 +496,17 @@ export const HackathonsPage: React.FC = () => {
   const reduceMotion = useReducedMotion();
 
   const [hackathonsList, setHackathonsList] = useState<HackathonItem[]>(HACKATHONS_DATA);
+  const [isLoadingHackathons, setIsLoadingHackathons] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState<FilterCategory>('All');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
 
   useEffect(() => {
+    let isMounted = true;
+
     apiGetHackathons()
       .then((data) => {
+        if (!isMounted) return;
         if (data && data.length > 0) {
           setHackathonsList(data);
         } else {
@@ -510,9 +514,17 @@ export const HackathonsPage: React.FC = () => {
         }
       })
       .catch((err) => {
+        if (!isMounted) return;
         console.warn('Could not fetch hackathons from backend:', err);
         setHackathonsList([]);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoadingHackathons(false);
       });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const featuredHackathon: HackathonItem | null = hackathonsList[0] || null;
@@ -1235,7 +1247,20 @@ export const HackathonsPage: React.FC = () => {
 
             {/* Scroll-Morphing Hackathons Cards Grid + Dynamic Bento Filler */}
             <AnimatePresence mode="popLayout">
-              {filteredHackathons.length === 0 ? (
+              {isLoadingHackathons ? (
+                <motion.div
+                  key="loading-state"
+                  role="status"
+                  aria-live="polite"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="bg-white p-12 text-center border border-slate-200 shadow-xs max-w-lg mx-auto"
+                >
+                  <div className="w-8 h-8 border-4 border-[#0078D4] border-t-transparent rounded-full animate-spin mx-auto" />
+                  <p className="text-sm text-slate-500 font-medium mt-3">Loading hackathons...</p>
+                </motion.div>
+              ) : filteredHackathons.length === 0 ? (
                 <motion.div
                   key="empty-state"
                   initial={{ opacity: 0, scale: 0.94, borderRadius: 48 }}
