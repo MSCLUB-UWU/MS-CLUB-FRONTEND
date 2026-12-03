@@ -1070,7 +1070,7 @@ export const HackathonsPage: React.FC = () => {
                   Hands-on Software Sprint &amp; Cloud Innovation
                 </p>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl mx-auto">
-                  Get your team ready! Microsoft Club of Uva Wellassa University is organizing our next flagship hackathon. Expect 36 hours of focused building, free Azure cloud sandboxes, direct mentor reviews, and awards for working prototypes.
+                  Get your team ready! Microsoft Club of Uva Wellassa University is organizing our next flagship hackathon. Expect 12 hours of focused building, free Azure cloud sandboxes, direct mentor reviews, and awards for working prototypes.
                 </p>
 
                 
