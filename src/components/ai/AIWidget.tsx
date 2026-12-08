@@ -18,9 +18,6 @@ export const AIWidget: React.FC = () => {
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [hasUnreadAlert, setHasUnreadAlert] = useState(true);
 
-  // Track if first greeting has already spoken automatically
-  const [hasPlayedFirstGreeting, setHasPlayedFirstGreeting] = useState(false);
-
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Check health on mount and warm up speech synthesis voices
@@ -123,56 +120,8 @@ export const AIWidget: React.FC = () => {
     }
   };
 
-  // Play the official recorded Jessica welcome voice
-  const playWelcomeAudio = async (): Promise<boolean> => {
-    try {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-      setIsAudioPlaying(false);
-
-      const audio = new Audio('/welcome-voice.mp3');
-      audioRef.current = audio;
-
-      audio.onplay = () => setIsAudioPlaying(true);
-      audio.onended = () => {
-        setIsAudioPlaying(false);
-        audioRef.current = null;
-      };
-      audio.onerror = () => {
-        console.warn('Welcome audio load error, using browser speech fallback');
-        setIsAudioPlaying(false);
-        audioRef.current = null;
-        speakWithBrowserVoice(
-          "Hello! Welcome to the Microsoft Student Club at Uva Wellassa University, MS Club UWU. I'm MS Club AI, your digital assistant."
-        );
-      };
-
-      await audio.play();
-      return true;
-    } catch (err) {
-      console.warn('Could not auto-play welcome audio directly:', err);
-      return speakWithBrowserVoice(
-        "Hello! Welcome to the Microsoft Student Club at Uva Wellassa University, MS Club UWU. I'm MS Club AI, your digital assistant."
-      );
-    }
-  };
-
   // Play voice speech safely via ElevenLabs (Jessica voice ID) with browser voice fallback
   const handlePlayVoice = async (text: string): Promise<boolean> => {
-    // If the text is the club welcome greeting, play the exact Jessica voice recording!
-    const cleanLower = text.toLowerCase();
-    if (
-      cleanLower.includes('welcome to the microsoft student club') ||
-      cleanLower.includes('welcome to ms club of uva wellassa university')
-    ) {
-      return playWelcomeAudio();
-    }
-
     try {
       // Stop currently playing audio or browser synthesis
       if (audioRef.current) {
@@ -243,23 +192,6 @@ export const AIWidget: React.FC = () => {
       };
 
       setMessages([...newHistory, assistantMsg]);
-
-      // RULE: When user sends "hi" (or greeting / first message):
-      // Automatically play Jessica's welcome voice with response!
-      // Other messages: user clicks "Listen" button on the message bubble.
-      const lower = text.toLowerCase().trim();
-      const isGreeting =
-        lower === 'hi' ||
-        lower === 'hello' ||
-        lower === 'hey' ||
-        lower.startsWith('hi ') ||
-        lower.startsWith('hello ');
-      const isFirst = !hasPlayedFirstGreeting;
-
-      if (isGreeting || isFirst) {
-        playWelcomeAudio();
-        setHasPlayedFirstGreeting(true);
-      }
     } catch (err: any) {
       const errorMsg: ChatMessage = {
         role: 'assistant',
@@ -283,7 +215,6 @@ export const AIWidget: React.FC = () => {
       window.speechSynthesis.cancel();
     }
     setIsAudioPlaying(false);
-    setHasPlayedFirstGreeting(false);
     setMessages([]);
   };
 
