@@ -18,8 +18,6 @@ import {
   Save,
   Check,
   Edit3,
-  MapPin,
-  Building2,
   Layers,
   ChevronRight,
   Printer,
@@ -1241,11 +1239,11 @@ export const HackathonRegisterPage: React.FC = () => {
         </div>
       </FadeIn>
 
-      {/* 3. MAIN FORM BODY (2 Columns) */}
+      {/* 3. MAIN FORM BODY */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <form onSubmit={handleFinalSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column: Form Builder & Roster */}
-          <div className="lg:col-span-8 space-y-8">
+        <form onSubmit={handleFinalSubmit} className="space-y-8">
+          {/* Form Builder & Roster */}
+          <div className="w-full max-w-4xl mx-auto space-y-8">
             {/* 1. Squad / Team Identity & Hackathon Selector Card */}
             <FadeIn direction="up">
               <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-5">
@@ -1844,9 +1842,9 @@ export const HackathonRegisterPage: React.FC = () => {
             </FadeIn>
           </div>
 
-          {/* Right Column: Prize Pool, Eligibility Checklist & Helpdesk */}
-          <div className="lg:col-span-4">
-            <StaggerContainer staggerDelay={0.1} className="space-y-6">
+          {/* Additional Hackathon Details */}
+          <div className="w-full max-w-4xl mx-auto">
+            <StaggerContainer staggerDelay={0.1} className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Prize Pool Card */}
               {!currentHackathon.hidePrizePool && currentHackathon.prizes && currentHackathon.prizes.length > 0 && (
                 <StaggerItem>
@@ -1917,44 +1915,6 @@ export const HackathonRegisterPage: React.FC = () => {
                   </HoverCard>
                 </StaggerItem>
               )}
-
-              {/* Physical hackathon details */}
-              <StaggerItem>
-                <HoverCard lift={4} className="rounded-3xl overflow-hidden border border-slate-200 shadow-xs bg-slate-900 relative">
-                  <div className="h-40 bg-gradient-to-br from-[#061324] via-[#0B1E38] to-[#0A2D54] p-5 text-white flex flex-col justify-between relative">
-                    <div
-                      className="absolute inset-0 opacity-[0.06] pointer-events-none"
-                      style={{
-                        backgroundImage: 'radial-gradient(circle at 1px 1px, #50E6FF 1px, transparent 0)',
-                        backgroundSize: '20px 20px',
-                      }}
-                    />
-                    <div className="relative z-10 flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
-                        <Building2 className="w-4 h-4" />
-                        <span>Physical Hackathon</span>
-                      </div>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800">
-                        36 Hours
-                      </span>
-                    </div>
-                    <div className="relative z-10">
-                      <div className="text-sm font-bold text-white flex items-center gap-1.5">
-                        <MapPin className="w-4 h-4 text-[#0078D4]" />
-                        <span>Uva Wellassa University Main Campus</span>
-                      </div>
-                      <div className="text-[11px] text-slate-300 mt-0.5">
-                        December 6-7, 2026
-                      </div>
-                    </div>
-                  </div>
-                  <div className="p-4 bg-white text-xs">
-                    <p className="text-[11px] text-slate-500 leading-relaxed">
-                      Finalists will be invited to attend the 36-hour physical hackathon.
-                    </p>
-                  </div>
-                </HoverCard>
-              </StaggerItem>
 
             </StaggerContainer>
           </div>
