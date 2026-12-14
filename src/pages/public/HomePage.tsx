@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { CountdownTimer } from '../../components/common/CountdownTimer';
+import { getHackathonCountdown } from '../../utils/countdown';
 import { EVENTS_DATA } from '../../data/eventsData';
 import { ARTICLES_DATA } from '../../data/articlesData';
 import { GALLERY_DATA } from '../../data/galleryData';
@@ -382,7 +383,17 @@ export const HomePage: React.FC = () => {
                     {featuredHackathon?.isComingSoon || featuredHackathon?.status === 'Coming Soon'
                       ? 'Coming Soon — Pre-Announcement'
                       : featuredHackathon
-                        ? `Registration Active — ${featuredHackathon.daysRemaining || 14} Days Left`
+                        ? (() => {
+                            const cd = getHackathonCountdown(featuredHackathon);
+                            if (cd.hasValidTarget && cd.isExpired) return 'Registration Closed';
+                            if (cd.hasValidTarget && cd.days === 0) {
+                              return `Registration Active — ${cd.hours}h ${cd.mins}m Left`;
+                            }
+                            const daysLeft = cd.hasValidTarget
+                              ? cd.days
+                              : featuredHackathon.daysRemaining || 14;
+                            return `Registration Active — ${daysLeft} ${daysLeft === 1 ? 'Day' : 'Days'} Left`;
+                          })()
                         : 'National Competitions Arena'}
                   </span>
                 </div>
@@ -583,6 +594,8 @@ export const HomePage: React.FC = () => {
                             <Flame className="w-4 h-4 text-amber-400 animate-pulse" />
                           </div>
                           <CountdownTimer
+                            targetDate={featuredHackathon.registrationCloseDate}
+                            fallbackCutoff={featuredHackathon.registrationCutoff}
                             initialDays={featuredHackathon.daysRemaining || 14}
                             initialHours={featuredHackathon.hoursRemaining || 10}
                             initialMins={featuredHackathon.minsRemaining || 30}

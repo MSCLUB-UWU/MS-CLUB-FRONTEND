@@ -36,6 +36,8 @@ import {
   UserCheck,
   GraduationCap,
   Table,
+  CreditCard,
+  Upload,
 } from 'lucide-react';
 import { INITIAL_HACKATHON_TEAMS } from '../../data/registrationsData';
 import { HACKATHONS_DATA } from '../../data/hackathonsData';
@@ -47,6 +49,13 @@ import {
   HackathonWinner,
   HackathonTeamRecord,
 } from '../../types';
+import {
+  formatEventTimelineRange,
+  formatRegistrationCutoffLabel,
+  getHackathonCountdown,
+  toDateInputValue,
+  toDateTimeLocalValue,
+} from '../../utils/countdown';
 import {
   apiGetHackathons,
   apiCreateHackathon,
@@ -297,6 +306,18 @@ const HackathonEditorFormBody: React.FC<{
       title: 'Frequently Asked Questions (FAQ)',
       desc: 'Expandable FAQ accordion answering questions on teams, logistics, and cloud quotas.',
       icon: HelpCircle,
+    },
+    {
+      key: 'showSolutionBlueprint',
+      title: 'Track & Solution Blueprint (Registration)',
+      desc: 'Show Solution Title, Problem Pitch, and Azure Stack section on the public registration form.',
+      icon: Layers,
+    },
+    {
+      key: 'showRegistrationEligibility',
+      title: 'Eligibility Checklist (Registration)',
+      desc: 'Show the editable Eligibility Checklist card on the public hackathon registration page.',
+      icon: CheckCircle2,
     },
   ];
 
@@ -661,43 +682,179 @@ const HackathonEditorFormBody: React.FC<{
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="font-semibold text-slate-700 block mb-1">Timeline Range</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Mar 15 - 17, 2027"
-                  value={formData.timelineRange || ''}
-                  onChange={(e) => setFormData((prev: any) => ({ ...prev, timelineRange: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                />
+            {/* Event Dates, Registration Close Calendar & Competition Status */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {/* Event Start & End Dates */}
+              <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-[#0078D4]" />
+                    <span>Event Dates (Calendar)</span>
+                  </span>
+                  {formData.timelineRange && (
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-[#0078D4] border border-blue-200 truncate max-w-[160px]">
+                      {formData.timelineRange}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                      Event Start Date
+                    </label>
+                    <input
+                      type="date"
+                      value={toDateInputValue(formData.eventStartDate)}
+                      onChange={(e) => {
+                        const startVal = e.target.value;
+                        setFormData((prev: any) => {
+                          const endVal =
+                            prev.eventEndDate && startVal && prev.eventEndDate < startVal
+                              ? startVal
+                              : prev.eventEndDate;
+                          const formatted = formatEventTimelineRange(startVal, endVal);
+                          return {
+                            ...prev,
+                            eventStartDate: startVal,
+                            eventEndDate: endVal || '',
+                            timelineRange: formatted || prev.timelineRange,
+                          };
+                        });
+                      }}
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                      Event End Date
+                    </label>
+                    <input
+                      type="date"
+                      min={toDateInputValue(formData.eventStartDate) || undefined}
+                      value={toDateInputValue(formData.eventEndDate)}
+                      onChange={(e) => {
+                        const endVal = e.target.value;
+                        setFormData((prev: any) => {
+                          const formatted = formatEventTimelineRange(prev.eventStartDate, endVal);
+                          return {
+                            ...prev,
+                            eventEndDate: endVal,
+                            timelineRange: formatted || prev.timelineRange,
+                          };
+                        });
+                      }}
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                    Event Date Display Label
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Mar 15 - 17, 2027"
+                    value={formData.timelineRange || ''}
+                    onChange={(e) =>
+                      setFormData((prev: any) => ({ ...prev, timelineRange: e.target.value }))
+                    }
+                    className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="font-semibold text-slate-700 block mb-1">Registration Cutoff</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Mar 01, 2027 • 23:59 SLST"
-                  value={formData.registrationCutoff || ''}
-                  onChange={(e) => setFormData((prev: any) => ({ ...prev, registrationCutoff: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                />
-              </div>
+              {/* Registration Close Date & Time + Countdown Preview */}
+              <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-[#0078D4]" />
+                    <span>Registration Close Date</span>
+                  </span>
+                  {(() => {
+                    const previewCountdown = getHackathonCountdown({
+                      registrationCloseDate: formData.registrationCloseDate,
+                      registrationCutoff: formData.registrationCutoff,
+                    });
+                    if (!previewCountdown.hasValidTarget) {
+                      return (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">
+                          No target date set
+                        </span>
+                      );
+                    }
+                    if (previewCountdown.isExpired) {
+                      return (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                          Cutoff Passed (00d 00h)
+                        </span>
+                      );
+                    }
+                    return (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
+                        Countdown: {previewCountdown.days}d {String(previewCountdown.hours).padStart(2, '0')}h{' '}
+                        {String(previewCountdown.mins).padStart(2, '0')}m
+                      </span>
+                    );
+                  })()}
+                </div>
 
-              <div>
-                <label className="font-semibold text-slate-700 block mb-1">Competition Status</label>
-                <select
-                  value={formData.status || 'Registration Open'}
-                  onChange={(e) => setFormData((prev: any) => ({ ...prev, status: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                >
-                  <option value="Registration Open">Registration Open</option>
-                  <option value="Upcoming">Upcoming</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Completed">Completed</option>
-                  <option value="Coming Soon">Coming Soon</option>
-                </select>
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                    Select Close Date &amp; Time (Drives Live Countdown)
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={toDateTimeLocalValue(
+                      formData.registrationCloseDate || formData.registrationCutoff
+                    )}
+                    onChange={(e) => {
+                      const closeVal = e.target.value;
+                      const formattedLabel = formatRegistrationCutoffLabel(closeVal);
+                      const cd = getHackathonCountdown({ registrationCloseDate: closeVal });
+                      setFormData((prev: any) => ({
+                        ...prev,
+                        registrationCloseDate: closeVal,
+                        registrationCutoff: formattedLabel || (closeVal ? closeVal : prev.registrationCutoff),
+                        daysRemaining: cd.hasValidTarget ? cd.days : prev.daysRemaining,
+                        hoursRemaining: cd.hasValidTarget ? cd.hours : prev.hoursRemaining,
+                        minsRemaining: cd.hasValidTarget ? cd.mins : prev.minsRemaining,
+                        secsRemaining: cd.hasValidTarget ? cd.secs : prev.secsRemaining,
+                      }));
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                    Registration Cutoff Display Label
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Mar 01, 2027 • 23:59"
+                    value={formData.registrationCutoff || ''}
+                    onChange={(e) =>
+                      setFormData((prev: any) => ({ ...prev, registrationCutoff: e.target.value }))
+                    }
+                    className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                  />
+                </div>
               </div>
+            </div>
+
+            <div>
+              <label className="font-semibold text-slate-700 block mb-1">Competition Status</label>
+              <select
+                value={formData.status || 'Registration Open'}
+                onChange={(e) => setFormData((prev: any) => ({ ...prev, status: e.target.value }))}
+                className="w-full sm:w-1/2 px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+              >
+                <option value="Registration Open">Registration Open</option>
+                <option value="Upcoming">Upcoming</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+                <option value="Coming Soon">Coming Soon</option>
+              </select>
             </div>
 
             <div>
@@ -745,7 +902,7 @@ const HackathonEditorFormBody: React.FC<{
               <div>
                 <h4 className="font-bold text-slate-900 text-xs">Public Section Visibility Controls</h4>
                 <p className="text-[11px] text-slate-600 mt-0.5">
-                  Toggle any of the 8 public sections on or off. Disabled sections are automatically hidden on the public hackathon page.
+                  Toggle any public hackathon or registration page section on or off. Disabled sections are automatically hidden.
                 </p>
               </div>
             </div>
@@ -919,13 +1076,24 @@ const HackathonEditorFormBody: React.FC<{
               <div className="p-8 text-center rounded-2xl border border-dashed border-slate-200 text-slate-400 space-y-2">
                 <Sparkles className="w-8 h-8 mx-auto text-slate-300" />
                 <p>No problem tracks configured yet.</p>
-                <button
-                  type="button"
-                  onClick={handleAddTrack}
-                  className="px-3 py-1.5 rounded-lg bg-blue-50 text-[#0078D4] font-semibold text-xs border border-blue-200 hover:bg-blue-100"
-                >
-                  + Add First Track
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleAddTrack}
+                    className="px-3 py-1.5 rounded-lg bg-blue-50 text-[#0078D4] font-semibold text-xs border border-blue-200 hover:bg-blue-100 cursor-pointer"
+                  >
+                    + Add First Track
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData((prev: any) => ({ ...prev, tracks: [...DEFAULT_HACKATHON_TRACKS] }))
+                    }
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs border border-slate-200 hover:bg-slate-200 cursor-pointer"
+                  >
+                    Load Sample Tracks
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="space-y-3">
@@ -1573,6 +1741,194 @@ const HackathonEditorFormBody: React.FC<{
               </div>
             </div>
 
+            {/* Track & Solution Blueprint Section Visibility */}
+            <div
+              onClick={() =>
+                setFormData((prev: any) => ({
+                  ...prev,
+                  showSolutionBlueprint: !(prev.showSolutionBlueprint !== false),
+                }))
+              }
+              className={`p-4 rounded-2xl border transition-all cursor-pointer select-none flex items-center justify-between gap-3 ${
+                formData.showSolutionBlueprint !== false
+                  ? 'bg-white border-blue-200 hover:border-[#0078D4]'
+                  : 'bg-amber-50/70 border-amber-300'
+              }`}
+            >
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#0078D4]" />
+                  <span className="font-bold text-slate-900 text-xs">
+                    Track &amp; Solution Blueprint Section (Registration Page)
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      formData.showSolutionBlueprint !== false
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-amber-100 text-amber-800 border border-amber-300'
+                    }`}
+                  >
+                    {formData.showSolutionBlueprint !== false ? 'VISIBLE' : 'HIDDEN'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-600">
+                  When hidden, applicants only submit team/leader details without the Solution Title, Pitch, and Azure Stack section.
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={formData.showSolutionBlueprint !== false}
+                onChange={() => {}}
+                className="w-4 h-4 text-[#0078D4] rounded shrink-0 cursor-pointer"
+              />
+            </div>
+
+            {/* Eligibility Checklist (Registration Page) Toggle + Editor */}
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+              <div
+                onClick={() =>
+                  setFormData((prev: any) => ({
+                    ...prev,
+                    showRegistrationEligibility: !(prev.showRegistrationEligibility !== false),
+                  }))
+                }
+                className="flex items-center justify-between gap-3 cursor-pointer select-none"
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <span className="font-bold text-slate-900 text-xs">
+                      Eligibility Checklist Card (Registration Page)
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        formData.showRegistrationEligibility !== false
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-slate-100 text-slate-500 border border-slate-300'
+                      }`}
+                    >
+                      {formData.showRegistrationEligibility !== false ? 'ENABLED' : 'DISABLED'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600">
+                    Enable or disable and customize the Eligibility Checklist shown on the registration page (one item per line).
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={formData.showRegistrationEligibility !== false}
+                  onChange={() => {}}
+                  className="w-4 h-4 text-[#0078D4] rounded shrink-0 cursor-pointer"
+                />
+              </div>
+
+              {formData.showRegistrationEligibility !== false && (
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                    Eligibility Checklist Items (One per line)
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={formData.eligibilityText || ''}
+                    onChange={(e) =>
+                      setFormData((prev: any) => ({ ...prev, eligibilityText: e.target.value }))
+                    }
+                    placeholder="All team members must hold valid student IDs from recognized Sri Lankan universities.&#10;Team sizes strictly bound to 3 - 5 members."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Payment Receipt Upload & Payment Notice Controls */}
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+              <div className="flex items-center gap-2 pb-1 border-b border-slate-200">
+                <CreditCard className="w-4 h-4 text-[#0078D4]" />
+                <span className="font-bold text-slate-900 text-xs">
+                  Payment Receipt Upload &amp; Payment Notice
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div
+                  onClick={() =>
+                    setFormData((prev: any) => ({
+                      ...prev,
+                      enablePaymentReceipt: !prev.enablePaymentReceipt,
+                    }))
+                  }
+                  className={`p-3 rounded-xl border cursor-pointer select-none flex items-center justify-between gap-2 transition-all ${
+                    formData.enablePaymentReceipt
+                      ? 'bg-white border-blue-200'
+                      : 'bg-white/70 border-slate-200'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <Upload className="w-3.5 h-3.5 text-[#0078D4]" />
+                      <span className="font-bold text-slate-900 text-xs">Payment Receipt Upload</span>
+                    </div>
+                    <p className="text-[10px] text-slate-500 mt-0.5">
+                      Require applicants to upload bank slip / receipt
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(formData.enablePaymentReceipt)}
+                    onChange={() => {}}
+                    className="w-4 h-4 text-[#0078D4] rounded shrink-0 cursor-pointer"
+                  />
+                </div>
+
+                <div
+                  onClick={() =>
+                    setFormData((prev: any) => ({
+                      ...prev,
+                      enablePaymentNotice: !prev.enablePaymentNotice,
+                    }))
+                  }
+                  className={`p-3 rounded-xl border cursor-pointer select-none flex items-center justify-between gap-2 transition-all ${
+                    formData.enablePaymentNotice
+                      ? 'bg-white border-amber-300'
+                      : 'bg-white/70 border-slate-200'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+                      <span className="font-bold text-slate-900 text-xs">Payment Notice Banner</span>
+                    </div>
+                    <p className="text-[10px] text-slate-500 mt-0.5">
+                      Display payment instructions on registration page
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(formData.enablePaymentNotice)}
+                    onChange={() => {}}
+                    className="w-4 h-4 text-[#0078D4] rounded shrink-0 cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              {(formData.enablePaymentNotice || formData.enablePaymentReceipt) && (
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                    Payment Notice / Bank Transfer Instructions
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={formData.paymentNotice || ''}
+                    onChange={(e) =>
+                      setFormData((prev: any) => ({ ...prev, paymentNotice: e.target.value }))
+                    }
+                    placeholder="e.g. Registration fee: LKR 1,500 per team. Bank: Bank of Ceylon, Account No: 0012345678, Branch: Badulla. Mention your Team Name as reference and upload the receipt below."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                  />
+                </div>
+              )}
+            </div>
+
             {/* Schema Import from Form Builder */}
             <div className="p-4 bg-blue-50/60 rounded-2xl border border-blue-200/80 space-y-2.5">
               <div className="flex items-center gap-2">
@@ -1609,15 +1965,35 @@ const HackathonEditorFormBody: React.FC<{
 
             {/* Custom Questions Builder */}
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
                 <div>
-                  <h4 className="font-bold text-slate-900 text-xs">
-                    Custom Registration Questions ({(formData.customFormFields || []).length})
-                  </h4>
-                  <p className="text-[11px] text-slate-500">
-                    Additional application questions asked directly during registration.
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="font-bold text-slate-900 text-xs">
+                      Custom Registration Questions ({(formData.customFormFields || []).length})
+                    </h4>
+                    {(formData.customFormFields || []).length > 0 ? (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-[#0078D4] border border-blue-200">
+                        Custom Form Active • Default Form Disabled
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                        Default Registration Form Active
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    When custom questions are added or imported, the default hackathon registration form is automatically disabled.
                   </p>
                 </div>
+                {(formData.customFormFields || []).length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setFormData((prev: any) => ({ ...prev, customFormFields: [] }))}
+                    className="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-[11px] shrink-0 cursor-pointer"
+                  >
+                    Clear Custom Form (Use Default)
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleAddQuestion}
@@ -1832,6 +2208,8 @@ export const AdminHackathonsPage: React.FC = () => {
             solutionTitle: r.solutionTitle || '',
             pitchSummary: r.pitchSummary || '',
             azureServices: r.azureServices || [],
+            paymentReceipt: r.paymentReceipt || '',
+            paymentReceiptName: r.paymentReceiptName || '',
             customResponses: r.customResponses || {},
             status: r.status || 'Approved',
             submittedAt: r.submittedAt || r.createdAt || new Date().toISOString(),
@@ -1865,7 +2243,10 @@ export const AdminHackathonsPage: React.FC = () => {
     theme: '',
     tagline: '',
     timelineRange: 'Mar 15 - 17, 2027',
+    eventStartDate: '2027-03-15',
+    eventEndDate: '2027-03-17',
     registrationCutoff: 'Mar 01, 2027 • 23:59 SLST',
+    registrationCloseDate: '2027-03-01T23:59',
     venue: 'UWU Main Auditorium, Badulla',
     teamSizeMin: 3,
     teamSizeMax: 5,
@@ -1881,6 +2262,11 @@ export const AdminHackathonsPage: React.FC = () => {
     showFaqs: true,
     showWinners: true,
     showPerks: true,
+    showSolutionBlueprint: true,
+    showRegistrationEligibility: true,
+    enablePaymentReceipt: false,
+    enablePaymentNotice: false,
+    paymentNotice: '',
     perks: DEFAULT_HACKATHON_PERKS,
     eligibilityText:
       'All team members must hold valid student IDs from recognized Sri Lankan universities.\nTeam sizes strictly bound to 3 - 5 members.\nBonus consideration for multidisciplinary and cross-faculty teams.\nAzure cloud sponsorship credits allocated upon approval.',
@@ -1892,13 +2278,13 @@ export const AdminHackathonsPage: React.FC = () => {
     comingSoonBadge: 'COMING SOON • PRE-ANNOUNCEMENT',
     comingSoonHeadline:
       'Competition tracks, challenge rubrics, and team registrations will be revealed soon. Stay tuned!',
-    tracks: DEFAULT_HACKATHON_TRACKS,
+    tracks: [] as HackathonTrack[],
     timeline: DEFAULT_HACKATHON_TIMELINE,
     prizes: DEFAULT_HACKATHON_PRIZES,
     faqs: DEFAULT_HACKATHON_FAQS,
     winnerTeams: [] as HackathonWinner[],
     registrationType: 'team' as 'team' | 'individual' | 'none',
-    customFormFields: DEFAULT_HACKATHON_FORM_FIELDS,
+    customFormFields: [] as any[],
   });
 
   // Modal State for Editing Current Hackathon
@@ -1909,7 +2295,10 @@ export const AdminHackathonsPage: React.FC = () => {
     theme: '',
     tagline: '',
     timelineRange: '',
+    eventStartDate: '',
+    eventEndDate: '',
     registrationCutoff: '',
+    registrationCloseDate: '',
     venue: '',
     teamSizeMin: 1,
     teamSizeMax: 5,
@@ -1925,6 +2314,11 @@ export const AdminHackathonsPage: React.FC = () => {
     showFaqs: true,
     showWinners: true,
     showPerks: true,
+    showSolutionBlueprint: true,
+    showRegistrationEligibility: true,
+    enablePaymentReceipt: false,
+    enablePaymentNotice: false,
+    paymentNotice: '',
     perks: DEFAULT_HACKATHON_PERKS,
     eligibilityText: '',
     status: 'Registration Open' as 'Registration Open' | 'Upcoming' | 'Completed' | 'In Progress' | 'Coming Soon',
@@ -1950,7 +2344,13 @@ export const AdminHackathonsPage: React.FC = () => {
       theme: currentHackathon.theme || '',
       tagline: currentHackathon.tagline || '',
       timelineRange: currentHackathon.timelineRange || '',
+      eventStartDate: currentHackathon.eventStartDate || '',
+      eventEndDate: currentHackathon.eventEndDate || '',
       registrationCutoff: currentHackathon.registrationCutoff || '',
+      registrationCloseDate:
+        currentHackathon.registrationCloseDate ||
+        toDateTimeLocalValue(currentHackathon.registrationCutoff) ||
+        '',
       venue: currentHackathon.venue || '',
       teamSizeMin: currentHackathon.teamSizeMin || 1,
       teamSizeMax: currentHackathon.teamSizeMax || 5,
@@ -1966,6 +2366,11 @@ export const AdminHackathonsPage: React.FC = () => {
       showFaqs: currentHackathon.showFaqs ?? true,
       showWinners: currentHackathon.showWinners ?? true,
       showPerks: currentHackathon.showPerks ?? true,
+      showSolutionBlueprint: currentHackathon.showSolutionBlueprint ?? true,
+      showRegistrationEligibility: currentHackathon.showRegistrationEligibility ?? true,
+      enablePaymentReceipt: Boolean(currentHackathon.enablePaymentReceipt),
+      enablePaymentNotice: Boolean(currentHackathon.enablePaymentNotice),
+      paymentNotice: currentHackathon.paymentNotice || '',
       perks:
         currentHackathon.perks && currentHackathon.perks.length > 0
           ? [...currentHackathon.perks]
@@ -1976,10 +2381,7 @@ export const AdminHackathonsPage: React.FC = () => {
       isComingSoon: Boolean(currentHackathon.isComingSoon || currentHackathon.status === 'Coming Soon'),
       comingSoonBadge: currentHackathon.comingSoonBanner?.badge || 'COMING SOON • PRE-ANNOUNCEMENT',
       comingSoonHeadline: currentHackathon.comingSoonBanner?.headline || '',
-      tracks:
-        currentHackathon.tracks && currentHackathon.tracks.length > 0
-          ? [...currentHackathon.tracks]
-          : [...DEFAULT_HACKATHON_TRACKS],
+      tracks: currentHackathon.tracks ? [...currentHackathon.tracks] : [],
       timeline:
         currentHackathon.timeline && currentHackathon.timeline.length > 0
           ? [...currentHackathon.timeline]
@@ -2007,7 +2409,10 @@ export const AdminHackathonsPage: React.FC = () => {
       theme: '',
       tagline: '',
       timelineRange: '',
+      eventStartDate: '',
+      eventEndDate: '',
       registrationCutoff: '',
+      registrationCloseDate: '',
       venue: 'UWU Main Auditorium, Badulla',
       teamSizeMin: 3,
       teamSizeMax: 5,
@@ -2023,6 +2428,11 @@ export const AdminHackathonsPage: React.FC = () => {
       showFaqs: true,
       showWinners: true,
       showPerks: true,
+      showSolutionBlueprint: true,
+      showRegistrationEligibility: true,
+      enablePaymentReceipt: false,
+      enablePaymentNotice: false,
+      paymentNotice: '',
       perks: [...DEFAULT_HACKATHON_PERKS],
       eligibilityText:
         'All team members must hold valid student IDs from recognized Sri Lankan universities.\nTeam sizes strictly bound to 3 - 5 members.\nBonus consideration for multidisciplinary and cross-faculty teams.\nAzure cloud sponsorship credits allocated upon approval.',
@@ -2033,13 +2443,13 @@ export const AdminHackathonsPage: React.FC = () => {
       comingSoonBadge: 'COMING SOON • PRE-ANNOUNCEMENT',
       comingSoonHeadline:
         'Competition tracks, challenge rubrics, and team registrations will be revealed soon. Stay tuned!',
-      tracks: [...DEFAULT_HACKATHON_TRACKS],
+      tracks: [] as HackathonTrack[],
       timeline: [...DEFAULT_HACKATHON_TIMELINE],
       prizes: [...DEFAULT_HACKATHON_PRIZES],
       faqs: [...DEFAULT_HACKATHON_FAQS],
       winnerTeams: [],
       registrationType: 'team',
-      customFormFields: [...DEFAULT_HACKATHON_FORM_FIELDS],
+      customFormFields: [],
     });
     setCreateActiveTab('general');
     setIsCreateModalOpen(true);
@@ -2059,14 +2469,33 @@ export const AdminHackathonsPage: React.FC = () => {
     }
 
     const isComing = editHackathonForm.isComingSoon || editHackathonForm.status === 'Coming Soon';
+    const computedTimeline =
+      editHackathonForm.timelineRange.trim() ||
+      formatEventTimelineRange(editHackathonForm.eventStartDate, editHackathonForm.eventEndDate) ||
+      (isComing ? 'To Be Announced' : 'TBD');
+    const computedCutoffLabel =
+      editHackathonForm.registrationCutoff.trim() ||
+      formatRegistrationCutoffLabel(editHackathonForm.registrationCloseDate) ||
+      'TBD';
+    const editCountdown = getHackathonCountdown({
+      registrationCloseDate: editHackathonForm.registrationCloseDate,
+      registrationCutoff: computedCutoffLabel,
+    });
 
     const updatedData: Partial<HackathonItem> = {
       name: editHackathonForm.name.trim(),
       edition: editHackathonForm.edition.trim() || 'National Hackathon Edition',
       theme: editHackathonForm.theme.trim() || (isComing ? 'Coming Soon' : 'Innovation Challenge'),
       tagline: editHackathonForm.tagline.trim(),
-      timelineRange: editHackathonForm.timelineRange.trim() || (isComing ? 'To Be Announced' : 'TBD'),
-      registrationCutoff: editHackathonForm.registrationCutoff.trim() || (isComing ? 'TBD' : 'TBD'),
+      timelineRange: computedTimeline,
+      eventStartDate: editHackathonForm.eventStartDate || '',
+      eventEndDate: editHackathonForm.eventEndDate || '',
+      registrationCutoff: computedCutoffLabel,
+      registrationCloseDate: editHackathonForm.registrationCloseDate || '',
+      daysRemaining: editCountdown.hasValidTarget ? editCountdown.days : currentHackathon.daysRemaining,
+      hoursRemaining: editCountdown.hasValidTarget ? editCountdown.hours : currentHackathon.hoursRemaining,
+      minsRemaining: editCountdown.hasValidTarget ? editCountdown.mins : currentHackathon.minsRemaining,
+      secsRemaining: editCountdown.hasValidTarget ? editCountdown.secs : currentHackathon.secsRemaining,
       venue: editHackathonForm.venue.trim() || 'UWU Campus',
       teamSizeMin: Number(editHackathonForm.teamSizeMin || 1),
       teamSizeMax: Number(editHackathonForm.teamSizeMax || 5),
@@ -2082,14 +2511,20 @@ export const AdminHackathonsPage: React.FC = () => {
       showFaqs: editHackathonForm.showFaqs,
       showWinners: editHackathonForm.showWinners,
       showPerks: editHackathonForm.showPerks,
+      showSolutionBlueprint: editHackathonForm.showSolutionBlueprint,
+      showRegistrationEligibility: editHackathonForm.showRegistrationEligibility,
+      enablePaymentReceipt: Boolean(editHackathonForm.enablePaymentReceipt),
+      enablePaymentNotice: Boolean(editHackathonForm.enablePaymentNotice),
+      paymentNotice: editHackathonForm.paymentNotice || '',
       perks: (editHackathonForm.perks || []).map((p) => ({
         title: p.title?.trim() || 'Hackathon Perk',
         desc: p.desc?.trim() || '',
         icon: p.icon || 'Award',
       })),
       eligibility: editHackathonForm.eligibilityText
-        ? editHackathonForm.eligibilityText.split('\n').map((s) => s.trim()).filter(Boolean)
-        : currentHackathon.eligibility || [],
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean),
       status: isComing ? 'Coming Soon' : editHackathonForm.status,
       isComingSoon: isComing,
       comingSoonBanner: {
@@ -2170,14 +2605,30 @@ export const AdminHackathonsPage: React.FC = () => {
     }
 
     const newId = `hack-${Date.now().toString().slice(-5)}`;
+    const computedTimeline =
+      newHackathon.timelineRange?.trim() ||
+      formatEventTimelineRange(newHackathon.eventStartDate, newHackathon.eventEndDate) ||
+      (isComing ? 'To Be Announced' : 'TBD');
+    const computedCutoff =
+      newHackathon.registrationCutoff?.trim() ||
+      formatRegistrationCutoffLabel(newHackathon.registrationCloseDate) ||
+      'TBD';
+    const createCountdown = getHackathonCountdown({
+      registrationCloseDate: newHackathon.registrationCloseDate,
+      registrationCutoff: computedCutoff,
+    });
+
     const createdItem: HackathonItem = {
       id: newId,
       name: newHackathon.name.trim(),
       edition: newHackathon.edition?.trim() || 'National Hackathon Edition',
       theme: newHackathon.theme?.trim() || 'Innovation Challenge',
       tagline: newHackathon.tagline?.trim() || (isComing ? newHackathon.comingSoonHeadline : newHackathon.theme),
-      timelineRange: newHackathon.timelineRange?.trim() || (isComing ? 'To Be Announced' : 'Mar 15 - 17, 2027'),
-      registrationCutoff: newHackathon.registrationCutoff?.trim() || (isComing ? 'TBD' : 'Mar 01, 2027'),
+      timelineRange: computedTimeline,
+      eventStartDate: newHackathon.eventStartDate || '',
+      eventEndDate: newHackathon.eventEndDate || '',
+      registrationCutoff: computedCutoff,
+      registrationCloseDate: newHackathon.registrationCloseDate || '',
       venue: newHackathon.venue?.trim() || 'UWU Badulla',
       teamSizeMin: Number(newHackathon.teamSizeMin || 1),
       teamSizeMax: Number(newHackathon.teamSizeMax || 5),
@@ -2193,6 +2644,11 @@ export const AdminHackathonsPage: React.FC = () => {
       showFaqs: newHackathon.showFaqs,
       showWinners: newHackathon.showWinners,
       showPerks: newHackathon.showPerks,
+      showSolutionBlueprint: newHackathon.showSolutionBlueprint,
+      showRegistrationEligibility: newHackathon.showRegistrationEligibility,
+      enablePaymentReceipt: Boolean(newHackathon.enablePaymentReceipt),
+      enablePaymentNotice: Boolean(newHackathon.enablePaymentNotice),
+      paymentNotice: newHackathon.paymentNotice || '',
       perks: (newHackathon.perks || []).map((p) => ({
         title: p.title?.trim() || 'Hackathon Perk',
         desc: p.desc?.trim() || '',
@@ -2215,11 +2671,11 @@ export const AdminHackathonsPage: React.FC = () => {
           'Competition tracks, challenge rubrics, and team registrations will be revealed soon. Stay tuned!',
       },
       bannerImage: newHackathon.bannerImage,
-      daysRemaining: 30,
-      hoursRemaining: 12,
-      minsRemaining: 0,
-      secsRemaining: 0,
-      tracks: newHackathon.tracks && newHackathon.tracks.length > 0 ? newHackathon.tracks : DEFAULT_HACKATHON_TRACKS,
+      daysRemaining: createCountdown.hasValidTarget ? createCountdown.days : 30,
+      hoursRemaining: createCountdown.hasValidTarget ? createCountdown.hours : 12,
+      minsRemaining: createCountdown.hasValidTarget ? createCountdown.mins : 0,
+      secsRemaining: createCountdown.hasValidTarget ? createCountdown.secs : 0,
+      tracks: newHackathon.tracks || [],
       timeline: newHackathon.timeline && newHackathon.timeline.length > 0 ? newHackathon.timeline : DEFAULT_HACKATHON_TIMELINE,
       prizes: newHackathon.prizes && newHackathon.prizes.length > 0 ? newHackathon.prizes : DEFAULT_HACKATHON_PRIZES,
       faqs: newHackathon.faqs && newHackathon.faqs.length > 0 ? newHackathon.faqs : DEFAULT_HACKATHON_FAQS,
@@ -3210,6 +3666,17 @@ export const AdminHackathonsPage: React.FC = () => {
   };
 
   const handleDownloadSquadPass = (squad: HackathonTeamRecord) => {
+    const hackathonUsesTrack = currentHackathon
+      ? (currentHackathon.showTracks !== false && (currentHackathon.tracks?.length || 0) > 0) ||
+        Boolean(
+          currentHackathon.customFormFields?.some(
+            (f: any) =>
+              (f?.id || '').toLowerCase().includes('track') ||
+              (f?.label || '').toLowerCase().includes('track')
+          )
+        )
+      : Boolean(squad.trackName);
+
     const passData: EventPassData = {
       ticketNumber: squad.id || squad.ticketNumber || 'SQUAD-PASS',
       teamName: squad.teamName,
@@ -3218,7 +3685,7 @@ export const AdminHackathonsPage: React.FC = () => {
       email: squad.leaderEmail || '',
       phone: squad.leaderPhone || '',
       faculty: '',
-      trackName: squad.trackName || '',
+      trackName: hackathonUsesTrack ? squad.trackName || '' : '',
       membersCount: squad.membersCount || (squad.members ? squad.members.length + 1 : 1),
       members: squad.members || [],
       solutionTitle: squad.solutionTitle || '',
@@ -4870,7 +5337,41 @@ export const AdminHackathonsPage: React.FC = () => {
                 </div>
               )}
 
-              {/* 4. Technical Proposal & Solution Blueprint (ONLY if actually submitted) */}
+              {/* 4. Uploaded Payment Receipt */}
+              {selectedSquad.paymentReceipt && (
+                <div className="space-y-3 p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 shadow-2xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                      <CreditCard className="w-4 h-4 text-emerald-600" />
+                      <span>Payment Receipt</span>
+                    </h4>
+                    <a
+                      href={selectedSquad.paymentReceipt}
+                      download={selectedSquad.paymentReceiptName || `${selectedSquad.teamName || 'squad'}_receipt`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1.5 transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download / View Receipt</span>
+                    </a>
+                  </div>
+                  {selectedSquad.paymentReceiptName && (
+                    <div className="text-[11px] font-mono text-slate-600">
+                      File: {selectedSquad.paymentReceiptName}
+                    </div>
+                  )}
+                  {/^data:image\/|^https?:\/\//i.test(selectedSquad.paymentReceipt) && (
+                    <img
+                      src={selectedSquad.paymentReceipt}
+                      alt="Payment Receipt"
+                      className="max-h-64 rounded-xl border border-slate-200 bg-white object-contain"
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* 5. Technical Proposal & Solution Blueprint (ONLY if actually submitted) */}
               {Boolean(
                 selectedSquad.solutionTitle ||
                 selectedSquad.pitchSummary ||

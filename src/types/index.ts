@@ -90,7 +90,10 @@ export interface HackathonItem {
   theme: string;
   tagline: string;
   timelineRange: string;
+  eventStartDate?: string;
+  eventEndDate?: string;
   registrationCutoff: string;
+  registrationCloseDate?: string;
   venue: string;
   teamSizeMin: number;
   teamSizeMax: number;
@@ -106,6 +109,11 @@ export interface HackathonItem {
   showFaqs?: boolean;
   showWinners?: boolean;
   showPerks?: boolean;
+  showSolutionBlueprint?: boolean;
+  showRegistrationEligibility?: boolean;
+  enablePaymentReceipt?: boolean;
+  enablePaymentNotice?: boolean;
+  paymentNotice?: string;
   perks?: { title: string; desc: string; icon: string }[];
   status?: 'Registration Open' | 'Upcoming' | 'Completed' | 'In Progress' | 'Coming Soon';
   isComingSoon?: boolean;
@@ -244,6 +252,8 @@ export interface HackathonTeamRecord {
   solutionTitle: string;
   pitchSummary: string;
   azureServices: string[];
+  paymentReceipt?: string;
+  paymentReceiptName?: string;
   customResponses?: Record<string, any>;
   status: 'Approved' | 'Pending Review' | 'Waitlisted' | string;
   submittedAt: string;

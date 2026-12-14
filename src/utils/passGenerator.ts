@@ -195,8 +195,10 @@ export function generatePassHtml(pass: EventPassData): string {
   if (pass.customResponses && typeof pass.customResponses === 'object') {
     const ignoredKeys = new Set([
       'team_name', 'teamname', 'squad_name', 'squadname',
-      'leader_name', 'leadername', 'leader_email', 'leaderemail',
-      'leader_reg_no', 'leaderregno', 'members_roster', 'membersroster',
+      'leader_name', 'leadername', 'team_leader_name', 'teamleadername',
+      'captain_name', 'captainname', 'leader_email', 'leaderemail',
+      'leader_reg_no', 'leaderregno', 'leader_phone', 'leaderphone',
+      'members_roster', 'membersroster',
       'team_members', 'teammembers', 'solution_title', 'project_title',
       'pitch_summary', 'rules_accepted', 'agreed', 'track', 'trackname',
       'competitiontrack', 'faculty', 'phone', 'contactphone', 'phonenumber',

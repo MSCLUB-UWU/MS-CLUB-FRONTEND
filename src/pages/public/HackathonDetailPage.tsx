@@ -34,6 +34,7 @@ import { TechBanner } from '../../components/common/TechVisual';
 import { HACKATHONS_DATA, FEATURED_HACKATHON } from '../../data/hackathonsData';
 import { HackathonItem } from '../../types';
 import { apiGetHackathons, apiGetHackathonById } from '../../services/api';
+import { getHackathonCountdown } from '../../utils/countdown';
 import { useNotification } from '../../context/NotificationContext';
 import {
   FadeIn,
@@ -223,6 +224,11 @@ export const HackathonDetailPage: React.FC = () => {
     }
   };
 
+  const regCountdown = getHackathonCountdown(hackathon);
+  const hasActiveCountdown = regCountdown.hasValidTarget
+    ? !regCountdown.isExpired
+    : (hackathon.daysRemaining ?? 0) > 0;
+
   return (
     <div className="min-h-screen bg-[#FAFAFC]">
       {/* 1. BREADCRUMBS & TOP BAR */}
@@ -320,15 +326,27 @@ export const HackathonDetailPage: React.FC = () => {
 
                   <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
                     {hackathon.hidePrizePool ? (
-                      <>
-                        <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
-                          <Layers className="w-3.5 h-3.5 text-cyan-400" />
-                          Tracks
-                        </div>
-                        <div className="font-bold text-white mt-1">
-                          {hackathon.tracks?.length || 2} Challenge Tracks
-                        </div>
-                      </>
+                      hackathon.showTracks !== false && hackathon.tracks && hackathon.tracks.length > 0 ? (
+                        <>
+                          <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
+                            <Layers className="w-3.5 h-3.5 text-cyan-400" />
+                            Tracks
+                          </div>
+                          <div className="font-bold text-white mt-1">
+                            {hackathon.tracks.length} Challenge Tracks
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
+                            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                            Edition
+                          </div>
+                          <div className="font-bold text-white mt-1 truncate">
+                            {hackathon.edition || 'Official Sprint'}
+                          </div>
+                        </>
+                      )
                     ) : (
                       <>
                         <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-semibold">
@@ -464,7 +482,7 @@ export const HackathonDetailPage: React.FC = () => {
                       <span>Venue: <strong className="text-slate-300">{hackathon.venue || 'UWU Campus'}</strong></span>
                     </div>
                   </div>
-                ) : hackathon.status === 'Registration Open' && hackathon.daysRemaining && hackathon.daysRemaining > 0 ? (
+                ) : hackathon.status === 'Registration Open' && hasActiveCountdown ? (
                   <div className="bg-[#07101E] border border-cyan-500/40 rounded-3xl p-6 shadow-2xl space-y-4">
                     <div className="flex items-center justify-between text-xs font-bold text-slate-300 uppercase tracking-wider">
                       <span className="flex items-center gap-1.5">
@@ -477,6 +495,8 @@ export const HackathonDetailPage: React.FC = () => {
                     </div>
 
                     <CountdownTimer
+                      targetDate={hackathon.registrationCloseDate}
+                      fallbackCutoff={hackathon.registrationCutoff}
                       initialDays={hackathon.daysRemaining || 12}
                       initialHours={hackathon.hoursRemaining || 14}
                       initialMins={hackathon.minsRemaining || 37}

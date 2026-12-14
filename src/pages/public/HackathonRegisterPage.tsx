@@ -24,12 +24,17 @@ import {
   ChevronRight,
   Printer,
   Download,
+  CreditCard,
+  Upload,
+  FileText,
+  X,
 } from 'lucide-react';
 import { MicrosoftLogoQuad } from '../../components/common/MicrosoftBanner';
 import { useNotification } from '../../context/NotificationContext';
 import { HACKATHONS_DATA } from '../../data/hackathonsData';
 import { HackathonItem } from '../../types';
 import { apiGetHackathons, apiRegisterForHackathon } from '../../services/api';
+import { getHackathonCountdown } from '../../utils/countdown';
 import {
   EventPassData,
   downloadPassFile,
@@ -67,8 +72,10 @@ export const HackathonRegisterPage: React.FC = () => {
             : null;
           const chosen = match || data.find((h) => h.status !== 'Completed') || data[0];
           setSelectedHackathonId(chosen.id);
-          if (chosen.tracks && chosen.tracks.length > 0) {
+          if (chosen.showTracks !== false && chosen.tracks && chosen.tracks.length > 0) {
             setTrack(chosen.tracks[0].title);
+          } else {
+            setTrack('');
           }
         }
       })
@@ -97,8 +104,10 @@ export const HackathonRegisterPage: React.FC = () => {
       const match = hackathonsList.find((h) => h.id === hackathonParam || (h as any).slug === hackathonParam);
       if (match) {
         setSelectedHackathonId(match.id);
-        if (match.tracks && match.tracks.length > 0) {
+        if (match.showTracks !== false && match.tracks && match.tracks.length > 0) {
           setTrack(match.tracks[0].title);
+        } else {
+          setTrack('');
         }
       }
     }
@@ -108,8 +117,10 @@ export const HackathonRegisterPage: React.FC = () => {
     setSelectedHackathonId(id);
     setSearchParams({ hackathon: id });
     const target = hackathonsList.find((h) => h.id === id);
-    if (target && target.tracks && target.tracks.length > 0) {
+    if (target && target.showTracks !== false && target.tracks && target.tracks.length > 0) {
       setTrack(target.tracks[0].title);
+    } else {
+      setTrack('');
     }
   };
 
@@ -145,8 +156,114 @@ export const HackathonRegisterPage: React.FC = () => {
   const [pitch, setPitch] = useState('');
   const [azureServices, setAzureServices] = useState<string[]>([]);
   const [customAnswers, setCustomAnswers] = useState<Record<string, any>>({});
+  const [paymentReceipt, setPaymentReceipt] = useState('');
+  const [paymentReceiptName, setPaymentReceiptName] = useState('');
+  const [isProcessingReceipt, setIsProcessingReceipt] = useState(false);
 
   const [agreed, setAgreed] = useState(true);
+
+  const handleReceiptFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validMime =
+      ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].includes(file.type) ||
+      /\.(png|jpe?g|webp|pdf)$/i.test(file.name);
+
+    if (!validMime) {
+      showToast({
+        type: 'error',
+        title: 'Unsupported File Format',
+        message: 'Please upload a PNG, JPG, WEBP image or PDF payment receipt.',
+      });
+      return;
+    }
+
+    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+      if (file.size > 2 * 1024 * 1024) {
+        showToast({
+          type: 'warning',
+          title: 'PDF Too Large',
+          message: 'Please upload a PDF receipt smaller than 2 MB.',
+        });
+        return;
+      }
+      setIsProcessingReceipt(true);
+      const reader = new FileReader();
+      reader.onload = () => {
+        setPaymentReceipt(typeof reader.result === 'string' ? reader.result : '');
+        setPaymentReceiptName(file.name);
+        setIsProcessingReceipt(false);
+      };
+      reader.onerror = () => {
+        setIsProcessingReceipt(false);
+        showToast({
+          type: 'error',
+          title: 'Upload Failed',
+          message: 'Could not read the selected PDF file.',
+        });
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      showToast({
+        type: 'warning',
+        title: 'Image Too Large',
+        message: 'Please select an image smaller than 10 MB.',
+      });
+      return;
+    }
+
+    setIsProcessingReceipt(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawDataUrl = typeof reader.result === 'string' ? reader.result : '';
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1400;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.82);
+          setPaymentReceipt(compressed);
+        } else {
+          setPaymentReceipt(rawDataUrl);
+        }
+        setPaymentReceiptName(file.name);
+        setIsProcessingReceipt(false);
+      };
+      img.onerror = () => {
+        setPaymentReceipt(rawDataUrl);
+        setPaymentReceiptName(file.name);
+        setIsProcessingReceipt(false);
+      };
+      img.src = rawDataUrl;
+    };
+    reader.onerror = () => {
+      setIsProcessingReceipt(false);
+      showToast({
+        type: 'error',
+        title: 'Upload Failed',
+        message: 'Could not read the selected image.',
+      });
+    };
+    reader.readAsDataURL(file);
+  };
 
   const toggleAzureService = (service: string) => {
     setAzureServices((prev) =>
@@ -192,87 +309,12 @@ export const HackathonRegisterPage: React.FC = () => {
     ]);
   };
 
-  const isMemberRosterField = (field: any) => {
-    if (!field) return false;
-    const id = (field.id || '').toLowerCase();
-    const type = (field.type || '').toLowerCase();
-    const label = (field.label || '').toLowerCase();
-    if (id.includes('size') || id.includes('count') || label.includes('size') || label.includes('count')) {
-      return false;
-    }
-    return (
-      type === 'team_roster' ||
-      type === 'roster' ||
-      id === 'members_roster' ||
-      id === 'team_members' ||
-      id === 'squad_members' ||
-      id === 'team_roster' ||
-      (label.includes('member') &&
-        (label.includes('roster') ||
-          label.includes('intake') ||
-          label.includes('teammate') ||
-          label.includes('one by one') ||
-          label.includes('one-by-one')))
-    );
-  };
-
-  const isCoreOrRosterField = (field: any) => {
-    if (!field) return false;
-    if (isMemberRosterField(field)) return true;
-    const id = (field.id || '').toLowerCase();
-    const label = (field.label || '').toLowerCase();
-    const isLeaderName =
-      (id.includes('leader') || label.includes('leader') || id.includes('captain') || label.includes('captain')) &&
-      (id.includes('name') || label.includes('name'));
-    const isLeaderEmail =
-      (id.includes('leader') || label.includes('leader') || id.includes('captain') || label.includes('captain')) &&
-      (id.includes('email') || label.includes('email') || field.type === 'email');
-    const isLeaderReg =
-      (id.includes('leader') || label.includes('leader') || id.includes('captain') || label.includes('captain')) &&
-      (id.includes('reg') || label.includes('reg') || id.includes('enrol') || label.includes('enrol'));
-    const isLeaderPhone =
-      (id.includes('leader') || label.includes('leader') || id.includes('captain') || label.includes('captain')) &&
-      (id.includes('phone') || label.includes('phone') || id.includes('mobile') || label.includes('mobile'));
-    const isTeam =
-      id === 'team_name' ||
-      id === 'teamname' ||
-      id === 'squad_name' ||
-      id === 'squadname' ||
-      ((id.includes('team') || label.includes('team') || id.includes('squad') || label.includes('squad')) &&
-        (id.includes('name') || label.includes('name')) &&
-        !id.includes('leader') &&
-        !label.includes('leader') &&
-        !id.includes('member') &&
-        !label.includes('member'));
-    return isLeaderName || isLeaderEmail || isLeaderReg || isLeaderPhone || isTeam;
-  };
-
   const handleLeaderChange = (field: string, val: string) => {
     setLeader((prev) => ({ ...prev, [field]: val }));
-    if (field === 'name') {
-      setCustomAnswers((prev) => ({
-        ...prev,
-        leader_name: val,
-        leaderName: val,
-        team_leader_name: val,
-      }));
-    } else if (field === 'email') {
-      setCustomAnswers((prev) => ({ ...prev, leader_email: val, leaderEmail: val }));
-    } else if (field === 'regNo') {
-      setCustomAnswers((prev) => ({ ...prev, leader_reg_no: val, leaderRegNo: val }));
-    } else if (field === 'phone') {
-      setCustomAnswers((prev) => ({ ...prev, leader_phone: val, leaderPhone: val }));
-    }
   };
 
   const handleTeamNameChange = (val: string) => {
     setTeamName(val);
-    setCustomAnswers((prev) => ({
-      ...prev,
-      team_name: val,
-      teamName: val,
-      squad_name: val,
-    }));
   };
 
   const isTeamMode = (currentHackathon as any)?.registrationType !== 'individual';
@@ -300,11 +342,14 @@ export const HackathonRegisterPage: React.FC = () => {
       return;
     }
 
-    // Validate required custom fields (excluding core fields handled in dedicated inputs)
+    // Validate required custom fields & ALL UWU student enrolment IDs when using custom form
+    const seenCustomEnrolments = new Map<string, string>();
+    const extractedCustomEnrolments: string[] = [];
+    const normalizedCustomAnswers: Record<string, any> = { ...customAnswers };
+
     if (hasCustomForm && currentHackathon.customFormFields) {
       for (const field of currentHackathon.customFormFields) {
-        if (isCoreOrRosterField(field)) continue;
-        const val = customAnswers[field.id];
+        const val = normalizedCustomAnswers[field.id];
         if (field.required) {
           if (
             val === undefined ||
@@ -323,17 +368,22 @@ export const HackathonRegisterPage: React.FC = () => {
         }
 
         // Validate enrolment / student ID fields in custom form
+        const fId = (field.id || '').toLowerCase();
+        const fLabel = (field.label || '').toLowerCase();
         const isFieldStudentId =
           field.type === 'student_id' ||
-          (field.id || '').toLowerCase().includes('enrol') ||
-          (field.id || '').toLowerCase().includes('student_id') ||
-          (field.id || '').toLowerCase().includes('reg_no') ||
-          (field.id || '').toLowerCase().includes('regno') ||
-          (field.label || '').toLowerCase().includes('enrolment') ||
-          (field.label || '').toLowerCase().includes('enrollment') ||
-          (field.label || '').toLowerCase().includes('student id') ||
-          (field.label || '').toLowerCase().includes('student no') ||
-          (field.label || '').toLowerCase().includes('reg no');
+          fId.includes('enrol') ||
+          fId.includes('student_id') ||
+          fId.includes('studentid') ||
+          fId.includes('reg_no') ||
+          fId.includes('regno') ||
+          fId.includes('reg_id') ||
+          fLabel.includes('enrol') ||
+          fLabel.includes('student id') ||
+          fLabel.includes('student no') ||
+          fLabel.includes('reg no') ||
+          fLabel.includes('registration no') ||
+          fLabel.includes('registration number');
 
         if (isFieldStudentId && val && typeof val === 'string' && val.trim()) {
           const formattedVal = formatUwuEnrolmentId(val.trim());
@@ -345,19 +395,32 @@ export const HackathonRegisterPage: React.FC = () => {
             });
             return;
           }
+
+          const upperVal = formattedVal.toUpperCase();
+          if (seenCustomEnrolments.has(upperVal)) {
+            showToast({
+              type: 'error',
+              title: 'Duplicate Enrolment Number',
+              message: `Duplicate enrolment ID "${formattedVal}" found in "${field.label}" (already entered in "${seenCustomEnrolments.get(upperVal)}"). Every student must have a unique enrolment ID.`,
+            });
+            return;
+          }
+          seenCustomEnrolments.set(upperVal, field.label);
+          extractedCustomEnrolments.push(formattedVal);
+          normalizedCustomAnswers[field.id] = formattedVal;
         }
       }
     }
 
-    // Validate Squad Name (Always validated for team mode)
+    // Validate Squad Name (required in default team mode; optional/extracted in custom form mode)
     const effectiveTeamName =
       teamName.trim() ||
-      customAnswers.team_name ||
-      customAnswers.teamName ||
-      customAnswers.squad_name ||
+      normalizedCustomAnswers.team_name ||
+      normalizedCustomAnswers.teamName ||
+      normalizedCustomAnswers.squad_name ||
       '';
 
-    if (isTeamMode && !effectiveTeamName.trim()) {
+    if (!hasCustomForm && isTeamMode && !effectiveTeamName.trim()) {
       showToast({
         type: 'warning',
         title: 'Squad Name Required',
@@ -366,78 +429,87 @@ export const HackathonRegisterPage: React.FC = () => {
       return;
     }
 
-    // Validate Team Leader Details (Always validated for squad leader)
+    // Extract Leader / Applicant Credentials
     const creds = extractStudentCredentials(
-      customAnswers,
+      normalizedCustomAnswers,
       hasCustomForm ? currentHackathon.customFormFields : undefined,
-      {
-        name: leader.name,
-        email: leader.email,
-        regNo: leader.regNo,
-        phone: leader.phone,
-      }
+      hasCustomForm
+        ? undefined
+        : {
+            name: leader.name,
+            email: leader.email,
+            regNo: leader.regNo,
+            phone: leader.phone,
+          }
     );
 
-    const leaderName =
-      leader.name.trim() ||
-      customAnswers.leader_name ||
-      customAnswers.leaderName ||
-      customAnswers.team_leader_name ||
-      customAnswers.captain_name ||
-      (hasCustomForm ? creds.studentName : '') ||
-      '';
+    const leaderName = (
+      (!hasCustomForm ? leader.name.trim() : '') ||
+      normalizedCustomAnswers.leader_name ||
+      normalizedCustomAnswers.leaderName ||
+      normalizedCustomAnswers.team_leader_name ||
+      normalizedCustomAnswers.captain_name ||
+      creds.studentName ||
+      ''
+    ).trim();
 
-    if (!leaderName.trim()) {
+    if (!leaderName) {
       showToast({
         type: 'warning',
-        title: 'Team Leader Name Required',
-        message: 'Please provide the full legal name for the Team Leader (Squad Captain).',
+        title: hasCustomForm ? 'Applicant Name Required' : 'Team Leader Name Required',
+        message: hasCustomForm
+          ? 'Please include your full name in the registration form.'
+          : 'Please provide the full legal name for the Team Leader (Squad Captain).',
       });
       return;
     }
 
-    const leaderEmail =
-      leader.email.trim() ||
-      customAnswers.leader_email ||
-      customAnswers.email ||
-      (hasCustomForm ? creds.email : '') ||
-      'student@std.uwu.ac.lk';
+    const leaderEmail = (
+      (!hasCustomForm ? leader.email.trim() : '') ||
+      normalizedCustomAnswers.leader_email ||
+      normalizedCustomAnswers.email ||
+      creds.email ||
+      (hasCustomForm ? 'student@std.uwu.ac.lk' : '')
+    ).trim();
 
-    if (!leaderEmail.trim()) {
+    if (!leaderEmail) {
       showToast({
         type: 'warning',
-        title: 'Team Leader Email Required',
-        message: 'Please provide the university email address for the Team Leader.',
+        title: 'Email Required',
+        message: 'Please provide a valid university email address.',
       });
       return;
     }
 
-    const rawRegNo =
-      leader.regNo.trim() ||
-      customAnswers.leader_reg_no ||
-      customAnswers.reg_no ||
-      (hasCustomForm ? creds.enrolmentId : '') ||
-      '';
+    const rawRegNo = (
+      (!hasCustomForm ? leader.regNo.trim() : '') ||
+      normalizedCustomAnswers.leader_reg_no ||
+      normalizedCustomAnswers.reg_no ||
+      creds.enrolmentId ||
+      extractedCustomEnrolments[0] ||
+      ''
+    ).trim();
     const formattedLeaderRegNo = formatUwuEnrolmentId(rawRegNo);
 
     if (!formattedLeaderRegNo || !isValidUwuEnrolmentId(formattedLeaderRegNo)) {
       showToast({
         type: 'error',
-        title: 'Invalid Leader Enrolment ID',
+        title: 'Invalid Enrolment ID',
         message:
-          'Student enrolment number for the Team Leader must follow the official format: UWU/FAC/YY/XXX (e.g. UWU/CST/22/045).',
+          'A valid UWU student enrolment number is required in the format: UWU/FAC/YY/XXX (e.g. UWU/CST/22/045).',
       });
       return;
     }
 
-    const leaderPhone =
-      leader.phone.trim() ||
-      customAnswers.leader_phone ||
-      customAnswers.phone ||
-      (hasCustomForm ? creds.phone : '') ||
-      '';
+    const leaderPhone = (
+      (!hasCustomForm ? leader.phone.trim() : '') ||
+      normalizedCustomAnswers.leader_phone ||
+      normalizedCustomAnswers.phone ||
+      creds.phone ||
+      ''
+    ).trim();
 
-    if (!leaderPhone.trim()) {
+    if (!hasCustomForm && !leaderPhone) {
       showToast({
         type: 'warning',
         title: 'Leader Phone Required',
@@ -446,77 +518,83 @@ export const HackathonRegisterPage: React.FC = () => {
       return;
     }
 
-    // Enforce unique student enrolment IDs across leader and all teammates
+    // Enforce unique student enrolment IDs across leader and all teammates (default form mode)
     const squadEnrolments = new Map<string, string>();
     squadEnrolments.set(formattedLeaderRegNo.toUpperCase(), `Team Leader (${leaderName})`);
 
-    // Validate teammates added one by one and strictly prevent duplicate enrolment numbers
     const validMembers: Array<{ name: string; email: string; regNo: string; role: string }> = [];
-    for (let i = 0; i < members.length; i++) {
-      const m = members[i];
-      const hasContent = Boolean(m.name.trim() || m.regId?.trim() || m.email?.trim());
-      if (hasContent) {
-        if (!m.name.trim()) {
-          showToast({
-            type: 'warning',
-            title: 'Teammate Name Required',
-            message: `Please enter the full legal name for Squad Member 0${i + 2}.`,
-          });
-          return;
-        }
-        if (!m.regId || !m.regId.trim()) {
-          showToast({
-            type: 'warning',
-            title: 'Enrolment ID Required',
-            message: `Please enter the student enrolment number for Squad Member 0${i + 2} (${m.name}).`,
-          });
-          return;
-        }
-        const formattedReg = formatUwuEnrolmentId(m.regId.trim());
-        if (!isValidUwuEnrolmentId(formattedReg)) {
-          showToast({
-            type: 'error',
-            title: 'Invalid Member Enrolment ID',
-            message: `Squad Member 0${i + 2} (${m.name}) has an invalid enrolment ID ("${m.regId}"). Format must be UWU/FAC/YY/XXX (e.g. UWU/CST/22/045).`,
-          });
-          return;
-        }
+    if (!hasCustomForm) {
+      for (let i = 0; i < members.length; i++) {
+        const m = members[i];
+        const hasContent = Boolean(m.name.trim() || m.regId?.trim() || m.email?.trim());
+        if (hasContent) {
+          if (!m.name.trim()) {
+            showToast({
+              type: 'warning',
+              title: 'Teammate Name Required',
+              message: `Please enter the full legal name for Squad Member 0${i + 2}.`,
+            });
+            return;
+          }
+          if (!m.regId || !m.regId.trim()) {
+            showToast({
+              type: 'warning',
+              title: 'Enrolment ID Required',
+              message: `Please enter the student enrolment number for Squad Member 0${i + 2} (${m.name}).`,
+            });
+            return;
+          }
+          const formattedReg = formatUwuEnrolmentId(m.regId.trim());
+          if (!isValidUwuEnrolmentId(formattedReg)) {
+            showToast({
+              type: 'error',
+              title: 'Invalid Member Enrolment ID',
+              message: `Squad Member 0${i + 2} (${m.name}) has an invalid enrolment ID ("${m.regId}"). Format must be UWU/FAC/YY/XXX (e.g. UWU/CST/22/045).`,
+            });
+            return;
+          }
 
-        const upperMemberReg = formattedReg.toUpperCase();
-        if (squadEnrolments.has(upperMemberReg)) {
-          const conflictingEntity = squadEnrolments.get(upperMemberReg);
-          showToast({
-            type: 'error',
-            title: 'Duplicate Enrolment Number',
-            message: `Squad Member 0${i + 2} (${m.name}) cannot have the duplicate enrolment number "${formattedReg}". It is already assigned to ${conflictingEntity}. Every squad participant must have a unique enrolment ID.`,
-          });
-          return;
-        }
-        squadEnrolments.set(upperMemberReg, `Squad Member 0${i + 2} (${m.name})`);
+          const upperMemberReg = formattedReg.toUpperCase();
+          if (squadEnrolments.has(upperMemberReg)) {
+            const conflictingEntity = squadEnrolments.get(upperMemberReg);
+            showToast({
+              type: 'error',
+              title: 'Duplicate Enrolment Number',
+              message: `Squad Member 0${i + 2} (${m.name}) cannot have the duplicate enrolment number "${formattedReg}". It is already assigned to ${conflictingEntity}. Every squad participant must have a unique enrolment ID.`,
+            });
+            return;
+          }
+          squadEnrolments.set(upperMemberReg, `Squad Member 0${i + 2} (${m.name})`);
 
-        validMembers.push({
-          name: m.name.trim(),
-          email: m.email?.trim() || '',
-          regNo: formattedReg,
-          role: m.role || `Squad Member ${i + 2}`,
-        });
+          validMembers.push({
+            name: m.name.trim(),
+            email: m.email?.trim() || '',
+            regNo: formattedReg,
+            role: m.role || `Squad Member ${i + 2}`,
+          });
+        }
       }
-    }
 
-    const minSize = currentHackathon?.teamSizeMin || 1;
-    if (isTeamMode && validMembers.length + 1 < minSize) {
-      showToast({
-        type: 'warning',
-        title: 'Minimum Squad Size',
-        message: `A minimum squad size of ${minSize} participants (including leader) is required for ${currentHackathon.name}. Please add at least ${minSize - 1} teammate(s).`,
-      });
-      return;
+      const minSize = currentHackathon?.teamSizeMin || 1;
+      if (isTeamMode && validMembers.length + 1 < minSize) {
+        showToast({
+          type: 'warning',
+          title: 'Minimum Squad Size',
+          message: `A minimum squad size of ${minSize} participants (including leader) is required for ${currentHackathon.name}. Please add at least ${minSize - 1} teammate(s).`,
+        });
+        return;
+      }
     }
 
     const formattedMembers = validMembers;
 
+    const canSelectTrack =
+      currentHackathon.showTracks !== false &&
+      Boolean(currentHackathon.tracks && currentHackathon.tracks.length > 0);
     const selectedTrackObj =
-      currentHackathon.tracks?.find((t) => t.title === track) || currentHackathon.tracks?.[0];
+      canSelectTrack && !hasCustomForm
+        ? currentHackathon.tracks?.find((t) => t.title === track) || currentHackathon.tracks?.[0]
+        : undefined;
 
     let customTrack = '';
     for (const [k, v] of Object.entries(customAnswers)) {
@@ -530,8 +608,12 @@ export const HackathonRegisterPage: React.FC = () => {
     }
 
     const finalTrackName = hasCustomForm
-      ? customTrack || ''
-      : track || selectedTrackObj?.title || '';
+      ? hasTrackInCustomForm
+        ? customTrack || ''
+        : ''
+      : canSelectTrack
+      ? track || selectedTrackObj?.title || ''
+      : '';
 
     let customTeamName = '';
     for (const [k, v] of Object.entries(customAnswers)) {
@@ -569,6 +651,17 @@ export const HackathonRegisterPage: React.FC = () => {
       customAnswers.project_description ||
       '';
 
+    const showBlueprint = !hasCustomForm && currentHackathon.showSolutionBlueprint !== false;
+
+    if (currentHackathon.enablePaymentReceipt && !paymentReceipt) {
+      showToast({
+        type: 'warning',
+        title: 'Payment Receipt Required',
+        message: 'Please upload your payment receipt before submitting registration.',
+      });
+      return;
+    }
+
     const payload = {
       registrationType: (currentHackathon as any).registrationType || 'team',
       teamName: finalTeamName,
@@ -581,22 +674,12 @@ export const HackathonRegisterPage: React.FC = () => {
       faculty: '',
       membersCount: formattedMembers.length > 0 ? formattedMembers.length + 1 : 1,
       members: formattedMembers,
-      solutionTitle: hasCustomForm ? customSolutionTitle : solutionTitle.trim(),
-      pitchSummary: hasCustomForm ? customPitch : pitch.trim(),
-      azureServices: hasCustomForm ? [] : azureServices,
-      customResponses: {
-        ...customAnswers,
-        ...(formattedMembers.length > 0
-          ? {
-              members_roster: formattedMembers
-                .map((m, idx) => `Member ${idx + 2}: ${m.name} (${m.regNo})`)
-                .join(' | '),
-              team_members: formattedMembers
-                .map((m, idx) => `Member ${idx + 2}: ${m.name} (${m.regNo})`)
-                .join(' | '),
-            }
-          : {}),
-      },
+      solutionTitle: hasCustomForm ? customSolutionTitle : showBlueprint ? solutionTitle.trim() : '',
+      pitchSummary: hasCustomForm ? customPitch : showBlueprint ? pitch.trim() : '',
+      azureServices: showBlueprint ? azureServices : [],
+      paymentReceipt: currentHackathon.enablePaymentReceipt ? paymentReceipt : '',
+      paymentReceiptName: currentHackathon.enablePaymentReceipt ? paymentReceiptName : '',
+      customResponses: hasCustomForm ? normalizedCustomAnswers : {},
     };
 
     if (!currentHackathon || !currentHackathon.id) {
@@ -623,7 +706,7 @@ export const HackathonRegisterPage: React.FC = () => {
         trackName: finalTrackName,
         membersCount: formattedMembers.length > 0 ? formattedMembers.length + 1 : 1,
         members: formattedMembers,
-        solutionTitle: hasCustomForm ? customSolutionTitle : solutionTitle.trim(),
+        solutionTitle: hasCustomForm ? customSolutionTitle : showBlueprint ? solutionTitle.trim() : '',
         eventTitle: currentHackathon.name,
         eventDate: currentHackathon.timelineRange && currentHackathon.timelineRange !== 'TBD' ? currentHackathon.timelineRange : '',
         eventTime: (currentHackathon as any).eventTime || '',
@@ -1050,11 +1133,40 @@ export const HackathonRegisterPage: React.FC = () => {
                   <Clock className="w-3 h-3 text-[#0078D4]" />
                   <span>Time remaining</span>
                 </div>
-                <div className="text-2xl font-black text-[#0078D4] mt-0.5">
-                  {currentHackathon.daysRemaining ?? 12} <span className="text-sm font-sans font-normal text-slate-500">days left</span>
-                </div>
+                {(() => {
+                  const cd = getHackathonCountdown(currentHackathon);
+                  if (cd.hasValidTarget && cd.isExpired) {
+                    return (
+                      <div className="text-xl font-black text-rose-600 mt-0.5">
+                        Closed
+                      </div>
+                    );
+                  }
+                  if (cd.hasValidTarget && cd.days === 0) {
+                    return (
+                      <div className="text-2xl font-black text-[#0078D4] mt-0.5">
+                        {cd.hours}h {String(cd.mins).padStart(2, '0')}m{' '}
+                        <span className="text-sm font-sans font-normal text-slate-500">left</span>
+                      </div>
+                    );
+                  }
+                  const displayDays = cd.hasValidTarget ? cd.days : (currentHackathon.daysRemaining ?? 12);
+                  return (
+                    <div className="text-2xl font-black text-[#0078D4] mt-0.5">
+                      {displayDays}{' '}
+                      <span className="text-sm font-sans font-normal text-slate-500">
+                        {displayDays === 1 ? 'day left' : 'days left'}
+                      </span>
+                    </div>
+                  );
+                })()}
+                {currentHackathon.registrationCutoff && currentHackathon.registrationCutoff !== 'TBD' && (
+                  <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                    Cutoff: {currentHackathon.registrationCutoff}
+                  </div>
+                )}
                 {!currentHackathon.hidePrizePool && (
-                  <div className="text-[10px] text-amber-300 font-mono mt-1">
+                  <div className="text-[10px] text-amber-500 font-mono mt-1">
                     Total Prize Pool: {currentHackathon.totalPool}
                   </div>
                 )}
@@ -1098,26 +1210,32 @@ export const HackathonRegisterPage: React.FC = () => {
                 </span>
                 <span>Step 02 • Active: Leader & Squad</span>
               </div>
+              {currentHackathon.showSolutionBlueprint !== false && (
+                <>
+                  <div className="w-8 h-px bg-slate-300 shrink-0 mx-2" />
+                  <div className="flex items-center gap-2 text-slate-400 shrink-0">
+                    <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[10px] font-bold">
+                      3
+                    </span>
+                    <span>Step 03: Track Pitch</span>
+                  </div>
+                  <div className="w-8 h-px bg-slate-300 shrink-0 mx-2" />
+                  <div className="flex items-center gap-2 text-slate-400 shrink-0">
+                    <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[10px] font-bold">
+                      4
+                    </span>
+                    <span>Step 04: Azure Stack</span>
+                  </div>
+                </>
+              )}
               <div className="w-8 h-px bg-slate-300 shrink-0 mx-2" />
               <div className="flex items-center gap-2 text-slate-400 shrink-0">
                 <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[10px] font-bold">
-                  3
+                  {currentHackathon.showSolutionBlueprint !== false ? 5 : 3}
                 </span>
-                <span>Step 03: Track Pitch</span>
-              </div>
-              <div className="w-8 h-px bg-slate-300 shrink-0 mx-2" />
-              <div className="flex items-center gap-2 text-slate-400 shrink-0">
-                <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[10px] font-bold">
-                  4
+                <span>
+                  Step {currentHackathon.showSolutionBlueprint !== false ? '05' : '03'}: Submit
                 </span>
-                <span>Step 04: Azure Stack</span>
-              </div>
-              <div className="w-8 h-px bg-slate-300 shrink-0 mx-2" />
-              <div className="flex items-center gap-2 text-slate-400 shrink-0">
-                <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[10px] font-bold">
-                  5
-                </span>
-                <span>Step 05: Submit</span>
               </div>
             </div>
           )}
@@ -1147,7 +1265,7 @@ export const HackathonRegisterPage: React.FC = () => {
                     </h3>
                     <p className="text-xs text-slate-500 max-w-xl">
                       {currentHackathon.tagline ||
-                        'Register your squad and team leader to secure your verified entry passes and Azure cloud credits.'}
+                        'Complete the official registration form below to secure your entry pass.'}
                     </p>
                   </div>
 
@@ -1171,52 +1289,55 @@ export const HackathonRegisterPage: React.FC = () => {
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Squad / Team Name */}
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Squad / Team Name {isTeamMode && <span className="text-rose-500">*</span>}
-                    </label>
-                    <input
-                      type="text"
-                      required={isTeamMode}
-                      placeholder="Enter your official team name (e.g. Azure Titans)"
-                      value={teamName}
-                      onChange={(e) => handleTeamNameChange(e.target.value)}
-                      className="w-full text-xs font-bold px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                    />
-                  </div>
+                {!hasCustomForm && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* Squad / Team Name */}
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Squad / Team Name {isTeamMode && <span className="text-rose-500">*</span>}
+                      </label>
+                      <input
+                        type="text"
+                        required={isTeamMode}
+                        placeholder="Enter your official team name (e.g. Azure Titans)"
+                        value={teamName}
+                        onChange={(e) => handleTeamNameChange(e.target.value)}
+                        className="w-full text-xs font-bold px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                      />
+                    </div>
 
-                  {/* Assigned Innovation Track (if hackathon has tracks) */}
-                  {currentHackathon.showTracks !== false &&
-                    currentHackathon.tracks &&
-                    currentHackathon.tracks.length > 0 &&
-                    !hasTrackInCustomForm && (
-                      <div className="sm:col-span-2">
-                        <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
-                          <span>Assigned Innovation Track *</span>
-                          <span className="text-[10px] font-mono text-[#0078D4]">
-                            {currentHackathon.tracks.length} tracks available
-                          </span>
-                        </label>
-                        <select
-                          value={track}
-                          onChange={(e) => setTrack(e.target.value)}
-                          className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
-                        >
-                          {currentHackathon.tracks.map((t) => (
-                            <option key={t.id} value={t.title}>
-                              {t.number}: {t.title}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-                </div>
+                    {/* Assigned Innovation Track (if hackathon has tracks) */}
+                    {currentHackathon.showTracks !== false &&
+                      currentHackathon.tracks &&
+                      currentHackathon.tracks.length > 0 &&
+                      !hasTrackInCustomForm && (
+                        <div className="sm:col-span-2">
+                          <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
+                            <span>Assigned Innovation Track *</span>
+                            <span className="text-[10px] font-mono text-[#0078D4]">
+                              {currentHackathon.tracks.length} tracks available
+                            </span>
+                          </label>
+                          <select
+                            value={track}
+                            onChange={(e) => setTrack(e.target.value)}
+                            className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                          >
+                            {currentHackathon.tracks.map((t) => (
+                              <option key={t.id} value={t.title}>
+                                {t.number}: {t.title}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                  </div>
+                )}
               </div>
             </FadeIn>
 
-            {/* 2. Team Leader Profile (Squad Captain) */}
+            {/* 2. Team Leader Profile (Disabled when Custom Form is active) */}
+            {!hasCustomForm && (
             <FadeIn direction="up" delay={0.06}>
               <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-5">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1316,23 +1437,21 @@ export const HackathonRegisterPage: React.FC = () => {
                 </div>
               </div>
             </FadeIn>
+            )}
 
-            {/* 3. Challenge Application Inquiries (if customFormFields exist with non-core fields) */}
-            {hasCustomForm &&
-              currentHackathon.customFormFields &&
-              currentHackathon.customFormFields.some((f: any) => !isCoreOrRosterField(f)) && (
+            {/* 3. Custom Registration Form (Replaces default registration fields when active) */}
+            {hasCustomForm && currentHackathon.customFormFields && currentHackathon.customFormFields.length > 0 && (
                 <FadeIn direction="up" delay={0.1}>
                   <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-5">
                     <div className="pb-3 border-b border-slate-100">
-                      <h3 className="text-base font-bold text-slate-900">Challenge Application Inquiries</h3>
+                      <h3 className="text-base font-bold text-slate-900">Registration Application Form</h3>
                       <p className="text-xs text-slate-500">
-                        Additional technical and domain inquiries tailored for this competition.
+                        Complete all required registration fields for {currentHackathon.name}.
                       </p>
                     </div>
 
                     <div className="space-y-4">
                       {currentHackathon.customFormFields
-                        .filter((f: any) => !isCoreOrRosterField(f))
                         .map((f: any) => {
                           const isSelect = f.type === 'select' || f.type === 'dropdown';
                           const isTextarea = f.type === 'textarea' || f.type === 'multi_text';
@@ -1510,15 +1629,15 @@ export const HackathonRegisterPage: React.FC = () => {
                 </FadeIn>
               )}
 
-            {/* 4. Squad Team Members Intake (if isTeamMode) */}
-            {isTeamMode && (
+            {/* 4. Squad Team Members Intake (Disabled when Custom Form is active) */}
+            {!hasCustomForm && isTeamMode && (
               <FadeIn direction="up" delay={0.12}>
                 {renderMemberIntakeSection()}
               </FadeIn>
             )}
 
-            {/* 5. Track & Solution Blueprint (if not in custom form) */}
-            {!hasCustomForm && (
+            {/* 5. Track & Solution Blueprint (if not in custom form & not hidden by admin) */}
+            {!hasCustomForm && currentHackathon.showSolutionBlueprint !== false && (
               <FadeIn direction="up" delay={0.16}>
                 <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-5">
                   <div className="pb-3 border-b border-slate-100">
@@ -1590,6 +1709,99 @@ export const HackathonRegisterPage: React.FC = () => {
                       </div>
                     </div>
                   </div>
+                </div>
+              </FadeIn>
+            )}
+
+            {/* 5b. Payment Notice & Payment Receipt Upload */}
+            {(currentHackathon.enablePaymentNotice || currentHackathon.enablePaymentReceipt) && (
+              <FadeIn direction="up" delay={0.18}>
+                <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-5">
+                  <div className="pb-3 border-b border-slate-100 flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-[#0078D4]" />
+                    <h3 className="text-base font-bold text-slate-900">
+                      Payment Details &amp; Receipt Upload
+                    </h3>
+                  </div>
+
+                  {currentHackathon.enablePaymentNotice && currentHackathon.paymentNotice?.trim() && (
+                    <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 space-y-1.5">
+                      <div className="font-bold flex items-center gap-1.5 text-amber-900 uppercase tracking-wider text-[11px]">
+                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span>Payment Notice</span>
+                      </div>
+                      <p className="whitespace-pre-wrap leading-relaxed">
+                        {currentHackathon.paymentNotice}
+                      </p>
+                    </div>
+                  )}
+
+                  {currentHackathon.enablePaymentReceipt && (
+                    <div className="space-y-3">
+                      <label className="block text-xs font-semibold text-slate-700">
+                        Upload Payment Receipt (PNG, JPG, WEBP, or PDF) <span className="text-rose-500">*</span>
+                      </label>
+
+                      {!paymentReceipt ? (
+                        <label className="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#0078D4] bg-slate-50/70 hover:bg-blue-50/40 cursor-pointer transition-all text-center">
+                          <div className="w-10 h-10 rounded-full bg-blue-50 text-[#0078D4] flex items-center justify-center">
+                            <Upload className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <span className="text-xs font-bold text-[#0078D4]">
+                              {isProcessingReceipt ? 'Processing receipt...' : 'Click to upload payment receipt'}
+                            </span>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              Accepted formats: PNG, JPG, WEBP or PDF
+                            </p>
+                          </div>
+                          <input
+                            type="file"
+                            accept=".png,.jpg,.jpeg,.webp,.pdf,image/png,image/jpeg,image/webp,application/pdf"
+                            onChange={handleReceiptFileChange}
+                            className="hidden"
+                          />
+                        </label>
+                      ) : (
+                        <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 space-y-3">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                <FileText className="w-4 h-4" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-slate-900 truncate">
+                                  {paymentReceiptName || 'Payment Receipt Attached'}
+                                </div>
+                                <div className="text-[10px] text-emerald-700 font-semibold">
+                                  Receipt ready for submission
+                                </div>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPaymentReceipt('');
+                                setPaymentReceiptName('');
+                              }}
+                              className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
+                              title="Remove Receipt"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+
+                          {/^data:image\//i.test(paymentReceipt) && (
+                            <img
+                              src={paymentReceipt}
+                              alt="Uploaded payment receipt preview"
+                              className="max-h-56 rounded-xl border border-slate-200 bg-white object-contain"
+                            />
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </FadeIn>
             )}
@@ -1679,34 +1891,33 @@ export const HackathonRegisterPage: React.FC = () => {
                 </StaggerItem>
               )}
 
-              {/* Eligibility Checklist */}
-              <StaggerItem>
-                <HoverCard lift={4} className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>ELIGIBILITY CHECKLIST</span>
-                  </h4>
+              {/* Eligibility Checklist (Editable & Toggleable by Admin) */}
+              {currentHackathon.showRegistrationEligibility !== false && (
+                <StaggerItem>
+                  <HoverCard lift={4} className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <span>ELIGIBILITY CHECKLIST</span>
+                    </h4>
 
-                  <div className="space-y-3 text-xs text-slate-600 leading-relaxed">
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>All members must hold valid student IDs from recognized Sri Lankan State or Private universities.</span>
+                    <div className="space-y-3 text-xs text-slate-600 leading-relaxed">
+                      {(currentHackathon.eligibility && currentHackathon.eligibility.length > 0
+                        ? currentHackathon.eligibility
+                        : [
+                            'All members must hold valid student IDs from recognized Sri Lankan universities.',
+                            `Team sizes strictly bound to ${currentHackathon.teamSizeMin || 1} - ${currentHackathon.teamSizeMax || 5} members.`,
+                            'All submitted code and prototypes must comply with the competition Code of Conduct.',
+                          ]
+                      ).map((item, idx) => (
+                        <div key={idx} className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                          <span>{item}</span>
+                        </div>
+                      ))}
                     </div>
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>Team sizes strictly bound to 3 - 5 members. Solo or 6+ entries are automatically disqualified.</span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <Sparkles className="w-4 h-4 text-[#0078D4] shrink-0 mt-0.5" />
-                      <span><strong>Bonus Point Rule:</strong> Squads demonstrating gender diversity or cross-faculty collaboration receive a +5 seed weighting.</span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>$200 in Microsoft Azure cloud credits will be allocated upon successful pitch acceptance.</span>
-                    </div>
-                  </div>
-                </HoverCard>
-              </StaggerItem>
+                  </HoverCard>
+                </StaggerItem>
+              )}
 
               {/* Visual Card: UWU Badulla Innovation Hub */}
               <StaggerItem>

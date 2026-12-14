@@ -310,7 +310,9 @@ export const apiDownloadRegistrationsCsv = async (query?: {
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = objectUrl;
-  link.download = 'msclub-registrations-master.csv';
+  const cdHeader = res.headers.get('content-disposition') || '';
+  const match = /filename="?([^"]+)"?/i.exec(cdHeader);
+  link.download = match?.[1] || 'msclub-registrations-master.csv';
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

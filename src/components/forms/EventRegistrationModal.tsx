@@ -62,11 +62,12 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
     const github = formData.github;
     const codeOfConductAgreed = creds.agreed;
 
-    // Validate required custom fields if present
+    // Validate required custom fields & UWU student enrolment IDs if present
+    const normalizedCustomResponses: Record<string, any> = { ...customResponses };
     if (hasCustomForm && event.customFormFields) {
       for (const field of event.customFormFields) {
+        const val = normalizedCustomResponses[field.id];
         if (field.required) {
-          const val = customResponses[field.id];
           if (field.type === 'checkbox') {
             if (!val) {
               showToast({
@@ -86,6 +87,33 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
               return;
             }
           }
+        }
+
+        const fId = (field.id || '').toLowerCase();
+        const fLabel = (field.label || '').toLowerCase();
+        const isStudentIdField =
+          field.type === 'student_id' ||
+          fId.includes('enrol') ||
+          fId.includes('student_id') ||
+          fId.includes('reg_no') ||
+          fId.includes('regno') ||
+          fId.includes('reg_id') ||
+          fLabel.includes('enrol') ||
+          fLabel.includes('student id') ||
+          fLabel.includes('reg no') ||
+          fLabel.includes('registration no');
+
+        if (isStudentIdField && typeof val === 'string' && val.trim()) {
+          const formattedFieldVal = formatUwuEnrolmentId(val.trim());
+          if (!isValidUwuEnrolmentId(formattedFieldVal)) {
+            showToast({
+              type: 'error',
+              title: 'Invalid Enrolment ID Format',
+              message: `Field "${field.label}" must follow the official format UWU/FAC/YY/XXX (e.g. UWU/CST/22/045).`,
+            });
+            return;
+          }
+          normalizedCustomResponses[field.id] = formattedFieldVal;
         }
       }
     } else {
@@ -141,7 +169,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
         githubUrl: github,
         github: github,
         codeOfConductAgreed: codeOfConductAgreed,
-        customResponses,
+        customResponses: normalizedCustomResponses,
       });
 
       const generatedTicket = res?.ticketNumber || res?.id || fallbackTicket;
@@ -157,7 +185,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
         eventTime: event.time,
         eventVenue: event.venue,
         isHybrid: event.isHybrid,
-        customResponses: Object.keys(customResponses).length > 0 ? customResponses : undefined,
+        customResponses: Object.keys(normalizedCustomResponses).length > 0 ? normalizedCustomResponses : undefined,
       };
 
       setRegisteredAttendee(passData);
@@ -170,31 +198,13 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
         message: `Your admission ticket ${generatedTicket} has been generated. You can now download your pass.`,
       });
     } catch (err: any) {
-      // Check if duplicate registration (409)
-      const duplicateData = err.data || err.response?.data?.data;
       if (err.status === 409 || err.message?.toLowerCase().includes('already registered')) {
-        const passNumber = duplicateData?.id || duplicateData?.ticketNumber || fallbackTicket;
-        const passData: EventPassData = {
-          ticketNumber: passNumber,
-          studentName: duplicateData?.studentName || studentName,
-          enrolmentId: duplicateData?.enrolmentId || cleanEnrolment,
-          email: duplicateData?.email || email,
-          faculty: duplicateData?.faculty || faculty,
-          academicYear: duplicateData?.year || year,
-          eventTitle: event.title,
-          eventDate: event.date,
-          eventTime: event.time,
-          eventVenue: event.venue,
-          isHybrid: event.isHybrid,
-          customResponses: Object.keys(customResponses).length > 0 ? customResponses : undefined,
-        };
-        setRegisteredAttendee(passData);
-        setTicketId(passNumber);
-        setSubmitted(true);
         showToast({
-          type: 'info',
-          title: 'Already Registered',
-          message: `Student (${enrolmentId}) is already registered! Your digital pass has been retrieved.`,
+          type: 'error',
+          title: 'Duplicate Registration Rejected',
+          message:
+            err.message ||
+            `Student (${cleanEnrolment}) or email is already registered for "${event.title}". Duplicate enrolment numbers are not allowed.`,
         });
         return;
       }
@@ -302,24 +312,36 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                           }
                           value={customResponses[f.id] || ''}
                           onChange={(e) => {
+                            const fId = (f.id || '').toLowerCase();
+                            const fLabel = (f.label || '').toLowerCase();
                             const isEnrol =
-                              (f.id || '').toLowerCase().includes('reg') ||
-                              (f.id || '').toLowerCase().includes('enrol') ||
-                              (f.label || '').toLowerCase().includes('enrol') ||
-                              (f.label || '').toLowerCase().includes('reg') ||
-                              (f.label || '').toLowerCase().includes('student id');
+                              f.type === 'student_id' ||
+                              fId.includes('reg_no') ||
+                              fId.includes('regno') ||
+                              fId.includes('reg_id') ||
+                              fId.includes('enrol') ||
+                              fLabel.includes('enrol') ||
+                              fLabel.includes('reg no') ||
+                              fLabel.includes('registration no') ||
+                              fLabel.includes('student id');
                             setCustomResponses({
                               ...customResponses,
                               [f.id]: isEnrol ? e.target.value.toUpperCase() : e.target.value,
                             });
                           }}
                           onBlur={(e) => {
+                            const fId = (f.id || '').toLowerCase();
+                            const fLabel = (f.label || '').toLowerCase();
                             const isEnrol =
-                              (f.id || '').toLowerCase().includes('reg') ||
-                              (f.id || '').toLowerCase().includes('enrol') ||
-                              (f.label || '').toLowerCase().includes('enrol') ||
-                              (f.label || '').toLowerCase().includes('reg') ||
-                              (f.label || '').toLowerCase().includes('student id');
+                              f.type === 'student_id' ||
+                              fId.includes('reg_no') ||
+                              fId.includes('regno') ||
+                              fId.includes('reg_id') ||
+                              fId.includes('enrol') ||
+                              fLabel.includes('enrol') ||
+                              fLabel.includes('reg no') ||
+                              fLabel.includes('registration no') ||
+                              fLabel.includes('student id');
                             if (isEnrol && e.target.value) {
                               setCustomResponses({
                                 ...customResponses,
@@ -329,10 +351,11 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                           }}
                           placeholder={
                             f.placeholder ||
-                            ((f.id || '').toLowerCase().includes('reg') ||
+                            (f.type === 'student_id' ||
+                            (f.id || '').toLowerCase().includes('reg_no') ||
                             (f.id || '').toLowerCase().includes('enrol') ||
                             (f.label || '').toLowerCase().includes('enrol') ||
-                            (f.label || '').toLowerCase().includes('reg') ||
+                            (f.label || '').toLowerCase().includes('reg no') ||
                             (f.label || '').toLowerCase().includes('student id')
                               ? 'e.g. UWU/CST/22/045'
                               : '')
@@ -340,10 +363,11 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                           required={f.required}
                           className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0078D4] focus:border-transparent"
                         />
-                        {((f.id || '').toLowerCase().includes('reg') ||
+                        {(f.type === 'student_id' ||
+                          (f.id || '').toLowerCase().includes('reg_no') ||
                           (f.id || '').toLowerCase().includes('enrol') ||
                           (f.label || '').toLowerCase().includes('enrol') ||
-                          (f.label || '').toLowerCase().includes('reg') ||
+                          (f.label || '').toLowerCase().includes('reg no') ||
                           (f.label || '').toLowerCase().includes('student id')) && (
                           <p className="text-[10px] text-slate-400 mt-0.5">
                             Format: UWU/FAC/YY/XXX (e.g. UWU/CST/22/045)

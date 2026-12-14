@@ -22,14 +22,18 @@ import {
   apiUpdateRegistrationStatus,
   apiDeleteRegistration,
   apiDownloadRegistrationsCsv,
+  apiGetEvents,
+  apiGetHackathons,
 } from '../../services/api';
 import { useNotification } from '../../context/NotificationContext';
-import { RegistrationRecord } from '../../types';
+import { RegistrationRecord, EventItem, HackathonItem } from '../../types';
 import { downloadPassFile, printPass, EventPassData } from '../../utils/passGenerator';
 
 export const AdminRegistrationsPage: React.FC = () => {
   const { showToast } = useNotification();
   const [registrations, setRegistrations] = useState<RegistrationRecord[]>(INITIAL_REGISTRATIONS);
+  const [eventsList, setEventsList] = useState<EventItem[]>([]);
+  const [hackathonsList, setHackathonsList] = useState<HackathonItem[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStudent, setSelectedStudent] = useState<RegistrationRecord | null>(null);
   const [selectedFaculty, setSelectedFaculty] = useState('All');
@@ -81,10 +85,30 @@ export const AdminRegistrationsPage: React.FC = () => {
       });
   };
 
-  const handleDownloadPass = (reg: RegistrationRecord) => {
+  const buildPassData = (reg: RegistrationRecord): EventPassData => {
     const raw = (reg as any).rawHackathonData;
     const isHackathon = reg.registrationType === 'hackathon' || Boolean(raw);
-    const passData: EventPassData = {
+    const matchedHack = isHackathon
+      ? hackathonsList.find(
+          (h) =>
+            h.id === raw?.hackathonId ||
+            h.name === raw?.hackathonName ||
+            h.name === reg.eventTitle
+        )
+      : undefined;
+
+    const hackathonUsesTrack = matchedHack
+      ? (matchedHack.showTracks !== false && (matchedHack.tracks?.length || 0) > 0) ||
+        Boolean(
+          matchedHack.customFormFields?.some(
+            (f: any) =>
+              (f?.id || '').toLowerCase().includes('track') ||
+              (f?.label || '').toLowerCase().includes('track')
+          )
+        )
+      : Boolean(raw?.trackName);
+
+    return {
       ticketNumber: reg.id,
       teamName: raw?.teamName,
       studentName: raw?.leaderName || reg.studentName,
@@ -92,17 +116,25 @@ export const AdminRegistrationsPage: React.FC = () => {
       email: raw?.leaderEmail || reg.email || '',
       phone: raw?.leaderPhone || reg.phone || '',
       faculty: raw?.faculty || (reg.faculty && reg.faculty !== '—' ? reg.faculty : ''),
-      trackName: raw?.trackName || '',
+      trackName: hackathonUsesTrack ? raw?.trackName || '' : '',
       membersCount: raw?.membersCount || (raw?.members ? raw.members.length + 1 : undefined),
       members: raw?.members || [],
       solutionTitle: raw?.solutionTitle || (isHackathon ? reg.github : undefined),
       eventTitle: reg.eventTitle || 'MS Club Event',
-      eventDate: isHackathon ? raw?.timelineRange || '' : reg.eventDate || '',
+      eventDate: isHackathon
+        ? raw?.timelineRange ||
+          (matchedHack?.timelineRange && matchedHack.timelineRange !== 'TBD'
+            ? matchedHack.timelineRange
+            : '')
+        : reg.eventDate || '',
       eventTime: (raw as any)?.eventTime || '',
-      eventVenue: (raw as any)?.venue || '',
+      eventVenue: (raw as any)?.venue || matchedHack?.venue || '',
       customResponses: raw?.customResponses || reg.customResponses,
     };
-    downloadPassFile(passData);
+  };
+
+  const handleDownloadPass = (reg: RegistrationRecord) => {
+    downloadPassFile(buildPassData(reg));
     showToast({
       type: 'success',
       title: 'Pass Downloaded',
@@ -111,27 +143,7 @@ export const AdminRegistrationsPage: React.FC = () => {
   };
 
   const handlePrintPass = (reg: RegistrationRecord) => {
-    const raw = (reg as any).rawHackathonData;
-    const isHackathon = reg.registrationType === 'hackathon' || Boolean(raw);
-    const passData: EventPassData = {
-      ticketNumber: reg.id,
-      teamName: raw?.teamName,
-      studentName: raw?.leaderName || reg.studentName,
-      enrolmentId: raw?.leaderRegNo || reg.enrolmentId || '',
-      email: raw?.leaderEmail || reg.email || '',
-      phone: raw?.leaderPhone || reg.phone || '',
-      faculty: raw?.faculty || (reg.faculty && reg.faculty !== '—' ? reg.faculty : ''),
-      trackName: raw?.trackName || '',
-      membersCount: raw?.membersCount || (raw?.members ? raw.members.length + 1 : undefined),
-      members: raw?.members || [],
-      solutionTitle: raw?.solutionTitle || (isHackathon ? reg.github : undefined),
-      eventTitle: reg.eventTitle || 'MS Club Event',
-      eventDate: isHackathon ? raw?.timelineRange || '' : reg.eventDate || '',
-      eventTime: (raw as any)?.eventTime || '',
-      eventVenue: (raw as any)?.venue || '',
-      customResponses: raw?.customResponses || reg.customResponses,
-    };
-    printPass(passData);
+    printPass(buildPassData(reg));
   };
 
   const handleDeleteRegistration = async (id: string, name: string) => {
@@ -164,6 +176,8 @@ export const AdminRegistrationsPage: React.FC = () => {
 
   useEffect(() => {
     fetchRegistrations();
+    apiGetEvents().then((evts) => setEventsList(evts || [])).catch(() => {});
+    apiGetHackathons().then((hacks) => setHackathonsList(hacks || [])).catch(() => {});
   }, []);
 
   const handleVerifyBatch = () => {
@@ -192,11 +206,29 @@ export const AdminRegistrationsPage: React.FC = () => {
 
   const handleExportCsv = async () => {
     try {
-      await apiDownloadRegistrationsCsv();
+      const matchedEvent =
+        selectedEventFilter !== 'All'
+          ? eventsList.find((e) => e.title === selectedEventFilter)
+          : undefined;
+      const matchedHackathon =
+        selectedEventFilter !== 'All' && !matchedEvent
+          ? hackathonsList.find((h) => h.name === selectedEventFilter)
+          : undefined;
+
+      await apiDownloadRegistrationsCsv(
+        matchedEvent
+          ? { type: 'events', eventId: matchedEvent.id || matchedEvent.slug || matchedEvent.title }
+          : matchedHackathon
+          ? { type: 'hackathon', hackathonId: matchedHackathon.id || matchedHackathon.name }
+          : undefined
+      );
       showToast({
         type: 'info',
         title: 'Export Complete',
-        message: 'Registrations master CSV generated.',
+        message:
+          selectedEventFilter !== 'All'
+            ? `Exported registrations with "${selectedEventFilter}" form columns.`
+            : 'Registrations master CSV generated.',
       });
     } catch (err: any) {
       showToast({
@@ -207,7 +239,13 @@ export const AdminRegistrationsPage: React.FC = () => {
     }
   };
 
-  const distinctEvents = Array.from(new Set(registrations.map((r) => r.eventTitle).filter(Boolean)));
+  const distinctEvents = Array.from(
+    new Set([
+      ...eventsList.map((e) => e.title).filter(Boolean),
+      ...hackathonsList.map((h) => h.name).filter(Boolean),
+      ...registrations.map((r) => r.eventTitle).filter(Boolean),
+    ])
+  );
 
   const filtered = registrations.filter((r) => {
     const matchesSearch =
@@ -220,6 +258,168 @@ export const AdminRegistrationsPage: React.FC = () => {
     const matchesFaculty = selectedFaculty === 'All' || (r.faculty && r.faculty.toLowerCase().includes(selectedFaculty.toLowerCase()));
     return matchesSearch && matchesEvent && matchesFaculty;
   });
+
+  // Dynamically derive table columns linked to the selected Event/Hackathon registration form fields
+  const matchedFilterEvent =
+    selectedEventFilter !== 'All'
+      ? eventsList.find((e) => e.title === selectedEventFilter)
+      : undefined;
+  const matchedFilterHackathon =
+    selectedEventFilter !== 'All' && !matchedFilterEvent
+      ? hackathonsList.find((h) => h.name === selectedEventFilter)
+      : undefined;
+
+  type DynamicCol = { key: string; label: string; type?: string; isCustom?: boolean };
+  const dynamicFormColumns: DynamicCol[] = React.useMemo(() => {
+    if (selectedEventFilter === 'All') return [];
+
+    const cols: DynamicCol[] = [];
+    const seenKeys = new Set<string>();
+    const addCol = (col: DynamicCol) => {
+      if (!seenKeys.has(col.key)) {
+        seenKeys.add(col.key);
+        cols.push(col);
+      }
+    };
+
+    const formFields =
+      matchedFilterEvent?.customFormFields ||
+      matchedFilterHackathon?.customFormFields ||
+      [];
+
+    if (formFields.length > 0) {
+      formFields.forEach((f: any) => {
+        if (f?.id) {
+          addCol({ key: f.id, label: f.label || f.id, type: f.type, isCustom: true });
+        }
+      });
+      const hasStudentIdCol = formFields.some((f: any) => {
+        const fid = (f?.id || '').toLowerCase();
+        const flab = (f?.label || '').toLowerCase();
+        return (
+          f?.type === 'student_id' ||
+          fid.includes('enrol') ||
+          fid.includes('reg_no') ||
+          flab.includes('enrol') ||
+          flab.includes('student id')
+        );
+      });
+      if (!hasStudentIdCol) {
+        addCol({ key: '__enrolmentId', label: 'Enrolment ID' });
+      }
+      if (matchedFilterHackathon?.enablePaymentReceipt) {
+        addCol({ key: '__paymentReceipt', label: 'Payment Receipt' });
+      }
+      return cols;
+    }
+
+    if (matchedFilterHackathon) {
+      addCol({ key: '__teamName', label: 'Squad / Team Name' });
+      addCol({ key: '__studentName', label: 'Team Leader' });
+      addCol({ key: '__enrolmentId', label: 'Enrolment ID' });
+      addCol({ key: '__email', label: 'Email' });
+      addCol({ key: '__trackName', label: 'Track' });
+      if (matchedFilterHackathon.showSolutionBlueprint !== false) {
+        addCol({ key: '__solutionTitle', label: 'Solution Title' });
+      }
+      if (matchedFilterHackathon.enablePaymentReceipt) {
+        addCol({ key: '__paymentReceipt', label: 'Payment Receipt' });
+      }
+    } else {
+      addCol({ key: '__studentName', label: 'Full Name' });
+      addCol({ key: '__enrolmentId', label: 'Enrolment ID' });
+      addCol({ key: '__email', label: 'Email' });
+      addCol({ key: '__faculty', label: 'Faculty' });
+      addCol({ key: '__academicYear', label: 'Academic Year' });
+      addCol({ key: '__experienceLevel', label: 'Experience Level' });
+      addCol({ key: '__github', label: 'GitHub / Link' });
+    }
+
+    // Append any extra customResponses keys recorded on rows for this event
+    filtered.forEach((reg) => {
+      if (reg.customResponses && typeof reg.customResponses === 'object') {
+        Object.keys(reg.customResponses).forEach((k) => {
+          if (!seenKeys.has(k)) {
+            const label = k
+              .replace(/_/g, ' ')
+              .replace(/([A-Z])/g, ' $1')
+              .trim()
+              .replace(/\b\w/g, (c) => c.toUpperCase());
+            addCol({ key: k, label, isCustom: true });
+          }
+        });
+      }
+    });
+
+    return cols;
+  }, [selectedEventFilter, matchedFilterEvent, matchedFilterHackathon, filtered]);
+
+  const resolveDynamicCell = (item: RegistrationRecord, col: DynamicCol): string => {
+    const rawHack = (item as any).rawHackathonData;
+    switch (col.key) {
+      case '__studentName':
+        return item.leaderName || item.studentName || '—';
+      case '__enrolmentId':
+        return item.enrolmentId || '—';
+      case '__email':
+        return item.email || '—';
+      case '__faculty':
+        return item.faculty || '—';
+      case '__academicYear':
+        return item.academicYear || (item as any).year || '—';
+      case '__experienceLevel':
+        return item.experienceLevel || '—';
+      case '__github':
+        return item.github || '—';
+      case '__teamName':
+        return item.teamName || rawHack?.teamName || '—';
+      case '__trackName':
+        return rawHack?.trackName || item.eventDate || '—';
+      case '__solutionTitle':
+        return rawHack?.solutionTitle || item.github || '—';
+      case '__paymentReceipt':
+        return rawHack?.paymentReceipt
+          ? rawHack?.paymentReceiptName || 'Receipt Uploaded'
+          : 'Not Uploaded';
+      default: {
+        const val = item.customResponses ? item.customResponses[col.key] : undefined;
+        if (val !== undefined && val !== null && val !== '') {
+          if (typeof val === 'boolean') return val ? 'Yes' : 'No';
+          if (typeof val === 'string' && val.startsWith('data:')) return 'Uploaded File';
+          if (Array.isArray(val)) return val.join(', ');
+          return String(val);
+        }
+        // Smart fallback when custom field maps to core attribute
+        const kLower = col.key.toLowerCase();
+        const lLower = col.label.toLowerCase();
+        if (col.type === 'student_id' || kLower.includes('enrol') || lLower.includes('enrol') || lLower.includes('student id')) {
+          return item.enrolmentId || '—';
+        }
+        if (col.type === 'email' || kLower.includes('email') || lLower.includes('email')) {
+          return item.email || '—';
+        }
+        if ((kLower.includes('name') || lLower.includes('name')) && !kLower.includes('team') && !lLower.includes('team')) {
+          return item.leaderName || item.studentName || '—';
+        }
+        if (kLower.includes('faculty') || lLower.includes('faculty')) {
+          return item.faculty || '—';
+        }
+        return '—';
+      }
+    }
+  };
+
+  const selectedStudentFieldLabelMap = React.useMemo(() => {
+    const map = new Map<string, string>();
+    if (!selectedStudent) return map;
+    const evt = eventsList.find((e) => e.title === selectedStudent.eventTitle);
+    const hack = hackathonsList.find((h) => h.name === selectedStudent.eventTitle);
+    const fields = evt?.customFormFields || hack?.customFormFields || [];
+    fields.forEach((f: any) => {
+      if (f?.id && f?.label) map.set(f.id, f.label);
+    });
+    return map;
+  }, [selectedStudent, eventsList, hackathonsList]);
 
   return (
     <div className="space-y-8 pb-12">
@@ -341,7 +541,12 @@ export const AdminRegistrationsPage: React.FC = () => {
               <option value="Animal Science">Animal Science (FASE)</option>
             </select>
             <button
-              onClick={() => showToast({ type: 'info', title: 'Refreshed', message: 'Syncing live telemetry...' })}
+              onClick={() => {
+                fetchRegistrations();
+                apiGetEvents().then((evts) => setEventsList(evts || [])).catch(() => {});
+                apiGetHackathons().then((hacks) => setHackathonsList(hacks || [])).catch(() => {});
+                showToast({ type: 'info', title: 'Refreshed', message: 'Syncing live registrations & form schemas...' });
+              }}
               className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-500"
               title="Refresh"
             >
@@ -352,21 +557,31 @@ export const AdminRegistrationsPage: React.FC = () => {
 
         {/* Selected Drawer / Inspection Alert Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-[#0078D4]">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input type="checkbox" defaultChecked className="rounded text-[#0078D4]" />
             <span className="font-semibold">Select all {filtered.length} visible entries</span>
             <span>•</span>
-            {selectedStudent ? (
-              <span className="text-slate-600">
-                Inspecting: <strong>{selectedStudent.leaderName || selectedStudent.studentName}</strong> ({selectedStudent.enrolmentId})
-                {selectedStudent.teamName && (
-                  <span className="ml-2 text-slate-800 font-medium">
-                    • Squad: <strong>{selectedStudent.teamName}</strong>
-                  </span>
-                )}
+            {selectedEventFilter !== 'All' ? (
+              <span className="px-2 py-0.5 rounded-md bg-white border border-blue-200 font-semibold text-[#0078D4]">
+                Columns linked to "{selectedEventFilter}" form ({dynamicFormColumns.length} fields)
               </span>
             ) : (
-              <span className="text-slate-500">No student selected</span>
+              <span className="text-slate-600">
+                Select an event in the filter to view its exact form columns
+              </span>
+            )}
+            {selectedStudent && (
+              <>
+                <span>•</span>
+                <span className="text-slate-600">
+                  Inspecting: <strong>{selectedStudent.leaderName || selectedStudent.studentName}</strong> ({selectedStudent.enrolmentId})
+                  {selectedStudent.teamName && (
+                    <span className="ml-2 text-slate-800 font-medium">
+                      • Squad: <strong>{selectedStudent.teamName}</strong>
+                    </span>
+                  )}
+                </span>
+              </>
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -407,10 +622,20 @@ export const AdminRegistrationsPage: React.FC = () => {
                   <th className="py-3 px-4 w-8">
                     <input type="checkbox" className="rounded" />
                   </th>
-                  <th className="py-3 px-4">Student & Squad Credentials</th>
-                  <th className="py-3 px-4">Target Track / Event</th>
-                  <th className="py-3 px-4">Faculty / Institute</th>
-                  <th className="py-3 px-4">Submission & Cloud Sandbox</th>
+                  {selectedEventFilter !== 'All' ? (
+                    dynamicFormColumns.map((col) => (
+                      <th key={col.key} className="py-3 px-4 whitespace-nowrap">
+                        {col.label}
+                      </th>
+                    ))
+                  ) : (
+                    <>
+                      <th className="py-3 px-4">Student & Squad Credentials</th>
+                      <th className="py-3 px-4">Target Track / Event</th>
+                      <th className="py-3 px-4">Faculty / Institute</th>
+                      <th className="py-3 px-4">Submission & Cloud Sandbox</th>
+                    </>
+                  )}
                   <th className="py-3 px-4">Check-In Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
@@ -433,53 +658,82 @@ export const AdminRegistrationsPage: React.FC = () => {
                       />
                     </td>
 
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#0078D4] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                          {(item.leaderName || item.studentName).slice(0, 2).toUpperCase()}
-                        </div>
-                        <div>
-                          <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                            <span>{item.leaderName || item.studentName}</span>
-                            {item.registrationType === 'hackathon' && (
-                              <span className="text-[9px] font-mono font-bold text-[#0078D4] bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200">
-                                Team Leader
-                              </span>
-                            )}
+                    {selectedEventFilter !== 'All' ? (
+                      dynamicFormColumns.map((col, cIdx) => {
+                        const val = resolveDynamicCell(item, col);
+                        const isEnrol =
+                          col.key === '__enrolmentId' ||
+                          col.type === 'student_id' ||
+                          col.key.toLowerCase().includes('enrol') ||
+                          col.label.toLowerCase().includes('enrol') ||
+                          col.label.toLowerCase().includes('student id');
+                        return (
+                          <td
+                            key={col.key}
+                            className={`py-3 px-4 max-w-[220px] truncate ${
+                              isEnrol
+                                ? 'font-mono font-bold text-[#0078D4]'
+                                : cIdx === 0
+                                ? 'font-bold text-slate-900'
+                                : 'text-slate-700'
+                            }`}
+                            title={val}
+                          >
+                            {val}
+                          </td>
+                        );
+                      })
+                    ) : (
+                      <>
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-[#0078D4] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                              {(item.leaderName || item.studentName).slice(0, 2).toUpperCase()}
+                            </div>
+                            <div>
+                              <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                                <span>{item.leaderName || item.studentName}</span>
+                                {item.registrationType === 'hackathon' && (
+                                  <span className="text-[9px] font-mono font-bold text-[#0078D4] bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200">
+                                    Team Leader
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[11px] text-slate-500 font-mono flex flex-wrap items-center gap-1.5 mt-0.5">
+                                <span className="text-[#0078D4] font-semibold">{item.enrolmentId}</span>
+                                {item.teamName && (
+                                  <>
+                                    <span className="text-slate-300">•</span>
+                                    <span className="font-semibold text-slate-700 font-sans">
+                                      Squad: <strong className="text-slate-900">{item.teamName}</strong>
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                          <div className="text-[11px] text-slate-500 font-mono flex flex-wrap items-center gap-1.5 mt-0.5">
-                            <span className="text-[#0078D4] font-semibold">{item.enrolmentId}</span>
-                            {item.teamName && (
-                              <>
-                                <span className="text-slate-300">•</span>
-                                <span className="font-semibold text-slate-700 font-sans">
-                                  Squad: <strong className="text-slate-900">{item.teamName}</strong>
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
+                        </td>
 
-                    <td className="py-3 px-4">
-                      <span className="font-semibold text-slate-900 block">{item.eventTitle}</span>
-                      <span className="text-[10px] text-slate-400">Registration</span>
-                    </td>
+                        <td className="py-3 px-4">
+                          <span className="font-semibold text-slate-900 block">{item.eventTitle}</span>
+                          <span className="text-[10px] text-slate-400">Registration</span>
+                        </td>
 
-                    <td className="py-3 px-4 text-slate-600">
-                      <div className="text-slate-900 font-semibold">{item.faculty}</div>
-                      <div className="text-[10px] text-slate-400">{item.department || 'Undergraduate'}</div>
-                    </td>
+                        <td className="py-3 px-4 text-slate-600">
+                          <div className="text-slate-900 font-semibold">{item.faculty}</div>
+                          <div className="text-[10px] text-slate-400">{item.department || 'Undergraduate'}</div>
+                        </td>
 
-                    <td className="py-3 px-4">
-                      <div className="text-[11px] text-slate-500">{item.timestamp}</div>
-                      {item.azureSandboxStatus && (
-                        <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 mt-1 inline-block">
-                          • {item.azureSandboxStatus}
-                        </span>
-                      )}
-                    </td>
+                        <td className="py-3 px-4">
+                          <div className="text-[11px] text-slate-500">{item.timestamp}</div>
+                          {item.azureSandboxStatus && (
+                            <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 mt-1 inline-block">
+                              • {item.azureSandboxStatus}
+                            </span>
+                          )}
+                        </td>
+                      </>
+                    )}
 
                     <td className="py-3 px-4">
                       <span
@@ -605,59 +859,79 @@ export const AdminRegistrationsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+          {/* Overview Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
             {selectedStudent.registrationType === 'hackathon' ? (
               <>
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Team Leader Name</span>
-                  <strong className="text-slate-900 mt-0.5 block truncate">
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-1">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Team Leader</span>
+                  <strong className="text-slate-900 block truncate">
                     {selectedStudent.leaderName || selectedStudent.studentName}
                   </strong>
+                  <span className="text-[11px] font-mono font-semibold text-[#0078D4] block truncate">
+                    {selectedStudent.enrolmentId || '—'}
+                  </span>
                 </div>
 
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Squad / Team Name</span>
-                  <strong className="text-[#0078D4] mt-0.5 block truncate">
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-1">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Squad / Team</span>
+                  <strong className="text-[#0078D4] block truncate">
                     {selectedStudent.teamName || 'Solo Entry'}
                   </strong>
+                  <span className="text-[11px] text-slate-500 block truncate">
+                    {(selectedStudent as any).rawHackathonData?.trackName || selectedStudent.academicYear || 'Hackathon Squad'}
+                  </span>
                 </div>
 
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Leader Email Address</span>
-                  <strong className="text-slate-900 mt-0.5 block truncate">{selectedStudent.email || 'N/A'}</strong>
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-1">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Leader Contact</span>
+                  <strong className="text-slate-900 block truncate">{selectedStudent.email || 'N/A'}</strong>
+                  <span className="text-[11px] font-mono text-slate-600 block truncate">
+                    {selectedStudent.phone || 'No phone provided'}
+                  </span>
                 </div>
 
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Ticket ID &amp; Status</span>
-                  <strong className="text-emerald-700 mt-0.5 block font-mono truncate">
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-1">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Competition &amp; Ticket</span>
+                  <strong className="text-emerald-700 block font-mono truncate">
                     {selectedStudent.id} • {selectedStudent.status}
                   </strong>
+                  <span className="text-[11px] text-slate-500 block truncate">
+                    {selectedStudent.eventTitle || 'Hackathon'}
+                  </span>
                 </div>
               </>
             ) : (
               <>
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-1">
                   <span className="text-slate-400 block text-[10px] uppercase font-semibold">Email Address</span>
-                  <strong className="text-slate-900 mt-0.5 block truncate">{selectedStudent.email || 'N/A'}</strong>
+                  <strong className="text-slate-900 block truncate">{selectedStudent.email || 'N/A'}</strong>
+                  {selectedStudent.phone && (
+                    <span className="text-[11px] font-mono text-slate-600 block truncate">{selectedStudent.phone}</span>
+                  )}
                 </div>
 
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Target Event / Squad</span>
-                  <strong className="text-[#0078D4] mt-0.5 block truncate">
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-1">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Target Event</span>
+                  <strong className="text-[#0078D4] block truncate">
                     {selectedStudent.eventTitle || 'Individual Event Attendee'}
                   </strong>
+                  <span className="text-[11px] text-slate-500 block truncate">{selectedStudent.timestamp}</span>
                 </div>
 
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Faculty &amp; Department</span>
-                  <strong className="text-slate-900 mt-0.5 block truncate">
-                    {selectedStudent.faculty} • {selectedStudent.department || 'Undergraduate'}
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-1">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Faculty &amp; Year</span>
+                  <strong className="text-slate-900 block truncate">
+                    {selectedStudent.faculty || 'UWU'} • {selectedStudent.academicYear || selectedStudent.department || 'Undergraduate'}
                   </strong>
+                  {selectedStudent.experienceLevel && (
+                    <span className="text-[11px] text-slate-500 block truncate">{selectedStudent.experienceLevel}</span>
+                  )}
                 </div>
 
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-1">
                   <span className="text-slate-400 block text-[10px] uppercase font-semibold">Ticket ID &amp; Check-In</span>
-                  <strong className="text-emerald-700 mt-0.5 block font-mono truncate">
+                  <strong className="text-emerald-700 block font-mono truncate">
                     {selectedStudent.id} • {selectedStudent.status}
                   </strong>
                 </div>
@@ -665,30 +939,183 @@ export const AdminRegistrationsPage: React.FC = () => {
             )}
           </div>
 
-          {/* Custom Responses from Form Builder */}
-          {selectedStudent.customResponses &&
-            Object.keys(selectedStudent.customResponses).length > 0 && (
-              <div className="pt-3 border-t border-slate-100 space-y-2">
+          {/* Solution & Pitch Synopsis (Only if submitted) */}
+          {selectedStudent.registrationType === 'hackathon' &&
+            Boolean(
+              selectedStudent.github ||
+                selectedStudent.notes ||
+                (selectedStudent as any).rawHackathonData?.azureServices?.length
+            ) && (
+              <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                <span className="text-xs font-bold text-slate-800 uppercase tracking-wide block">
+                  Solution &amp; Pitch Details
+                </span>
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-2 text-xs">
+                  {selectedStudent.github && (
+                    <div>
+                      <span className="text-[10px] uppercase font-semibold text-slate-400 block">Solution Title</span>
+                      <strong className="text-slate-900">{selectedStudent.github}</strong>
+                    </div>
+                  )}
+                  {selectedStudent.notes && (
+                    <div>
+                      <span className="text-[10px] uppercase font-semibold text-slate-400 block">Pitch Synopsis</span>
+                      <p className="text-slate-700 whitespace-pre-wrap leading-relaxed mt-0.5">
+                        {selectedStudent.notes}
+                      </p>
+                    </div>
+                  )}
+                  {(selectedStudent as any).rawHackathonData?.azureServices?.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {(selectedStudent as any).rawHackathonData.azureServices.map((srv: string) => (
+                        <span
+                          key={srv}
+                          className="px-2 py-0.5 rounded-md bg-blue-50 text-[#0078D4] border border-blue-200 text-[10px] font-semibold"
+                        >
+                          {srv}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+          {/* Custom Responses from Form Builder (Filtered & Deduplicated) */}
+          {(() => {
+            const rawResp = selectedStudent.customResponses;
+            if (!rawResp || typeof rawResp !== 'object') return null;
+
+            const isHack = selectedStudent.registrationType === 'hackathon';
+            const redundantKeys = new Set([
+              'teamname',
+              'squadname',
+              'team',
+              'squad',
+              'leadername',
+              'teamleadername',
+              'captainname',
+              'leaderemail',
+              'leaderregno',
+              'leaderphone',
+              'membersroster',
+              'teammembers',
+              'members',
+              'solutiontitle',
+              'projecttitle',
+              'pitchsummary',
+              'azureservices',
+              'rulesaccepted',
+              'agreed',
+              'terms',
+              'codeofconduct',
+              'track',
+              'trackname',
+              'competitiontrack',
+              ...(!isHack
+                ? ['studentname', 'fullname', 'email', 'enrolmentid', 'enrolmentno', 'registrationnumber', 'faculty', 'academicyear', 'year']
+                : []),
+            ]);
+
+            const seenLabels = new Set<string>();
+            const cleanedEntries: Array<{ key: string; label: string; display: string }> = [];
+
+            for (const [key, val] of Object.entries(rawResp)) {
+              if (val === undefined || val === null || val === '') continue;
+              if (Array.isArray(val) && val.length === 0) continue;
+
+              const normKey = key.toLowerCase().replace(/[\s\-_]+/g, '');
+              if (redundantKeys.has(normKey)) continue;
+
+              const label =
+                selectedStudentFieldLabelMap.get(key) ||
+                key
+                  .replace(/_/g, ' ')
+                  .replace(/([a-z])([A-Z])/g, '$1 $2')
+                  .replace(/\b\w/g, (c) => c.toUpperCase());
+
+              const display =
+                typeof val === 'boolean'
+                  ? val
+                    ? 'Yes / Agreed'
+                    : 'No'
+                  : typeof val === 'string' && val.startsWith('data:')
+                  ? 'Uploaded File'
+                  : Array.isArray(val)
+                  ? val.join(', ')
+                  : String(val).trim();
+
+              if (!display) continue;
+              const dedupSig = `${label.toLowerCase()}::${display.toLowerCase()}`;
+              if (seenLabels.has(dedupSig)) continue;
+              seenLabels.add(dedupSig);
+
+              cleanedEntries.push({ key, label, display });
+            }
+
+            if (cleanedEntries.length === 0) return null;
+
+            return (
+              <div className="pt-3 border-t border-slate-100 space-y-2.5">
                 <span className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-2">
-                  <span>Application answers</span>
+                  <span>Additional Application Answers</span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 text-[#0078D4] border border-blue-200">
-                    FORM BUILDER
+                    {cleanedEntries.length} {cleanedEntries.length === 1 ? 'FIELD' : 'FIELDS'}
                   </span>
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {Object.entries(selectedStudent.customResponses).map(([key, val]) => (
-                    <div key={key} className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs">
+                  {cleanedEntries.map((item) => (
+                    <div key={item.key} className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs">
                       <span className="text-slate-500 font-medium block truncate text-[11px]">
-                        {key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                        {item.label}
                       </span>
                       <strong className="text-slate-900 mt-0.5 block break-words">
-                        {typeof val === 'boolean' ? (val ? 'Yes / Agreed' : 'No') : String(val)}
+                        {item.display}
                       </strong>
                     </div>
                   ))}
                 </div>
               </div>
-            )}
+            );
+          })()}
+
+          {/* Uploaded Payment Receipt (Hackathon) */}
+          {(selectedStudent as any).rawHackathonData?.paymentReceipt && (
+            <div className="pt-3 border-t border-slate-100 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-2">
+                  <span>Payment Receipt</span>
+                  {(selectedStudent as any).rawHackathonData?.paymentReceiptName && (
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      {(selectedStudent as any).rawHackathonData.paymentReceiptName}
+                    </span>
+                  )}
+                </span>
+                <a
+                  href={(selectedStudent as any).rawHackathonData.paymentReceipt}
+                  download={
+                    (selectedStudent as any).rawHackathonData.paymentReceiptName ||
+                    `${selectedStudent.id}_receipt`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1.5 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>View / Download</span>
+                </a>
+              </div>
+              {/^data:image\/|^https?:\/\//i.test(
+                (selectedStudent as any).rawHackathonData.paymentReceipt
+              ) && (
+                <img
+                  src={(selectedStudent as any).rawHackathonData.paymentReceipt}
+                  alt="Payment Receipt"
+                  className="max-h-60 rounded-xl border border-slate-200 bg-slate-50 object-contain"
+                />
+              )}
+            </div>
+          )}
 
           {/* Hackathon Squad Members Roster */}
           {(selectedStudent as any).rawHackathonData?.members &&

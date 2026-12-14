@@ -35,6 +35,7 @@ import { TechBanner } from '../../components/common/TechVisual';
 import { HACKATHONS_DATA, FEATURED_HACKATHON } from '../../data/hackathonsData';
 import { HackathonItem } from '../../types';
 import { apiGetHackathons } from '../../services/api';
+import { getHackathonCountdown } from '../../utils/countdown';
 import { FadeIn, AnimatedCounter } from '../../components/common/MotionWrapper';
 import { DotPattern } from '@/registry/magicui/dot-pattern';
 import { cn } from '@/lib/utils';
@@ -321,28 +322,30 @@ const MorphHackathonCard: React.FC<MorphHackathonCardProps> = ({
               </div>
             </div>
 
-            {/* Tracks Preview */}
-            <div className="pt-2 border-t border-slate-100">
-              <div className="text-xs font-semibold text-slate-500 mb-1.5 flex items-center justify-between">
-                <span>Tracks &amp; Themes</span>
-                <span className="text-[#0078D4] font-medium">{h.tracks.length} tracks</span>
+            {/* Tracks Preview (Only shown when tracks exist and are enabled) */}
+            {h.showTracks !== false && h.tracks && h.tracks.length > 0 && (
+              <div className="pt-2 border-t border-slate-100">
+                <div className="text-xs font-semibold text-slate-500 mb-1.5 flex items-center justify-between">
+                  <span>Tracks &amp; Themes</span>
+                  <span className="text-[#0078D4] font-medium">{h.tracks.length} tracks</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {h.tracks.slice(0, 3).map((track) => (
+                    <span
+                      key={track.id}
+                      className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 truncate max-w-[150px]"
+                    >
+                      {track.title}
+                    </span>
+                  ))}
+                  {h.tracks.length > 3 && (
+                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500">
+                      +{h.tracks.length - 3}
+                    </span>
+                  )}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {h.tracks.slice(0, 3).map((track) => (
-                  <span
-                    key={track.id}
-                    className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 truncate max-w-[150px]"
-                  >
-                    {track.title}
-                  </span>
-                ))}
-                {h.tracks.length > 3 && (
-                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500">
-                    +{h.tracks.length - 3}
-                  </span>
-                )}
-              </div>
-            </div>
+            )}
 
             {/* Bottom Action Area */}
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
@@ -639,7 +642,13 @@ export const HackathonsPage: React.FC = () => {
         return getVal(b.totalPool) - getVal(a.totalPool);
       });
     } else if (sortBy === 'date') {
-      list.sort((a, b) => (a.daysRemaining || 999) - (b.daysRemaining || 999));
+      list.sort((a, b) => {
+        const aCd = getHackathonCountdown(a);
+        const bCd = getHackathonCountdown(b);
+        const aVal = aCd.totalSeconds > 0 ? aCd.totalSeconds : Number.MAX_SAFE_INTEGER;
+        const bVal = bCd.totalSeconds > 0 ? bCd.totalSeconds : Number.MAX_SAFE_INTEGER;
+        return aVal - bVal;
+      });
     } else {
       list.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
     }
@@ -1077,16 +1086,13 @@ export const HackathonsPage: React.FC = () => {
                     </div>
 
                     <CountdownTimer
+                      targetDate={featuredHackathon.registrationCloseDate}
+                      fallbackCutoff={featuredHackathon.registrationCutoff}
                       initialDays={featuredHackathon.daysRemaining || 30}
                       initialHours={featuredHackathon.hoursRemaining || 12}
                       initialMins={featuredHackathon.minsRemaining || 0}
                       initialSecs={featuredHackathon.secsRemaining || 0}
                     />
-
-                    <div className="text-[11px] text-slate-400 flex items-center gap-2 pt-1">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <span>Free Azure cloud credits are provided to registered teams.</span>
-                    </div>
                   </div>
                 </div>
               )

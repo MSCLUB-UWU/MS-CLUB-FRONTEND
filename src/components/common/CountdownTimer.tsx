@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { getHackathonCountdown, parseHackathonDateTarget } from '../../utils/countdown';
 
 interface CountdownTimerProps {
+  /** ISO date/datetime string or parseable cutoff string to count down to live. */
+  targetDate?: string;
+  /** Fallback cutoff string when targetDate is absent. */
+  fallbackCutoff?: string;
   initialDays?: number;
   initialHours?: number;
   initialMins?: number;
@@ -9,60 +14,91 @@ interface CountdownTimerProps {
 }
 
 export const CountdownTimer: React.FC<CountdownTimerProps> = ({
+  targetDate,
+  fallbackCutoff,
   initialDays = 12,
   initialHours = 14,
   initialMins = 37,
   initialSecs = 58,
   compact = false,
 }) => {
-  const [secondsLeft, setSecondsLeft] = useState(
-    initialDays * 86400 + initialHours * 3600 + initialMins * 60 + initialSecs
-  );
+  const computeSeconds = () => {
+    const resolvedTarget = parseHackathonDateTarget(targetDate) ?? parseHackathonDateTarget(fallbackCutoff);
+    if (resolvedTarget !== null) {
+      return getHackathonCountdown({ registrationCloseDate: targetDate, registrationCutoff: fallbackCutoff }).totalSeconds;
+    }
+    return (
+      Math.max(0, initialDays) * 86400 +
+      Math.max(0, initialHours) * 3600 +
+      Math.max(0, initialMins) * 60 +
+      Math.max(0, initialSecs)
+    );
+  };
+
+  const [secondsLeft, setSecondsLeft] = useState<number>(computeSeconds);
 
   useEffect(() => {
+    const resolvedTarget = parseHackathonDateTarget(targetDate) ?? parseHackathonDateTarget(fallbackCutoff);
+
+    if (resolvedTarget !== null) {
+      const updateLive = () => {
+        setSecondsLeft(Math.max(0, Math.floor((resolvedTarget - Date.now()) / 1000)));
+      };
+      updateLive();
+      const timer = setInterval(updateLive, 1000);
+      return () => clearInterval(timer);
+    }
+
+    setSecondsLeft(
+      Math.max(0, initialDays) * 86400 +
+        Math.max(0, initialHours) * 3600 +
+        Math.max(0, initialMins) * 60 +
+        Math.max(0, initialSecs)
+    );
     const timer = setInterval(() => {
       setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [targetDate, fallbackCutoff, initialDays, initialHours, initialMins, initialSecs]);
 
   const days = Math.floor(secondsLeft / 86400);
   const hours = Math.floor((secondsLeft % 86400) / 3600);
   const mins = Math.floor((secondsLeft % 3600) / 60);
   const secs = secondsLeft % 60;
 
-  if (compact) {
-    return (
-      <div className="flex items-center gap-1.5 font-mono text-sm text-cyan-400 font-bold">
-        <span>{String(days).padStart(2, '0')}d</span>:
-        <span>{String(hours).padStart(2, '0')}h</span>:
-        <span>{String(mins).padStart(2, '0')}m</span>:
-        <span>{String(secs).padStart(2, '0')}s</span>
-      </div>
-    );
-  }
+  const pad = (n: number) => String(n).padStart(2, '0');
 
-  const units = [
-    { label: 'DAYS', value: days },
-    { label: 'HOURS', value: hours },
-    { label: 'MINS', value: mins },
-    { label: 'SECS', value: secs },
+  const timeBlocks = [
+    { label: 'Days', value: pad(days) },
+    { label: 'Hours', value: pad(hours) },
+    { label: 'Mins', value: pad(mins) },
+    { label: 'Secs', value: pad(secs) },
   ];
 
   return (
-    <div className="grid grid-cols-4 gap-2 sm:gap-3">
-      {units.map((unit) => (
-        <div
-          key={unit.label}
-          className="bg-[#0B172B]/90 border border-cyan-500/30 rounded-xl p-2.5 sm:p-3 text-center shadow-inner flex flex-col items-center justify-center backdrop-blur-sm"
-        >
-          <span className="text-xl sm:text-2xl md:text-3xl font-extrabold text-cyan-400 font-mono tracking-tight leading-none">
-            {String(unit.value).padStart(2, '0')}
-          </span>
-          <span className="text-[10px] sm:text-xs font-semibold text-slate-400 mt-1 uppercase tracking-wider">
-            {unit.label}
-          </span>
-        </div>
+    <div className="flex items-center gap-2 sm:gap-3">
+      {timeBlocks.map((block, idx) => (
+        <React.Fragment key={block.label}>
+          <div
+            className={`flex flex-col items-center justify-center rounded-xl bg-slate-900/90 border border-slate-700/80 shadow-inner ${
+              compact ? 'px-2.5 py-1.5 min-w-[44px]' : 'px-3.5 py-2.5 min-w-[58px]'
+            }`}
+          >
+            <span
+              className={`font-mono font-black tracking-wider text-white ${
+                compact ? 'text-base' : 'text-2xl sm:text-3xl'
+              }`}
+            >
+              {block.value}
+            </span>
+            <span className="text-[10px] font-mono tracking-widest uppercase text-[#50E6FF] mt-0.5">
+              {block.label}
+            </span>
+          </div>
+          {idx < timeBlocks.length - 1 && (
+            <span className="font-mono font-bold text-slate-500 text-lg select-none">:</span>
+          )}
+        </React.Fragment>
       ))}
     </div>
   );
