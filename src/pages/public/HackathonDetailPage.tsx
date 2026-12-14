@@ -502,13 +502,6 @@ export const HackathonDetailPage: React.FC = () => {
                       initialMins={hackathon.minsRemaining || 37}
                       initialSecs={hackathon.secsRemaining || 58}
                     />
-
-                    <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-                      <span>Cutoff: {hackathon.registrationCutoff || 'Strict deadline'}</span>
-                      <span className="text-emerald-400 font-semibold">
-                        {hackathon.azureCredits || '$5,000 Azure Quota'}
-                      </span>
-                    </div>
                   </div>
                 ) : (
                   <div className="bg-[#07101E] border border-amber-500/40 rounded-3xl p-6 shadow-2xl space-y-4 text-center">

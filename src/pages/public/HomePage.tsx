@@ -601,12 +601,6 @@ export const HomePage: React.FC = () => {
                             initialMins={featuredHackathon.minsRemaining || 30}
                             initialSecs={featuredHackathon.secsRemaining || 0}
                           />
-                          <div className="mt-3 flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-800">
-                            <span>Includes Azure Cloud Credits</span>
-                            <span className="font-mono text-cyan-300 font-bold">
-                              {featuredHackathon.azureCredits || '$3,000 USD Value'}
-                            </span>
-                          </div>
                         </div>
 
                         <div className="rounded-2xl overflow-hidden relative border border-cyan-500/30 shadow-md aspect-[16/10] bg-slate-900">
