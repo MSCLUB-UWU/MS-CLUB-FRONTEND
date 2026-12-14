@@ -29,7 +29,6 @@ import {
   FileText,
   X,
 } from 'lucide-react';
-import { MicrosoftLogoQuad } from '../../components/common/MicrosoftBanner';
 import { useNotification } from '../../context/NotificationContext';
 import { HACKATHONS_DATA } from '../../data/hackathonsData';
 import { HackathonItem } from '../../types';
@@ -1818,7 +1817,7 @@ export const HackathonRegisterPage: React.FC = () => {
                       className="mt-0.5 rounded text-[#0078D4]"
                     />
                     <span className="text-xs text-slate-600 leading-relaxed">
-                      We certify that all team members are registered undergraduate students in Sri Lanka. All proposed intellectual property code will be developed in adherence with the{' '}
+                      We certify that all team members are undergraduates of Uva Wellassa University. All proposed intellectual property code will be developed in adherence with the{' '}
                       <strong className="text-slate-800">Microsoft Student Hackathon Code of Conduct</strong> and academic honesty regulations.
                     </span>
                   </label>
@@ -1919,7 +1918,7 @@ export const HackathonRegisterPage: React.FC = () => {
                 </StaggerItem>
               )}
 
-              {/* Visual Card: UWU Badulla Innovation Hub */}
+              {/* Physical hackathon details */}
               <StaggerItem>
                 <HoverCard lift={4} className="rounded-3xl overflow-hidden border border-slate-200 shadow-xs bg-slate-900 relative">
                   <div className="h-40 bg-gradient-to-br from-[#061324] via-[#0B1E38] to-[#0A2D54] p-5 text-white flex flex-col justify-between relative">
@@ -1933,29 +1932,25 @@ export const HackathonRegisterPage: React.FC = () => {
                     <div className="relative z-10 flex items-center justify-between">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
                         <Building2 className="w-4 h-4" />
-                        <span>Physical Innovation Lab</span>
+                        <span>Physical Hackathon</span>
                       </div>
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800">
-                        Badulla Node
+                        36 Hours
                       </span>
                     </div>
                     <div className="relative z-10">
                       <div className="text-sm font-bold text-white flex items-center gap-1.5">
                         <MapPin className="w-4 h-4 text-[#0078D4]" />
-                        <span>UWU Main Campus Auditorium</span>
+                        <span>Uva Wellassa University Main Campus</span>
                       </div>
                       <div className="text-[11px] text-slate-300 mt-0.5">
-                        Gigabit Fiber Backbone &amp; Cloud Sandbox
+                        December 6-7, 2026
                       </div>
                     </div>
                   </div>
                   <div className="p-4 bg-white text-xs">
-                    <div className="font-bold text-slate-900 flex items-center gap-1.5 text-xs mb-1">
-                      <MicrosoftLogoQuad size={14} />
-                      <span>UWU Badulla Innovation Hub</span>
-                    </div>
                     <p className="text-[11px] text-slate-500 leading-relaxed">
-                      Finalists will be invited for the 36-hour physical hackathon on December 6-7, 2026 at the Uva Wellassa University Main Campus.
+                      Finalists will be invited to attend the 36-hour physical hackathon.
                     </p>
                   </div>
                 </HoverCard>
