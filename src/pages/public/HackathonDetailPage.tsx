@@ -549,14 +549,14 @@ export const HackathonDetailPage: React.FC = () => {
       </section>
 
       {hackathonDescription.trim() && (
-        <section className="border-b border-slate-200 bg-white py-10 sm:py-12">
+        <section className="border-b border-slate-200 bg-white py-6 sm:py-8">
           <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <FadeIn direction="up">
-              <div className="rounded-3xl border border-slate-200 bg-gradient-to-br from-white to-blue-50/50 p-6 shadow-xs sm:p-8">
-                <h2 className="mb-3 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+              <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-blue-50/50 p-4 shadow-xs sm:p-5">
+                <h2 className="mb-2 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
                   About this Hackathon
                 </h2>
-                <p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-600 sm:text-base">
+                <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-600 sm:text-base">
                   {hackathonDescription}
                 </p>
               </div>
@@ -847,10 +847,10 @@ export const HackathonDetailPage: React.FC = () => {
 
       {/* 6. RULES & ELIGIBILITY */}
       {hackathon.showEligibility !== false && (
-        <section className="py-12 sm:py-14 bg-[#FAFAFC] border-b border-slate-200">
+        <section className="py-8 sm:py-10 bg-[#FAFAFC] border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-5 space-y-4">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-5 space-y-3">
                 <FadeIn direction="up">
                   <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
                     PARTICIPATION GUIDELINES
@@ -861,8 +861,8 @@ export const HackathonDetailPage: React.FC = () => {
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                     Clear, transparent guidelines designed to support undergraduate innovation and ensure complete student ownership of their creations.
                   </p>
-                  <div className="pt-2">
-                    <div className="inline-flex items-center gap-2 p-3 bg-blue-50 text-[#0078D4] rounded-2xl border border-blue-200 text-xs font-semibold">
+                  <div className="pt-1">
+                    <div className="inline-flex items-center gap-2 p-2.5 bg-blue-50 text-[#0078D4] rounded-xl border border-blue-200 text-xs font-semibold">
                       <ShieldCheck className="w-4 h-4 shrink-0" />
                       <span>100% Student-Owned Intellectual Property</span>
                     </div>
@@ -871,7 +871,7 @@ export const HackathonDetailPage: React.FC = () => {
               </div>
 
               <div className="lg:col-span-7">
-                <StaggerContainer staggerDelay={0.06} className="space-y-2.5">
+                <StaggerContainer staggerDelay={0.05} className="space-y-2">
                   {(hackathon.eligibility || [
                     'Open to all undergraduate students with a valid university student ID.',
                     'Squad sizes are 3 to 5 members. Cross-faculty teams combining computing, tech, and science are warmly encouraged.',
@@ -879,8 +879,8 @@ export const HackathonDetailPage: React.FC = () => {
                     'Direct Microsoft Azure student cloud subscription passes are provided to each accepted team to deploy functional prototypes.',
                   ]).map((rule, idx) => (
                     <StaggerItem key={rule}>
-                      <div className="flex items-start gap-3 p-3 rounded-2xl bg-white border border-slate-200 shadow-xs text-xs text-slate-700">
-                        <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 font-bold text-xs">
+                      <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 shadow-xs text-xs text-slate-700">
+                        <div className="w-5 h-5 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 font-bold text-[10px]">
                           0{idx + 1}
                         </div>
                         <div className="leading-relaxed pt-0.5">{rule}</div>
