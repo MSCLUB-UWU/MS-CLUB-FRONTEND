@@ -65,6 +65,84 @@ const renderHackathonPerkIcon = (iconName?: string, idx: number = 0) => {
   return fallbacks[idx % fallbacks.length];
 };
 
+const renderHackathonDescription = (description: string) =>
+  description.split(/\r?\n/).map((line, index) => {
+    const text = line.trim();
+    if (!text || /^#{1,3}\s+About this Hackathon$/i.test(text)) {
+      return <div key={index} className="h-2" aria-hidden="true" />;
+    }
+
+    const heading = text.replace(/^#{1,3}\s+/, '');
+    if (
+      /^#{1,3}\s+/.test(text) ||
+      /^(Benefits of Participating|What to Bring|Registration Fee)$/i.test(heading)
+    ) {
+      return (
+        <h3 key={index} className="pt-1 text-sm font-bold text-slate-900">
+          {heading}
+        </h3>
+      );
+    }
+
+    const bullet = /^\s*\*\s+(.+)$/.exec(line);
+    if (bullet) {
+      return (
+        <div key={index} className="flex items-start gap-2 text-sm leading-6 text-slate-600">
+          <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[#0078D4]" />
+          <span className="whitespace-pre-wrap">{bullet[1]}</span>
+        </div>
+      );
+    }
+
+    return (
+      <p key={index} className="whitespace-pre-wrap text-sm leading-6 text-slate-600">
+        {line}
+      </p>
+    );
+  });
+
+const HackathonEligibilityPanel: React.FC<{ hackathon: HackathonItem }> = ({ hackathon }) => (
+  <div className="space-y-3">
+    <FadeIn direction="up">
+      <header className="rounded-2xl border border-blue-100 bg-white p-4 shadow-xs sm:p-5">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-[#0078D4]">
+          Participation Guidelines
+        </span>
+        <h2 className="mt-1 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+          Eligibility &amp; Ground Rules
+        </h2>
+        <p className="mt-1 text-xs leading-relaxed text-slate-600">
+          Clear guidelines to support student innovation and ensure complete ownership of your creations.
+        </p>
+        <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-semibold text-[#0078D4]">
+          <ShieldCheck className="h-4 w-4 shrink-0" />
+          <span>100% Student-Owned Intellectual Property</span>
+        </div>
+      </header>
+    </FadeIn>
+
+    <StaggerContainer staggerDelay={0.05} className="space-y-2">
+      {(hackathon.eligibility || [
+        'Open to all undergraduate students with a valid university student ID.',
+        'Squad sizes are 3 to 5 members. Cross-faculty teams combining computing, tech, and science are warmly encouraged.',
+        'All software, code, and designs created during the event remain 100% your squad’s intellectual property.',
+        'Direct Microsoft Azure student cloud subscription passes are provided to each accepted team to deploy functional prototypes.',
+      ]).map((rule, idx) => (
+        <StaggerItem key={`${rule}-${idx}`}>
+          <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-700 shadow-xs">
+            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-emerald-50 text-[10px] font-bold text-emerald-600">
+              {String(idx + 1).padStart(2, '0')}
+            </div>
+            <div className="pt-0.5 leading-relaxed">
+              {rule.replace(/^\s*\*\s*/, '')}
+            </div>
+          </div>
+        </StaggerItem>
+      ))}
+    </StaggerContainer>
+  </div>
+);
+
 export const HackathonDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { showToast } = useNotification();
@@ -231,6 +309,9 @@ export const HackathonDetailPage: React.FC = () => {
   const hackathonDescription = Array.isArray(hackathon.description)
     ? hackathon.description.join('\n\n')
     : hackathon.description || '';
+  const hasHackathonDescription = Boolean(hackathonDescription.trim());
+  const showEligibility = hackathon.showEligibility !== false;
+  const showAboutAndRules = hasHackathonDescription && showEligibility;
 
   return (
     <div className="min-h-screen bg-[#FAFAFC]">
@@ -548,19 +629,46 @@ export const HackathonDetailPage: React.FC = () => {
         </div>
       </section>
 
-      {hackathonDescription.trim() && (
-        <section className="border-b border-slate-200 bg-white py-6 sm:py-8">
-          <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <FadeIn direction="up">
-              <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-blue-50/50 p-4 shadow-xs sm:p-5">
-                <h2 className="mb-2 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
-                  About this Hackathon
-                </h2>
-                <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-600 sm:text-base">
-                  {hackathonDescription}
-                </p>
+      {(hasHackathonDescription || showEligibility) && (
+        <section className="border-b border-slate-200 bg-[#FAFAFC] py-6 sm:py-8">
+          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 sm:px-6 lg:px-8 lg:gap-6">
+            {showAboutAndRules && (
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
+                <FadeIn direction="up" className="lg:col-span-5">
+                  <article className="h-full rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                    <h2 className="mb-2 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+                      About this Hackathon
+                    </h2>
+                    <div className="space-y-1">
+                      {renderHackathonDescription(hackathonDescription)}
+                    </div>
+                  </article>
+                </FadeIn>
+
+                <div className="lg:col-span-7">
+                  <HackathonEligibilityPanel hackathon={hackathon} />
+                </div>
               </div>
-            </FadeIn>
+            )}
+
+            {!showAboutAndRules && hasHackathonDescription && (
+              <FadeIn direction="up" className="mx-auto w-full max-w-5xl">
+                <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                  <h2 className="mb-2 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+                    About this Hackathon
+                  </h2>
+                  <div className="space-y-1">
+                    {renderHackathonDescription(hackathonDescription)}
+                  </div>
+                </article>
+              </FadeIn>
+            )}
+
+            {!showAboutAndRules && showEligibility && (
+              <div className="mx-auto w-full max-w-5xl">
+                <HackathonEligibilityPanel hackathon={hackathon} />
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -841,55 +949,6 @@ export const HackathonDetailPage: React.FC = () => {
                 </StaggerItem>
               ))}
             </StaggerContainer>
-          </div>
-        </section>
-      )}
-
-      {/* 6. RULES & ELIGIBILITY */}
-      {hackathon.showEligibility !== false && (
-        <section className="py-8 sm:py-10 bg-[#FAFAFC] border-b border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-5 space-y-3">
-                <FadeIn direction="up">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
-                    PARTICIPATION GUIDELINES
-                  </span>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-                    Eligibility &amp; Ground Rules
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Clear, transparent guidelines designed to support undergraduate innovation and ensure complete student ownership of their creations.
-                  </p>
-                  <div className="pt-1">
-                    <div className="inline-flex items-center gap-2 p-2.5 bg-blue-50 text-[#0078D4] rounded-xl border border-blue-200 text-xs font-semibold">
-                      <ShieldCheck className="w-4 h-4 shrink-0" />
-                      <span>100% Student-Owned Intellectual Property</span>
-                    </div>
-                  </div>
-                </FadeIn>
-              </div>
-
-              <div className="lg:col-span-7">
-                <StaggerContainer staggerDelay={0.05} className="space-y-2">
-                  {(hackathon.eligibility || [
-                    'Open to all undergraduate students with a valid university student ID.',
-                    'Squad sizes are 3 to 5 members. Cross-faculty teams combining computing, tech, and science are warmly encouraged.',
-                    'All software, code, and designs created during the event remain 100% your squad’s intellectual property.',
-                    'Direct Microsoft Azure student cloud subscription passes are provided to each accepted team to deploy functional prototypes.',
-                  ]).map((rule, idx) => (
-                    <StaggerItem key={rule}>
-                      <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 shadow-xs text-xs text-slate-700">
-                        <div className="w-5 h-5 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 font-bold text-[10px]">
-                          0{idx + 1}
-                        </div>
-                        <div className="leading-relaxed pt-0.5">{rule}</div>
-                      </div>
-                    </StaggerItem>
-                  ))}
-                </StaggerContainer>
-              </div>
-            </div>
           </div>
         </section>
       )}

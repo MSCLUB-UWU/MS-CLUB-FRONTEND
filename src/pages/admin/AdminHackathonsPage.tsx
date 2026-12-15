@@ -688,7 +688,7 @@ const HackathonEditorFormBody: React.FC<{
                 <label className="font-bold text-xs">Hackathon Description</label>
               </div>
               <p className="text-[11px] text-slate-600">
-                Write normal paragraphs. Line breaks, blank lines, and spacing are preserved. This appears below the hero banner.
+                Use headings such as “Benefits of Participating” and lines starting with * for styled lists. Blank lines and spacing are preserved. This appears beside Eligibility &amp; Ground Rules.
               </p>
               <textarea
                 rows={6}
