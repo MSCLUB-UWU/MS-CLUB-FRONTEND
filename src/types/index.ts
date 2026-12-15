@@ -89,6 +89,7 @@ export interface HackathonItem {
   edition: string;
   theme: string;
   tagline: string;
+  description?: string[];
   timelineRange: string;
   eventStartDate?: string;
   eventEndDate?: string;
@@ -253,6 +254,9 @@ export interface HackathonTeamRecord {
   pitchSummary: string;
   azureServices: string[];
   paymentReceipt?: string;
+  paymentReceiptPublicId?: string;
+  paymentReceiptFormat?: string;
+  paymentReceiptResourceType?: string;
   paymentReceiptName?: string;
   customResponses?: Record<string, any>;
   status: 'Approved' | 'Pending Review' | 'Waitlisted' | string;

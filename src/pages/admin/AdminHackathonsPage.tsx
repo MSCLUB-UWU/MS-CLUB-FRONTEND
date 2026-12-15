@@ -682,6 +682,25 @@ const HackathonEditorFormBody: React.FC<{
               </div>
             </div>
 
+            <div className="p-4 rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/80 to-white space-y-2">
+              <div className="flex items-center gap-2 text-slate-900">
+                <ListPlus className="w-4 h-4 text-[#0078D4]" />
+                <label className="font-bold text-xs">Hackathon Description</label>
+              </div>
+              <p className="text-[11px] text-slate-600">
+                Add one point per line. These appear as a clear bullet list on the public hackathon details page.
+              </p>
+              <textarea
+                rows={4}
+                value={formData.descriptionText || ''}
+                onChange={(e) =>
+                  setFormData((prev: any) => ({ ...prev, descriptionText: e.target.value }))
+                }
+                placeholder={'Build real-world solutions with your team.\nCollaborate with mentors and industry experts.\nShowcase your innovation at the final event.'}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+              />
+            </div>
+
             {/* Event Dates, Registration Close Calendar & Competition Status */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {/* Event Start & End Dates */}
@@ -2242,6 +2261,7 @@ export const AdminHackathonsPage: React.FC = () => {
     edition: 'National Hackathon Edition',
     theme: '',
     tagline: '',
+    descriptionText: '',
     timelineRange: 'Mar 15 - 17, 2027',
     eventStartDate: '2027-03-15',
     eventEndDate: '2027-03-17',
@@ -2294,6 +2314,7 @@ export const AdminHackathonsPage: React.FC = () => {
     edition: 'National Hackathon Edition',
     theme: '',
     tagline: '',
+    descriptionText: '',
     timelineRange: '',
     eventStartDate: '',
     eventEndDate: '',
@@ -2343,6 +2364,7 @@ export const AdminHackathonsPage: React.FC = () => {
       edition: currentHackathon.edition || 'National Hackathon Edition',
       theme: currentHackathon.theme || '',
       tagline: currentHackathon.tagline || '',
+      descriptionText: (currentHackathon.description || []).join('\n'),
       timelineRange: currentHackathon.timelineRange || '',
       eventStartDate: currentHackathon.eventStartDate || '',
       eventEndDate: currentHackathon.eventEndDate || '',
@@ -2408,6 +2430,7 @@ export const AdminHackathonsPage: React.FC = () => {
       edition: 'National Hackathon Edition',
       theme: '',
       tagline: '',
+      descriptionText: '',
       timelineRange: '',
       eventStartDate: '',
       eventEndDate: '',
@@ -2487,6 +2510,10 @@ export const AdminHackathonsPage: React.FC = () => {
       edition: editHackathonForm.edition.trim() || 'National Hackathon Edition',
       theme: editHackathonForm.theme.trim() || (isComing ? 'Coming Soon' : 'Innovation Challenge'),
       tagline: editHackathonForm.tagline.trim(),
+      description: editHackathonForm.descriptionText
+        .split('\n')
+        .map((item) => item.trim())
+        .filter(Boolean),
       timelineRange: computedTimeline,
       eventStartDate: editHackathonForm.eventStartDate || '',
       eventEndDate: editHackathonForm.eventEndDate || '',
@@ -2624,6 +2651,10 @@ export const AdminHackathonsPage: React.FC = () => {
       edition: newHackathon.edition?.trim() || 'National Hackathon Edition',
       theme: newHackathon.theme?.trim() || 'Innovation Challenge',
       tagline: newHackathon.tagline?.trim() || (isComing ? newHackathon.comingSoonHeadline : newHackathon.theme),
+      description: newHackathon.descriptionText
+        .split('\n')
+        .map((item) => item.trim())
+        .filter(Boolean),
       timelineRange: computedTimeline,
       eventStartDate: newHackathon.eventStartDate || '',
       eventEndDate: newHackathon.eventEndDate || '',
@@ -5361,7 +5392,9 @@ export const AdminHackathonsPage: React.FC = () => {
                       File: {selectedSquad.paymentReceiptName}
                     </div>
                   )}
-                  {/^data:image\/|^https?:\/\//i.test(selectedSquad.paymentReceipt) && (
+                  {!/\.pdf(?:$|[?#])/i.test(selectedSquad.paymentReceiptName || '') &&
+                    (/^data:image\//i.test(selectedSquad.paymentReceipt) ||
+                      /^https?:\/\//i.test(selectedSquad.paymentReceipt)) && (
                     <img
                       src={selectedSquad.paymentReceipt}
                       alt="Payment Receipt"

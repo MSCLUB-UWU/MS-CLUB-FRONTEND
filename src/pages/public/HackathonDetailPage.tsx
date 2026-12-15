@@ -293,6 +293,19 @@ export const HackathonDetailPage: React.FC = () => {
                 </p>
               </FadeIn>
 
+              {hackathon.description && hackathon.description.length > 0 && (
+                <FadeIn direction="up" delay={0.18}>
+                  <ul className="grid gap-2 max-w-2xl rounded-2xl border border-white/10 bg-white/5 p-4 text-xs sm:text-sm text-slate-200 sm:grid-cols-2">
+                    {hackathon.description.map((point, index) => (
+                      <li key={`${point}-${index}`} className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
+                        <span className="leading-relaxed">{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </FadeIn>
+              )}
+
               {/* Meta stats bar */}
               <FadeIn direction="up" delay={0.2}>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs">

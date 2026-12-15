@@ -1105,9 +1105,15 @@ export const AdminRegistrationsPage: React.FC = () => {
                   <span>View / Download</span>
                 </a>
               </div>
-              {/^data:image\/|^https?:\/\//i.test(
-                (selectedStudent as any).rawHackathonData.paymentReceipt
-              ) && (
+              {!/\.pdf(?:$|[?#])/i.test(
+                (selectedStudent as any).rawHackathonData.paymentReceiptName || ''
+              ) &&
+                (/^data:image\//i.test(
+                  (selectedStudent as any).rawHackathonData.paymentReceipt
+                ) ||
+                  /^https?:\/\//i.test(
+                    (selectedStudent as any).rawHackathonData.paymentReceipt
+                  )) && (
                 <img
                   src={(selectedStudent as any).rawHackathonData.paymentReceipt}
                   alt="Payment Receipt"
