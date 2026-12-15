@@ -89,7 +89,7 @@ export interface HackathonItem {
   edition: string;
   theme: string;
   tagline: string;
-  description?: string[];
+  description?: string | string[];
   timelineRange: string;
   eventStartDate?: string;
   eventEndDate?: string;

@@ -688,16 +688,16 @@ const HackathonEditorFormBody: React.FC<{
                 <label className="font-bold text-xs">Hackathon Description</label>
               </div>
               <p className="text-[11px] text-slate-600">
-                Add one point per line. These appear as a clear bullet list on the public hackathon details page.
+                Write normal paragraphs. Line breaks, blank lines, and spacing are preserved. This appears below the hero banner.
               </p>
               <textarea
-                rows={4}
+                rows={6}
                 value={formData.descriptionText || ''}
                 onChange={(e) =>
                   setFormData((prev: any) => ({ ...prev, descriptionText: e.target.value }))
                 }
-                placeholder={'Build real-world solutions with your team.\nCollaborate with mentors and industry experts.\nShowcase your innovation at the final event.'}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
+                placeholder={'Describe your hackathon in paragraphs.\n\nAdd a blank line between paragraphs to control the spacing.'}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs leading-6 focus:outline-none focus:ring-2 focus:ring-[#0078D4]"
               />
             </div>
 
@@ -2364,7 +2364,9 @@ export const AdminHackathonsPage: React.FC = () => {
       edition: currentHackathon.edition || 'National Hackathon Edition',
       theme: currentHackathon.theme || '',
       tagline: currentHackathon.tagline || '',
-      descriptionText: (currentHackathon.description || []).join('\n'),
+      descriptionText: Array.isArray(currentHackathon.description)
+        ? currentHackathon.description.join('\n\n')
+        : currentHackathon.description || '',
       timelineRange: currentHackathon.timelineRange || '',
       eventStartDate: currentHackathon.eventStartDate || '',
       eventEndDate: currentHackathon.eventEndDate || '',
@@ -2510,10 +2512,7 @@ export const AdminHackathonsPage: React.FC = () => {
       edition: editHackathonForm.edition.trim() || 'National Hackathon Edition',
       theme: editHackathonForm.theme.trim() || (isComing ? 'Coming Soon' : 'Innovation Challenge'),
       tagline: editHackathonForm.tagline.trim(),
-      description: editHackathonForm.descriptionText
-        .split('\n')
-        .map((item) => item.trim())
-        .filter(Boolean),
+      description: editHackathonForm.descriptionText,
       timelineRange: computedTimeline,
       eventStartDate: editHackathonForm.eventStartDate || '',
       eventEndDate: editHackathonForm.eventEndDate || '',
@@ -2651,10 +2650,7 @@ export const AdminHackathonsPage: React.FC = () => {
       edition: newHackathon.edition?.trim() || 'National Hackathon Edition',
       theme: newHackathon.theme?.trim() || 'Innovation Challenge',
       tagline: newHackathon.tagline?.trim() || (isComing ? newHackathon.comingSoonHeadline : newHackathon.theme),
-      description: newHackathon.descriptionText
-        .split('\n')
-        .map((item) => item.trim())
-        .filter(Boolean),
+      description: newHackathon.descriptionText,
       timelineRange: computedTimeline,
       eventStartDate: newHackathon.eventStartDate || '',
       eventEndDate: newHackathon.eventEndDate || '',

@@ -228,6 +228,9 @@ export const HackathonDetailPage: React.FC = () => {
   const hasActiveCountdown = regCountdown.hasValidTarget
     ? !regCountdown.isExpired
     : (hackathon.daysRemaining ?? 0) > 0;
+  const hackathonDescription = Array.isArray(hackathon.description)
+    ? hackathon.description.join('\n\n')
+    : hackathon.description || '';
 
   return (
     <div className="min-h-screen bg-[#FAFAFC]">
@@ -292,19 +295,6 @@ export const HackathonDetailPage: React.FC = () => {
                   {hackathon.tagline}
                 </p>
               </FadeIn>
-
-              {hackathon.description && hackathon.description.length > 0 && (
-                <FadeIn direction="up" delay={0.18}>
-                  <ul className="grid gap-2 max-w-2xl rounded-2xl border border-white/10 bg-white/5 p-4 text-xs sm:text-sm text-slate-200 sm:grid-cols-2">
-                    {hackathon.description.map((point, index) => (
-                      <li key={`${point}-${index}`} className="flex items-start gap-2">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
-                        <span className="leading-relaxed">{point}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </FadeIn>
-              )}
 
               {/* Meta stats bar */}
               <FadeIn direction="up" delay={0.2}>
@@ -557,6 +547,23 @@ export const HackathonDetailPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {hackathonDescription.trim() && (
+        <section className="border-b border-slate-200 bg-white py-10 sm:py-12">
+          <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+            <FadeIn direction="up">
+              <div className="rounded-3xl border border-slate-200 bg-gradient-to-br from-white to-blue-50/50 p-6 shadow-xs sm:p-8">
+                <h2 className="mb-3 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+                  About this Hackathon
+                </h2>
+                <p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-600 sm:text-base">
+                  {hackathonDescription}
+                </p>
+              </div>
+            </FadeIn>
+          </div>
+        </section>
+      )}
 
       {/* 3. PROBLEM STATEMENTS / TRACKS */}
       {hackathon.showTracks !== false && hackathon.tracks && hackathon.tracks.length > 0 && (
@@ -840,9 +847,9 @@ export const HackathonDetailPage: React.FC = () => {
 
       {/* 6. RULES & ELIGIBILITY */}
       {hackathon.showEligibility !== false && (
-        <section className="py-16 bg-[#FAFAFC] border-b border-slate-200">
+        <section className="py-12 sm:py-14 bg-[#FAFAFC] border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-5 space-y-4">
                 <FadeIn direction="up">
                   <span className="text-xs font-bold uppercase tracking-wider text-[#0078D4]">
@@ -864,7 +871,7 @@ export const HackathonDetailPage: React.FC = () => {
               </div>
 
               <div className="lg:col-span-7">
-                <StaggerContainer staggerDelay={0.08} className="space-y-3">
+                <StaggerContainer staggerDelay={0.06} className="space-y-2.5">
                   {(hackathon.eligibility || [
                     'Open to all undergraduate students with a valid university student ID.',
                     'Squad sizes are 3 to 5 members. Cross-faculty teams combining computing, tech, and science are warmly encouraged.',
@@ -872,7 +879,7 @@ export const HackathonDetailPage: React.FC = () => {
                     'Direct Microsoft Azure student cloud subscription passes are provided to each accepted team to deploy functional prototypes.',
                   ]).map((rule, idx) => (
                     <StaggerItem key={rule}>
-                      <div className="flex items-start gap-3 p-4 rounded-2xl bg-white border border-slate-200 shadow-xs text-xs text-slate-700">
+                      <div className="flex items-start gap-3 p-3 rounded-2xl bg-white border border-slate-200 shadow-xs text-xs text-slate-700">
                         <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 font-bold text-xs">
                           0{idx + 1}
                         </div>
