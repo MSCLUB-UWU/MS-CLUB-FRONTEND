@@ -600,6 +600,7 @@ export const HomePage: React.FC = () => {
                             initialHours={featuredHackathon.hoursRemaining || 10}
                             initialMins={featuredHackathon.minsRemaining || 30}
                             initialSecs={featuredHackathon.secsRemaining || 0}
+                            compactOnMobile
                           />
                         </div>
 

@@ -11,6 +11,7 @@ interface CountdownTimerProps {
   initialMins?: number;
   initialSecs?: number;
   compact?: boolean;
+  compactOnMobile?: boolean;
 }
 
 export const CountdownTimer: React.FC<CountdownTimerProps> = ({
@@ -21,6 +22,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
   initialMins = 37,
   initialSecs = 58,
   compact = false,
+  compactOnMobile = false,
 }) => {
   const computeSeconds = () => {
     const resolvedTarget = parseHackathonDateTarget(targetDate) ?? parseHackathonDateTarget(fallbackCutoff);
@@ -76,27 +78,49 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
   ];
 
   return (
-    <div className="flex items-center gap-2 sm:gap-3">
+    <div
+      className={`flex max-w-full items-center ${
+        compactOnMobile ? 'gap-1 sm:gap-1.5 xl:gap-3' : 'gap-1 sm:gap-3'
+      }`}
+    >
       {timeBlocks.map((block, idx) => (
         <React.Fragment key={block.label}>
           <div
-            className={`flex flex-col items-center justify-center rounded-xl bg-slate-900/90 border border-slate-700/80 shadow-inner ${
-              compact ? 'px-2.5 py-1.5 min-w-[44px]' : 'px-3.5 py-2.5 min-w-[58px]'
+            className={`flex shrink-0 flex-col items-center justify-center rounded-xl border border-slate-700/80 bg-slate-900/90 shadow-inner ${
+              compact
+                ? 'min-w-[44px] px-2.5 py-1.5'
+                : compactOnMobile
+                  ? 'min-w-[34px] px-0.5 py-1.5 sm:min-w-[44px] sm:px-2 sm:py-2 xl:min-w-[58px] xl:px-3.5 xl:py-2.5'
+                  : 'min-w-[40px] px-1.5 py-2 sm:min-w-[58px] sm:px-3.5 sm:py-2.5'
             }`}
           >
             <span
               className={`font-mono font-black tracking-wider text-white ${
-                compact ? 'text-base' : 'text-2xl sm:text-3xl'
+                compact
+                  ? 'text-base'
+                  : compactOnMobile
+                    ? 'text-sm sm:text-xl xl:text-3xl'
+                    : 'text-xl sm:text-3xl'
               }`}
             >
               {block.value}
             </span>
-            <span className="text-[10px] font-mono tracking-widest uppercase text-[#50E6FF] mt-0.5">
+            <span
+              className={`mt-0.5 font-mono uppercase tracking-[0.04em] text-[#50E6FF] ${
+                compactOnMobile ? 'text-[8px] sm:text-[9px] xl:text-[10px] xl:tracking-widest' : 'text-[10px] tracking-widest'
+              }`}
+            >
               {block.label}
             </span>
           </div>
           {idx < timeBlocks.length - 1 && (
-            <span className="font-mono font-bold text-slate-500 text-lg select-none">:</span>
+            <span
+              className={`shrink-0 select-none font-mono font-bold text-slate-500 ${
+                compactOnMobile ? 'text-sm sm:text-base xl:text-lg' : 'text-base sm:text-lg'
+              }`}
+            >
+              :
+            </span>
           )}
         </React.Fragment>
       ))}
