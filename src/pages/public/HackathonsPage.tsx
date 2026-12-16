@@ -855,9 +855,9 @@ export const HackathonsPage: React.FC = () => {
                 </div>
 
                 <div className="col-span-2 w-1/2 justify-self-center bg-slate-900/80 backdrop-blur-md border border-slate-800 p-3.5 sm:col-span-1 sm:w-full sm:justify-self-auto sm:p-4 rounded-2xl transition-colors">
-                  <div className="text-xs font-medium text-slate-400">Participation</div>
+                  <div className="text-xs font-medium text-slate-400">Event Format</div>
                   <div className="text-base sm:text-lg font-bold text-white mt-0.5">
-                    100% Free
+                    Team-Based
                   </div>
                 </div>
               </div>
